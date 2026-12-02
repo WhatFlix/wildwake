@@ -1,0 +1,38 @@
+name: test
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  node:
+    # The game's rules, worlds, missions and saves, without a browser.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test $(ls test_*.cjs | grep -v _browser)
+  browser:
+    # The page in Chromium on a phone-sized and a desktop-sized screen, split test by test over four jobs. A runner has
+    # 2 cores, so each runs one test at a time.
+    # Pinned: ubuntu-latest moved to 26.04, which Playwright 1.58.2 can't install Chromium on.
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1/4, 2/4, 3/4, 4/4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save @playwright/test@1.58.2
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --config playwright.config.cjs --shard=${{ matrix.shard }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-results-${{ strategy.job-index }}
+          path: test-results/
+          retention-days: 7

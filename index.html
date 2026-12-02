@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en" data-theme-fixed="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wildwake · SEB Command</title>
+<meta name="theme-color" content="#05060a">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="static/app-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="static/apple-touch-icon.png">
+<link rel="stylesheet" href="static/tokens.css">
+<link rel="stylesheet" href="static/keys/play.css">
+<link rel="stylesheet" href="static/keys/forge.css">
+<link rel="stylesheet" href="static/keys/conversation.css">
+<link rel="stylesheet" href="static/graphite_theme.css"></head>
+<body class="keys-page">
+<header class="page-bar"><a class="brand" href="/app" aria-label="SEB Command, Today"><span class="brand-mark" aria-hidden="true"></span><span>SEB Command</span></a><nav class="page-nav" aria-label="SEB Command pages"><a href="/app">Today</a><a href="/market-orbit">Market in orbit</a><a href="/play" aria-current="page">Wildwake</a></nav></header>
+<main id="keys" class="keys-stage">
+ <canvas id="keys-canvas" tabindex="0" aria-label="Wildwake: the Taurus flying through the market's galaxy. The system you're in is written at the top, the missions on offer at the side, and the next system by the map, or on a phone held upright at the top."></canvas>
+ <div id="keys-labels" class="keys-labels" aria-hidden="true"></div>
+ <div id="keys-pops" class="keys-pops" aria-hidden="true"></div>
+ <div id="keys-marks" class="keys-marks" aria-hidden="true"></div>
+ <div id="keys-sights" class="keys-sights" aria-hidden="true" hidden>
+  <div id="keys-aim" class="keys-aim"><svg viewBox="-22 -22 44 44" width="44" height="44"><circle r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M0 -19v7M0 12v7M-19 0h7M12 0h7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle r="1.6" fill="currentColor"/></svg></div>
+  <div id="keys-lock" class="keys-lock" hidden><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M2 26V2h24M74 2h24v24M98 74v24H74M26 98H2V74" fill="none" stroke="currentColor" stroke-width="3" vector-effect="non-scaling-stroke"/></svg></div>
+ </div>
+ <div id="keys-glass" class="keys-glass" aria-hidden="true"></div>
+ <div class="keys-hud" hidden id="keys-hud">
+  <div class="keys-top">
+   <section id="keys-here" class="keys-here" aria-labelledby="keys-system">
+    <div class="keys-here-top"><h1 id="keys-system"></h1><button id="keys-more" class="keys-more quiet" type="button" aria-expanded="false" aria-controls="keys-details">More</button></div>
+    <p id="keys-storm" class="keys-storm"></p>
+    <p id="keys-source" class="keys-source"></p>
+    <div id="keys-details" class="keys-details" hidden>
+     <p id="keys-sector" class="keys-eyebrow"></p>
+     <p id="keys-age" class="keys-age" hidden></p>
+     <p id="keys-run" class="keys-run"></p>
+    </div>
+   </section>
+   <div class="keys-side">
+    <div id="keys-tally" class="keys-tally"><p><strong id="keys-points">0 points</strong> <span id="keys-combo" class="keys-combo" hidden></span></p><p id="keys-shields">Shields 3 of 3</p><p id="keys-hold" hidden></p><p id="keys-bed" hidden></p><p id="keys-crew-tracker" class="keys-crew-tracker" hidden></p></div>
+    <div class="keys-actions"><button id="keys-view" class="quiet" type="button">Cockpit</button><button id="keys-pause" class="quiet" type="button">Pause</button><a class="keys-leave" href="/market-orbit">Leave</a></div>
+   </div>
+  </div>
+  <!-- On foot, the way to the ship, the outpost, the nearest place not found and the waymark once seen (static/keys/places.js):
+       each mark its own shape, with its distance, across the way the pilot faces. -->
+  <div id="keys-compass" class="keys-compass" role="img" aria-label="" hidden><span class="keys-compass-ahead" aria-hidden="true"></span></div>
+  <p id="keys-fight" class="keys-fight" hidden></p>
+  <div id="keys-tabs" class="keys-tabs" hidden aria-label="Panels put away"></div>
+ </div>
+ <p id="keys-keep" class="keys-keep" hidden>Click the view to look about with the mouse · Esc lets it go</p>
+ <button id="keys-talk" class="keys-talk" type="button" hidden></button>
+ <section id="keys-conversation" class="keys-card keys-conversation" role="dialog" aria-modal="true" aria-labelledby="keys-conversation-name" hidden>
+  <div class="keys-conversation-head"><span id="keys-conversation-face"></span><div><p class="keys-eyebrow">Aboard the Starherd</p><h2 id="keys-conversation-name"></h2></div><button id="keys-conversation-close" class="quiet" type="button">Leave</button></div>
+  <p id="keys-conversation-answer" aria-live="polite"></p>
+  <div id="keys-conversation-choices" class="keys-conversation-choices" role="group" aria-label="Ask about"></div>
+  <section id="keys-conversation-job" class="keys-conversation-job" aria-label="A favour for the crew"></section>
+  <p id="keys-conversation-status" class="keys-small" role="status"></p>
+  <p class="keys-small">The game waits while you talk. Favours are recorded in your logbook.</p>
+ </section>
+ <section id="keys-board" class="keys-board" hidden aria-labelledby="keys-board-title">
+  <div class="keys-board-top"><p id="keys-board-title" class="keys-eyebrow">Missions here</p><button id="keys-board-close" class="keys-close" type="button" aria-label="Close the missions">×</button></div>
+  <div id="keys-offers" class="keys-offers"></div>
+ </section>
+ <button id="keys-missions" class="keys-missions quiet" type="button" hidden></button>
+ <div id="keys-dock" class="keys-dock">
+  <div id="keys-next" class="keys-next" hidden>
+   <p id="keys-target" class="keys-target"></p>
+   <div class="keys-next-actions"><button id="keys-choose" class="quiet" type="button" aria-label="Next system">Next</button><button id="keys-hatch" class="quiet" type="button" hidden>Climb out</button><button id="keys-jump" type="button" disabled>Jump</button><button id="keys-rover" type="button" hidden>Rover</button></div>
+   <button id="keys-map-open" class="keys-radar" type="button" aria-label="The galaxy map"><canvas id="keys-radar" aria-hidden="true"></canvas></button>
+  </div>
+  <div id="keys-pad" class="keys-pad" aria-hidden="true" hidden>
+   <button type="button" class="pad-fire" data-keys="fire" tabindex="-1">Fire</button><button type="button" class="pad-boost" data-keys="boost" tabindex="-1">Boost</button><button type="button" class="pad-thrust" data-keys="thrust" tabindex="-1">Thrust</button><button type="button" id="keys-swap" class="pad-swap" tabindex="-1" hidden>Swap</button><div id="keys-stick" class="pad-stick pad-walk" hidden data-label="Walk"><span class="pad-stick-knob"></span></div><div id="keys-look" class="pad-stick pad-look" hidden data-label="Look"><span class="pad-stick-knob"></span></div>
+  </div>
+ </div>
+ <div id="keys-map" class="keys-card keys-map" hidden role="dialog" aria-modal="true" aria-labelledby="keys-map-title">
+  <div class="keys-map-top"><h2 id="keys-map-title">Galaxy map</h2><button id="keys-map-close" class="quiet" type="button">Close</button></div>
+  <canvas id="keys-galaxy" aria-label="Every system in the galaxy from above, with the lanes between them, where the ship is and the next system chosen."></canvas>
+  <div class="keys-map-foot"><p class="keys-small">The run waits while the map is open. Cyan rings are storms, whichever way a coin moved, and grey-violet ones are uncharted.<span id="keys-map-held" hidden> Gold diamonds are coins you hold.</span></p><button id="keys-map-jump" type="button" disabled>Jump</button></div>
+ </div>
+ <div id="keys-paused" class="keys-card keys-paused" hidden>
+  <p class="keys-eyebrow">The run waits</p>
+  <h2>Paused</h2>
+  <p id="keys-paused-help" class="keys-small">M opens the map, V changes the view, T chooses the next system and J jumps. B switches the headlights, and a quick second B flashes them. F is full screen. On a touch screen, tap the map to open it.</p>
+  <p id="keys-pad-help" class="keys-small" hidden></p>
+  <div class="keys-over-actions"><button id="keys-resume" type="button">Carry on</button><button id="keys-call-ship" class="quiet" type="button" hidden>Call the ship</button><button id="keys-call-off" class="quiet" type="button" hidden>Call off the mission</button><a class="keys-signin" href="/login" data-sign-in hidden>Sign in to fly the market's galaxy</a><button class="quiet" type="button" data-open-hangar>Hangar</button><button class="quiet" type="button" data-open-home>Home</button><button id="keys-sound-paused" class="quiet keys-sound" type="button" aria-pressed="true">Sound<span aria-hidden="true"> on</span></button><button class="quiet" type="button" data-full-screen aria-pressed="false">Full screen</button><button id="keys-invert" class="quiet keys-switch" type="button" aria-pressed="false">Invert flying<span aria-hidden="true"> off</span></button><button id="keys-swap-sticks" class="quiet keys-switch" type="button" aria-pressed="false" hidden>Swap sticks<span aria-hidden="true"> off</span></button></div>
+  <p id="keys-call-said" class="keys-small" role="status" aria-live="polite" hidden></p>
+  <section id="keys-progress" class="keys-progress" aria-labelledby="keys-progress-title" hidden>
+   <h3 id="keys-progress-title" class="keys-hidden-title">Your progress</h3>
+   <p id="keys-progress-line" class="keys-small" aria-live="polite" tabindex="-1"></p>
+   <div id="keys-progress-actions" class="keys-over-actions"><button id="keys-progress-save" class="quiet" type="button">Save to account</button><button id="keys-progress-load" class="quiet" type="button">Bring back</button></div>
+   <div id="keys-progress-ask" class="keys-progress-ask" role="group" aria-labelledby="keys-progress-ask-text" hidden>
+    <p id="keys-progress-ask-text" class="keys-small"></p>
+    <div class="keys-over-actions"><button id="keys-progress-yes" type="button">Bring it back</button><button id="keys-progress-no" class="quiet" type="button">Keep this device's</button></div>
+   </div>
+  </section>
+ </div>
+ <!-- The hangar (static/keys/hangar_page.js, static/keys/hangar.js, static/keys/shipwright.js): design a ship slot by
+      slot, paint it, save it, share it as a code and fly it. Kept on this device only, and worth nothing anywhere. -->
+ <div id="keys-hangar" class="keys-card keys-hangar" hidden role="dialog" aria-modal="true" aria-labelledby="keys-hangar-title">
+  <div class="keys-hangar-top"><div><p class="keys-eyebrow">Your ship</p><h2 id="keys-hangar-title">Hangar</h2></div><button id="keys-hangar-close" class="quiet" type="button">Done</button></div>
+  <p id="keys-hangar-bank" class="keys-small"></p>
+  <div class="keys-hangar-body">
+   <div class="keys-hangar-look">
+    <canvas id="keys-hangar-preview" class="keys-hangar-preview" role="img" aria-label="Your ship, turning. Drag to turn it."></canvas>
+    <canvas id="keys-hangar-kit-preview" class="keys-hangar-preview" tabindex="0" role="img" aria-label="Your sidearm, turning. Drag it, or use the left and right arrows, to turn it." hidden></canvas>
+    <label class="keys-hangar-namefield">Name <input id="keys-hangar-name" type="text" maxlength="20" autocomplete="off" spellcheck="false"></label>
+    <p id="keys-hangar-flying" class="keys-small"></p>
+    <div class="keys-over-actions"><button id="keys-hangar-fly" type="button">Fly this ship</button><button id="keys-hangar-save" class="quiet" type="button">Save design</button>
+     <button id="keys-hangar-surprise" class="quiet" type="button">Surprise me</button><button id="keys-hangar-reset" class="quiet" type="button">Back to the Taurus</button></div>
+   </div>
+   <div class="keys-hangar-parts">
+    <div class="keys-hangar-tabs" role="tablist" aria-label="Design">
+     <button id="keys-hangar-tab-hull" role="tab" class="quiet" type="button" data-hangar-tab="hull" aria-controls="keys-hangar-panel">Hull</button><button id="keys-hangar-tab-wings" role="tab" class="quiet" type="button" data-hangar-tab="wings" aria-controls="keys-hangar-panel">Wings</button><button id="keys-hangar-tab-engines" role="tab" class="quiet" type="button" data-hangar-tab="engines" aria-controls="keys-hangar-panel">Engines</button><button id="keys-hangar-tab-nose" role="tab" class="quiet" type="button" data-hangar-tab="nose" aria-controls="keys-hangar-panel">Nose</button><button id="keys-hangar-tab-fins" role="tab" class="quiet" type="button" data-hangar-tab="fins" aria-controls="keys-hangar-panel">Fins</button><button id="keys-hangar-tab-paint" role="tab" class="quiet" type="button" data-hangar-tab="paint" aria-controls="keys-hangar-panel">Paint</button><button id="keys-hangar-tab-weapon" role="tab" class="quiet" type="button" data-hangar-tab="weapon" aria-controls="keys-hangar-panel">Weapon</button><button id="keys-hangar-tab-sidearm" role="tab" class="quiet" type="button" data-hangar-tab="sidearm" aria-controls="keys-hangar-panel">Sidearm</button><button id="keys-hangar-tab-fitting" role="tab" class="quiet" type="button" data-hangar-tab="fitting" aria-controls="keys-hangar-panel">Fitting</button>
+    </div>
+    <div id="keys-hangar-panel" class="keys-hangar-panel" role="tabpanel"></div>
+   </div>
+  </div>
+  <p id="keys-hangar-say" class="keys-hangar-say" role="status" aria-live="polite"></p>
+  <details class="keys-hangar-more"><summary>Saved designs and codes</summary>
+   <ul id="keys-hangar-designs" class="keys-hangar-designs" aria-label="Saved designs"></ul><p id="keys-hangar-none" class="keys-small">No saved designs yet.</p>
+   <label class="keys-small" for="keys-hangar-code">This ship's code, to share</label><div class="keys-hangar-row"><input id="keys-hangar-code" type="text" readonly><button id="keys-hangar-copy" class="quiet" type="button">Copy</button></div>
+   <label class="keys-small" for="keys-hangar-paste">A ship's, a weapon's or a sidearm's code from someone else</label><div class="keys-hangar-row"><input id="keys-hangar-paste" type="text" autocomplete="off" spellcheck="false" placeholder="KEYS1-, ARMS1-, ARMS2-, KIT1- or KIT2-…"><button id="keys-hangar-use" class="quiet" type="button">Open</button></div>
+  </details>
+  <p class="keys-small">Your hangar is kept on this device only. Parts and paint come from runs, and they're worth nothing outside the game: nothing here is bought, sold or sent anywhere. Every ship flies the same, and every weapon is as strong as the laser. A fitting trades one thing for another, and it's never simply better. The hangar changes how a run looks and plays, never what a score is worth.</p>
+ </div>
+ <!-- The story (static/keys/story.js, static/keys/story_page.js): a chapter unlocked is said here for a moment, by whoever
+      tells it, and kept in the logbook. Kept on this device only. -->
+ <div id="keys-comms" class="keys-comms" hidden role="status" aria-live="polite"><span class="keys-comms-face"></span><span><strong class="keys-comms-name"></strong><span class="keys-comms-text"></span></span></div>
+ <div id="keys-logbook" class="keys-card keys-logbook" hidden role="dialog" aria-modal="true" aria-labelledby="keys-logbook-title">
+  <div class="keys-logbook-top"><div><p class="keys-eyebrow">The story so far</p><h2 id="keys-logbook-title">Logbook</h2></div><button id="keys-logbook-close" class="quiet" type="button">Done</button></div>
+  <form id="keys-pilot" class="keys-pilot"><label for="keys-pilot-name">Your pilot's name</label><input id="keys-pilot-name" name="pilot" maxlength="20" autocomplete="off" spellcheck="false"><button type="submit" class="quiet">Save</button><p id="keys-pilot-said" class="keys-small" aria-live="polite"></p></form>
+  <!-- The pilot's suit (static/keys/suit.js, static/keys/suit_page.js): what they wear on foot, seen from behind. Free,
+       kept on this device only, and for the eye only. -->
+  <section id="keys-suit" class="keys-suit" aria-labelledby="keys-suit-head"><h3 id="keys-suit-head" class="keys-logbook-head">Your pilot's suit</h3>
+   <div class="keys-suit-body"><div id="keys-suit-picture" class="keys-suit-figure" role="img"></div><div id="keys-suit-parts" class="keys-suit-parts"></div></div>
+   <p id="keys-suit-said" class="keys-small" aria-live="polite"></p></section>
+  <div class="keys-logbook-body">
+   <ol id="keys-logbook-chapters" class="keys-logbook-chapters" aria-label="Chapters"></ol>
+   <div id="keys-logbook-page" class="keys-logbook-page" aria-live="polite"></div>
+  </div>
+  <!-- Worlds (static/keys/story_page.js): Captain Isa's line about each world whose ruin the pilot reached, kept in the
+       home record (static/keys/home.js). -->
+  <h3 class="keys-logbook-head">Worlds</h3>
+  <div id="keys-logbook-worlds" class="keys-logbook-worlds"></div>
+  <!-- Aboard (static/keys/story_page.js): what the crew and the people brought home have said on the hangar deck, kept in
+       the story record's talked list (static/keys/crew.js has the lines). -->
+  <h3 class="keys-logbook-head">Aboard</h3>
+  <div id="keys-logbook-aboard" class="keys-logbook-aboard"></div>
+  <h3 class="keys-logbook-head">Crew favours</h3>
+  <ul id="keys-logbook-jobs" class="keys-job-list"></ul>
+  <p id="keys-logbook-job-status" class="keys-small" role="status"></p>
+  <h3 class="keys-logbook-head">The cast</h3>
+  <ul id="keys-logbook-cast" class="keys-logbook-cast"></ul>
+  <p class="keys-small">A chapter comes the first time you do something new in a run. It's only a story: the bears and bulls are characters, not coins, and a storm is weather, whichever way its coin moved.</p>
+ </div>
+ <!-- URSA's heart (static/keys/story_page.js): on the flight beyond the core, the run waits here while the pilot chooses
+      what to do with URSA, or turns back for now. -->
+ <div id="keys-heart" class="keys-card keys-logbook keys-heart" hidden role="dialog" aria-modal="true" aria-labelledby="keys-heart-title">
+  <div class="keys-logbook-top"><div><p class="keys-eyebrow">Beyond the core</p><h2 id="keys-heart-title">URSA's heart</h2></div><button id="keys-heart-back" class="quiet" type="button">Turn back for now</button></div>
+  <div id="keys-heart-body" class="keys-logbook-page" aria-live="polite"></div>
+ </div>
+ <!-- Your carrier (static/keys/carrier_page.js, static/keys/carrier.js): its name, its paint and the rooms built off the
+      hangar deck, from the carrier's console. Kept on this device only, and worth nothing anywhere. -->
+ <div id="keys-carrier" class="keys-card keys-carrier" hidden role="dialog" aria-modal="true" aria-labelledby="keys-carrier-title">
+  <div class="keys-logbook-top"><div><p class="keys-eyebrow">The Starherd's refuge, made yours</p><h2 id="keys-carrier-title">Your carrier</h2></div><button id="keys-carrier-close" class="quiet" type="button">Done</button></div>
+  <p id="keys-carrier-bank" class="keys-small"></p>
+  <form id="keys-carrier-naming" class="keys-pilot"><label for="keys-carrier-name">Its name</label><input id="keys-carrier-name" name="carrier" maxlength="24" autocomplete="off" spellcheck="false"><button type="submit" class="quiet">Save</button></form>
+  <h3 class="keys-logbook-head">Paint</h3>
+  <div id="keys-carrier-paints" class="keys-choices" role="group" aria-label="Paint schemes"></div>
+  <h3 class="keys-logbook-head">Rooms off the deck</h3>
+  <div id="keys-carrier-rooms" class="keys-choices keys-carrier-rooms" role="group" aria-label="Rooms"></div>
+  <p id="keys-carrier-say" class="keys-small" role="status" aria-live="polite"></p>
+  <p class="keys-small">Kept on this device. It's worth nothing outside the game, and points are the same however your carrier looks.</p>
+ </div>
+ <p id="keys-say" class="keys-say" role="status" aria-live="polite"></p>
+ <div id="keys-intro" class="keys-card">
+  <p class="keys-eyebrow">A game in the market's galaxy · early preview</p>
+  <h2>Wildwake</h2>
+  <p id="keys-best" class="keys-best" hidden></p>
+  <p class="keys-premise">Humanity trusted its colonies to URSA, an intelligence built to stop another collapse. When things ran short, it began giving up the small worlds to keep the big ones, and its Whales came to collect them. You fly the Taurus for the Starherd, the refuge for everyone URSA gave up on, with a cracked navigation core and the last transmission from your missing home convoy.</p>
+  <p>Fly the Taurus through the market's galaxy. Every coin in the market snapshot is a star system, and every chain is a sector. The biggest coins burn brightest near the core. A coin that moved a lot in the last 24 hours, up or down, is stormy. Older coins have older worlds: a moon for every five years since the coin launched, and rings like Saturn's from ten.</p>
+  <p>Each world offers missions, and the bigger its coin's move, up or down, the harder they are. Defend a stormy world from space bears: a green laser turns a bear into a bull, and quick hits build a combo, as in Bearfall. Fly a storm run through gates to the eye against the clock. Salvage pods of parts and paint for your hangar round a calm world. When a market shift grows a storm, that world offers a bonus defence. A quiet port repairs your shields.</p>
+  <p class="keys-small">Turn with the left and right arrows (or A and D), climb and dive with up and down, thrust with W, boost with Shift and brake with S, or drag anywhere with the mouse to steer. Space fires, and the laser locks on to a bear close to the nose: the crosshair turns green and a bracket closes round it. A mission's number takes it. T chooses the next system along a lane and J jumps there. M opens the map, V changes the view between outside the ship and its cockpit, and P pauses. B switches the ship's headlights on and off, and a quick second B flashes them. On a touch screen, drag anywhere to steer. Each thumb has its own buttons: Fire is the big circle on the left, above the map, and Boost and Thrust are on the right. Slide a thumb that's holding a button and it steers too, so you can fire and aim at once. Tap a mission to take it, and tap the map to open it. Out of the ship on a landing, W and S walk and A and D step sideways, and a click on the view lends it the mouse to look about (Esc lets it go). On a touch screen there's a stick under each thumb: the left one walks any way, faster the further you push it, and the right one looks about, turning the view the way you push it. Fire sits just inside the right stick and Jets above it. Every panel has a close box (×) and leaves a tab to bring it back; H puts them all away and brings them back.</p>
+  <p class="keys-small">A PS4 controller, or another the browser knows, works too, over USB or Bluetooth: press any button once it's connected. F, or the button below, plays full screen.</p>
+  <p id="keys-motion" class="keys-small" hidden>With reduced motion the camera follows closely, halos hold still and jumps have no streaks.</p>
+  <p class="keys-small">It's only a game. The stars are coins from the public market snapshot, but nothing in it is advice, no coin is good or bad here, and nothing in it is worth money.</p>
+  <div class="keys-over-actions"><button id="keys-start" type="button">Start</button><button class="quiet" type="button" data-open-hangar>Hangar</button><button class="quiet" type="button" data-open-logbook>Logbook <span class="keys-new" hidden></span></button><button id="keys-sound" class="quiet keys-sound" type="button" aria-pressed="true">Sound<span aria-hidden="true"> on</span></button><button class="quiet" type="button" data-full-screen aria-pressed="false">Full screen</button></div>
+ </div>
+ <div id="keys-offline" class="keys-card" hidden role="dialog" aria-labelledby="keys-offline-title">
+  <p class="keys-eyebrow">The market can't be read right now</p>
+  <h2 id="keys-offline-title">Which galaxy?</h2>
+  <p id="keys-offline-text"></p>
+  <div class="keys-over-actions"><button id="keys-saved" type="button">Fly the last galaxy</button><button id="keys-practice" class="quiet" type="button">Fly a practice galaxy</button></div>
+ </div>
+ <!-- Wildwake's home world (static/keys/home_page.js, static/keys/home.js): where every run starts, kept on this device. -->
+ <div id="keys-home" class="keys-card keys-home" hidden role="dialog" aria-modal="true" aria-labelledby="keys-home-title">
+  <p class="keys-eyebrow">Your home sector</p>
+  <h2 id="keys-home-title">Choose your home</h2>
+  <p id="keys-home-text" class="keys-small"></p>
+  <div id="keys-home-list" class="keys-home-list"></div>
+  <p id="keys-home-mined" class="keys-small" hidden></p>
+  <!-- Showing a friend (static/keys/postcode.js): each outpost's code to share, and a friend's code to open. -->
+  <details class="keys-home-friends"><summary>Outpost codes: show a friend</summary>
+   <ul id="keys-home-share" class="keys-hangar-designs" aria-label="Your outposts' codes"></ul>
+   <p id="keys-home-share-none" class="keys-small">Build an outpost on a world, and its code to share is here.</p>
+   <label class="keys-small" for="keys-home-code">A friend's outpost code</label>
+   <div class="keys-hangar-row"><input id="keys-home-code" type="text" autocomplete="off" spellcheck="false" placeholder="POST1-…"><button id="keys-home-visit" class="quiet" type="button">Open</button></div>
+   <p id="keys-home-said" class="keys-small" role="status" aria-live="polite"></p>
+   <ul id="keys-home-visits" class="keys-hangar-designs" aria-label="Friends' outposts"></ul>
+   <p class="keys-small">A friend's outpost shows at its world in your own game. Without a server your visit can't change it, and theirs can't change yours. It's worth nothing anywhere.</p>
+  </details>
+  <div class="keys-over-actions"><button id="keys-home-skip" class="quiet" type="button">Start at the core this time</button></div>
+  <p class="keys-small">It's only a game: a home is a place in the market's galaxy, chosen by its coin, and nothing here reads what you hold.</p>
+ </div>
+ <div id="keys-over" class="keys-card" hidden role="dialog" aria-labelledby="keys-over-title">
+  <p class="keys-eyebrow">The bears got through</p>
+  <h2 id="keys-over-title">Run over</h2>
+  <p id="keys-over-text"></p>
+  <p id="keys-over-best" class="keys-best" hidden></p>
+  <p class="keys-small">Only your best score is kept, and only on this device. The hold stays in this run, and nothing in it is worth money.</p>
+  <div class="keys-over-actions"><button id="keys-again" type="button">Fly a new galaxy</button><a class="keys-signin" href="/login" data-sign-in hidden>Sign in to fly the market's galaxy</a><button class="quiet" type="button" data-open-hangar>Hangar</button><button class="quiet" type="button" data-open-logbook>Logbook <span class="keys-new" hidden></span></button><button id="keys-replay" class="quiet" type="button">Fly this galaxy again</button><button class="quiet" type="button" data-open-home>Home</button><a class="keys-leave" href="/market-orbit">Leave</a></div>
+ </div>
+ <div id="keys-fallback" class="keys-card" hidden><h2>Wildwake</h2><p>This device or browser can't draw the 3D galaxy. Market in orbit shows the same coins in 2D.</p><a class="keys-leave" href="/market-orbit">Back to Market in orbit</a></div>
+ <p id="keys-drag" class="keys-drag" aria-hidden="true" hidden>Drag anywhere to steer</p>
+</main>
+<script src="static/when.js"></script>
+<script src="static/keys/world.js"></script>
+<script src="static/keys/rules.js"></script>
+<script src="static/keys/parts.js"></script>
+<script src="static/keys/sway.js"></script>
+<script src="static/keys/missions.js"></script>
+<script src="static/keys/ground.js"></script>
+<script src="static/keys/places.js"></script>
+<script src="static/keys/rover.js"></script>
+<script src="static/keys/deck.js"></script>
+<script src="static/keys/crew.js"></script>
+<script src="static/keys/carrier.js"></script>
+<script src="static/keys/city.js"></script>
+<script src="static/keys/armoury.js"></script>
+<script src="static/keys/kit.js"></script>
+<script src="static/keys/hangar.js"></script>
+<script src="static/keys/story.js"></script>
+<script src="static/keys/suit.js"></script>
+<script src="static/keys/mine.js"></script>
+<script src="static/keys/postcode.js"></script>
+<script src="static/keys/home.js"></script>
+<script src="static/keys/fight.js"></script>
+<script src="static/keys/pad.js"></script>
+<script type="module" src="static/keys/page.js"></script>
+</body>
+</html>

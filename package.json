@@ -1,0 +1,13 @@
+{
+  "name": "wildwake",
+  "private": true,
+  "description": "Wildwake: a space game in the browser.",
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "test": "node --test $(ls test_*.cjs | grep -v _browser)",
+    "test:browser": "playwright test --config playwright.config.cjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.58.2"
+  }
+}
