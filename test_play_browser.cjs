@@ -126,6 +126,22 @@ test('when the sky\'s picture can\'t be had, the baked nebula sky stands in, and
  expect(now.scene).toMatchObject({milkyWay:false,sky:true,reflects:true});expect(errors).toEqual([]);
 });
 
+test('when the sky\'s picture never comes, the nebula stands in after eight seconds, and a picture that turns up later doesn\'t change the sky under the run',async({page})=>{
+ allow(120000);
+ // The picture's address is kept back, so it neither loads nor fails, till the test lets it through.
+ await page.addInitScript(()=>{const d=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');
+  Object.defineProperty(HTMLImageElement.prototype,'src',{configurable:true,get(){return d.get.call(this);},
+   set(v){if(String(v).includes('/sky/')){window.skyLate=()=>d.set.call(this,v);return;}d.set.call(this,v);}});});
+ const {errors}=await open(page,()=>snapshot(),'?quality=high');
+ await begin(page);await page.clock.fastForward(2000);await page.clock.runFor(100);
+ expect((await view(page)).scene).toMatchObject({milkyWay:false,sky:false});
+ // Skipped ahead, not drawn frame by frame: only the wait's own timer matters here.
+ await page.clock.fastForward(7000);const now=await until(page,s=>s.scene&&s.scene.sky);
+ expect(now.scene).toMatchObject({milkyWay:false,sky:true,reflects:true});
+ await page.evaluate(()=>window.skyLate());await page.waitForTimeout(1500);await page.clock.runFor(500);
+ expect((await view(page)).scene).toMatchObject({milkyWay:false,sky:true,reflects:true});expect(errors).toEqual([]);
+});
+
 test('arrow keys turn and W thrusts; T chooses the next system along a lane and J jumps there',async({page})=>{
  allow(60000);
  const {errors}=await open(page);await begin(page);
@@ -4138,7 +4154,9 @@ test('on the hangar deck the people brought home are aboard, as many as were bro
 // instead of the galaxy; the stick and the mouse walk and look; the workbench opens the hangar; Launch waits till the pilot
 // is back aboard by the hatch.
 test('docked, the pilot climbs out onto the carrier\'s hangar deck, uses the workbench, and climbs back aboard to launch',async({page})=>{
- allow(150000);
+ // The longest test there is: on CI's runners it has taken from 3.8 to 5.7 minutes with the page unchanged, and once ran
+ // past 7.5, so it has ten.
+ allow(200000);
  await page.addInitScript(()=>{try{if(!sessionStorage.getItem('seeded')){sessionStorage.setItem('seeded','1');
   localStorage.setItem('seb-keys-home',JSON.stringify({version:1,home:{id:'bitcoin',name:'Bitcoin',chosen_at:'2026-11-07T10:00:00Z'}}));}}catch(_){}});
  const {errors}=await open(page);await begin(page);

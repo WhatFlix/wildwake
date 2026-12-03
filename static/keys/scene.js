@@ -229,19 +229,23 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
  // it. Only where the look has a sky at all: the low look, for browsers drawing without a graphics card, never asks for
  // the picture, and keeps its plain black. If the picture can't be had, the baked nebula sky (bake, below) stands in,
  // and it isn't baked till then, so a run never starts under one sky and cuts to the other.
- let milky=null,picture=Q.sky?"waiting":"none",waiting=null;
- function useMilkyWay(picture){
+ let milky=null,picture=Q.sky?"waiting":"none",waiting=null;const SKY_WAIT=8000;
+ function useMilkyWay(map){
+  // Too late: the nebula already stands in for this visit, and the sky doesn't change under a run.
+  if(picture!=="waiting"){map.dispose();return;}
   try{
-   picture.mapping=THREE.EquirectangularReflectionMapping;picture.colorSpace=THREE.SRGBColorSpace;
-   const cube=new THREE.WebGLCubeRenderTarget(Q.sky||512,{type:THREE.HalfFloatType}).fromEquirectangularTexture(renderer,picture);picture.dispose();
+   map.mapping=THREE.EquirectangularReflectionMapping;map.colorSpace=THREE.SRGBColorSpace;
+   const cube=new THREE.WebGLCubeRenderTarget(Q.sky||512,{type:THREE.HalfFloatType}).fromEquirectangularTexture(renderer,map);map.dispose();
    let light=null;if(Q.sky){const pmrem=new THREE.PMREMGenerator(renderer);light=pmrem.fromCubemap(cube.texture);pmrem.dispose();}
    if(sky)sky.dispose();if(env)env.dispose();milky=cube;sky=Q.sky?cube:null;env=light;
    scene.background=cube.texture;scene.backgroundIntensity=.7;scene.environment=env?env.texture:null;
    cockpit.setSky(Q.sky?cube.texture:null,env?env.texture:null);picture="loaded";
   }catch(_){noPicture();}
  }
- function noPicture(){picture="failed";if(waiting!==null){const seed=waiting;waiting=null;bake(seed);}}
- if(Q.sky){try{new THREE.TextureLoader().load(new URL("./sky/milky_way.webp",import.meta.url).href,useMilkyWay,undefined,noPicture);}catch(_){noPicture();}}
+ function noPicture(){if(picture!=="waiting")return;picture="failed";if(waiting!==null){const seed=waiting;waiting=null;bake(seed);}}
+ if(Q.sky){try{new THREE.TextureLoader().load(new URL("./sky/milky_way.webp",import.meta.url).href,useMilkyWay,undefined,noPicture);}catch(_){noPicture();}
+  // A picture that hasn't come in SKY_WAIT is taken as not coming, so a stalled connection doesn't leave the sky black.
+  setTimeout(noPicture,SKY_WAIT);}
  function bake(seed){
   if(!Q.sky||milky)return;
   if(picture==="waiting"){waiting=seed;return;}
