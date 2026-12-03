@@ -6,7 +6,7 @@
 "use strict";
 const Rules=typeof module!=="undefined"?require("./rules.js"):root.SebKeysRules;
 const BASE=Object.freeze({...Rules.FLY});
-// One fitting place; with the carrier's workshop built, two (docs/NO_MANS_KEYS.md, "Building, at the fabricator").
+// One fitting place; with the carrier's workshop built, two (docs/WILDWAKE.md, "Building, at the fabricator").
 const SLOTS=1,MOST_SLOTS=2;
 const slotsOf=n=>n===MOST_SLOTS?MOST_SLOTS:SLOTS;
 const PARTS=Object.freeze({

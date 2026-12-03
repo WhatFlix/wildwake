@@ -1,4 +1,4 @@
-// No Man's Keys (working title; docs/NO_MANS_KEYS.md, "Your carrier"): making the carrier the pilot's own. Its name, its
+// Wildwake (working title; docs/WILDWAKE.md, "Your carrier"): making the carrier the pilot's own. Its name, its
 // paint and the rooms built off its hangar deck, kept on this device. Pure: what the record holds, and what changing it
 // costs from the parts and paint banked in the hangar (static/keys/hangar.js). It reads and sends nothing, and it's
 // worth nothing outside the game: no points, no money, no coins.

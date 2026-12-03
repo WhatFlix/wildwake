@@ -1,4 +1,4 @@
-// Your carrier, part 2 (docs/NO_MANS_KEYS.md, "Your carrier"): docked, the pilot climbs out of the Taurus and walks
+// Your carrier, part 2 (docs/WILDWAKE.md, "Your carrier"): docked, the pilot climbs out of the Taurus and walks
 // about the carrier's hangar deck. The walls, the bay's field, the ship's hull and the stations stop the pilot; facing a
 // station in reach, Fire uses it; at the hatch, Board climbs aboard. Pure: the deck (static/keys/deck.js) and the
 // run (static/keys/fight.js).
@@ -6,9 +6,9 @@ const test=require('node:test');const assert=require('node:assert/strict');
 const World=require('./static/keys/world.js'),Fight=require('./static/keys/fight.js'),Deck=require('./static/keys/deck.js'),Ground=require('./static/keys/ground.js');
 const coin=(id,rank,change,home,extra={})=>({id,name:id,rank,price:1,market_cap:1e12/Math.pow(rank,1.7),change_24h:change,labels:[],home,...extra});
 // A labelled, made-up snapshot, as in test_keys_carrier.cjs.
-const snapshot=()=>({fetched_at:'2026-10-24T12:00:00Z',constellations:[{id:'ethereum',name:'Ethereum',supported:true},{id:'solana',name:'Solana',supported:true}],
- coins:[coin('bitcoin',1,7,null),coin('ethereum',2,-3,'ethereum'),coin('tether',3,.01,'ethereum',{labels:['Stablecoin']}),coin('solana',4,-25,'solana'),
-  coin('bonk',5,null,'solana'),coin('degen',6,.5,'ethereum'),coin('arbitrum',7,15,'ethereum')]});
+const snapshot=()=>({fetched_at:'2026-10-24T12:00:00Z',constellations:[{id:'glass-verge',name:'Glass Verge',supported:true},{id:'starherd-reach',name:'Starherd Reach',supported:true}],
+ coins:[coin('corvane',1,7,null),coin('elthera',2,-3,'glass-verge'),coin('harbren',3,.01,'glass-verge',{labels:['Port']}),coin('sunmere',4,-25,'starherd-reach'),
+  coin('brindle',5,null,'starherd-reach'),coin('dellin',6,.5,'glass-verge'),coin('orrin',7,15,'glass-verge')]});
 const STEP=1/60;
 // Walk for a while with these inputs; the events seen.
 function hold(w,input,seconds){const events=[];for(let t=0;t<seconds;t+=STEP)events.push(...Deck.walk(w,input,STEP));return events;}
@@ -16,7 +16,7 @@ function hold(w,input,seconds){const events=[];for(let t=0;t<seconds;t+=STEP)eve
 const face=(w,x,z)=>{w.yaw=Math.atan2(x-w.x,-(z-w.z));};
 // A docked run at the home world.
 function docked(){
- const galaxy=World.build(snapshot(),5),at=galaxy.systems.findIndex(s=>s.id==='degen'),run=Fight.createRun({galaxy,seed:77,at,carrier:'degen'}),r=run.state;
+ const galaxy=World.build(snapshot(),5),at=galaxy.systems.findIndex(s=>s.id==='dellin'),run=Fight.createRun({galaxy,seed:77,at,carrier:'dellin'}),r=run.state;
  const d=r.dock.bay,s=r.flight.ship;Object.assign(s,{x:d.x+d.nx*6,y:d.y+d.ny*6,z:d.z+d.nz*6,vx:-d.nx*40,vy:-d.ny*40,vz:-d.nz*40});
  for(let i=0;i<30&&!r.docked;i++)run.step(.016,{fire:true});
  assert.equal(r.docked,true);return run;
@@ -101,7 +101,7 @@ test('on the deck, Fire facing a station uses it; walking into the hatch doesn\'
 });
 
 test('away from the carrier, neither Fire nor the hatch climbs out: there\'s no deck',()=>{
- const galaxy=World.build(snapshot(),5),run=Fight.createRun({galaxy,seed:77,at:galaxy.systems.findIndex(s=>s.id==='degen'),carrier:'degen'}),r=run.state;
+ const galaxy=World.build(snapshot(),5),run=Fight.createRun({galaxy,seed:77,at:galaxy.systems.findIndex(s=>s.id==='dellin'),carrier:'dellin'}),r=run.state;
  run.step(STEP,{});run.step(STEP,{fire:true});run.step(STEP,{});run.step(STEP,{fire:true});
  assert.equal(run.hatch(),null);assert.equal(r.deck,null);assert.equal(run.facing(),null);
 });
@@ -119,7 +119,7 @@ test('the console is a station; a room\'s doorway is one only once the room is b
  run.step(STEP,{});run.step(STEP,{fire:true});assert.deepEqual(r.events,[{kind:'station',station:'garden'}]);
 });
 
-// Wildwake, milestone 3, step 2 (docs/NO_MANS_KEYS.md, "Wildwake, milestone 3: life aboard"): each room built is a place
+// Wildwake, milestone 3, step 2 (docs/WILDWAKE.md, "Wildwake, milestone 3: life aboard"): each room built is a place
 // beyond its doorway, with its walls, its station and its furniture solid.
 const roomsWalk=(w,input,seconds,rooms)=>{const events=[];for(let t=0;t<seconds;t+=STEP)events.push(...Deck.walk(w,input,STEP,rooms));return events.filter(e=>e.kind!=='footstep');};
 test('through a built room\'s doorway the pilot walks in, and out again; a room not built is a wall',()=>{

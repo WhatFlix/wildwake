@@ -1,4 +1,4 @@
-// No Man's Keys (working title; docs/NO_MANS_KEYS.md): the sound. Every sound is made on the spot by the Web Audio API
+// Wildwake (docs/WILDWAKE.md): the sound. Every sound is made on the spot by the Web Audio API
 // from waves and noise, so nothing is downloaded or asked for. It starts only after a tap (Start is one), it follows a
 // switch the device remembers, and the engine goes quiet while the run waits: paused, the map open, the page hidden or
 // the run over. It only follows what happens, and changes nothing in a run.

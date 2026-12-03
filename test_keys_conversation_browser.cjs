@@ -1,12 +1,13 @@
-// Real /play modules with fictional local fixtures only. Missions injected below test the page event boundary.
+// The real page's modules with a small made-up galaxy of the test's own (given through World.own, as test_play_browser.cjs does). Missions injected below test the page event boundary.
 const {test,expect}=require('@playwright/test'),fs=require('node:fs');
 // A test that sets its own time gets it scaled as the config scales the default: three times on CI's slower runners.
 const {SLOW}=require('./playwright.config.cjs'),allow=ms=>test.setTimeout(ms*SLOW);
-const snapshot={ok:true,available:true,fetched_at:'2026-11-12T12:00:00Z',constellations:[{id:'sector',name:'Fictional sector',supported:true}],coins:[
+const snapshot={ok:true,fetched_at:'2026-11-12T12:00:00Z',constellations:[{id:'sector',name:'Fictional sector',supported:true}],coins:[
  {id:'haven',name:'Haven',rank:1,price:1,market_cap:100000,change_24h:1,labels:[],home:'sector'},
  {id:'wild',name:'Wild',rank:2,price:1,market_cap:50000,change_24h:15,labels:[],home:'sector'}]};
 async function open(page){
  const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.clock.install();
+ await page.addInitScript(weather=>{let api;Object.defineProperty(window,'SebKeysWorld',{configurable:true,get:()=>api,set(v){api=v;v.own=()=>JSON.parse(JSON.stringify(weather));}});},snapshot);
  await page.addInitScript(()=>{if(sessionStorage.getItem('npc-seed'))return;sessionStorage.setItem('npc-seed','1');
   localStorage.setItem('seb-keys-home',JSON.stringify({version:1,home:{id:'haven',name:'Haven',chosen_at:'2026-11-12T12:00:00Z'},brought:6}));
   localStorage.setItem('seb-keys-story',JSON.stringify({start:1,landed:1,whale:1,salvage:1,built:1,unlocked:['cold','parts','ground','beacon','whale']}));});
@@ -14,9 +15,6 @@ async function open(page){
   const u=new URL(route.request().url());if(u.origin!=='http://seb.test')return route.abort();
   if(u.pathname==='/play')return route.fulfill({contentType:'text/html',body:fs.readFileSync('index.html','utf8')});
   if(u.pathname.startsWith('/static/')){const p='.'+u.pathname;return fs.existsSync(p)?route.fulfill({body:fs.readFileSync(p),contentType:p.endsWith('.js')?'text/javascript':p.endsWith('.css')?'text/css':'application/octet-stream'}):route.fulfill({status:404,body:''});}
-  if(u.pathname==='/api/market-orbit')return route.fulfill({json:snapshot});
-  if(u.pathname==='/api/keys/progress')return route.fulfill({json:{ok:true,saved:null}});
-  if(u.pathname==='/api/portfolios')return route.fulfill({json:{ok:true,holdings:[]}});
   return route.fulfill({status:503,json:{ok:false}});
  });
  await page.goto('http://seb.test/play?quality=low');await page.waitForFunction(()=>window.SebKeysView);

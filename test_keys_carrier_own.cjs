@@ -1,4 +1,4 @@
-// Your carrier, part 3 (docs/NO_MANS_KEYS.md, "Your carrier"): making it the pilot's own, kept on the device. A name,
+// Your carrier, part 3 (docs/WILDWAKE.md, "Your carrier"): making it the pilot's own, kept on the device. A name,
 // paint schemes bought once with paint pots, and rooms built off the hangar deck with parts and paint, both from what the
 // hangar has banked. Pure: static/keys/carrier.js. It's worth nothing outside the game.
 const test=require('node:test');const assert=require('node:assert/strict');

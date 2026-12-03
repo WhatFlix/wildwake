@@ -1,4 +1,4 @@
-// Walking out of the valley (static/keys/ground.js; docs/NO_MANS_KEYS.md, "Wildwake, milestone 2", step 3), without a
+// Walking out of the valley (static/keys/ground.js; docs/WILDWAKE.md, "Wildwake, milestone 2", step 3), without a
 // browser: up a pass and out through the city's street into the open country; the city's towers, landmark and pylons
 // solid to the pilot and to bears; past the world's edge, round to the other side; bears coming in round a pilot far
 // from the valley and following; and lightning falling round the pilot wherever the pilot is.
@@ -7,9 +7,9 @@ const World=require('./static/keys/world.js'),Ground=require('./static/keys/grou
 const {PROWL,WEATHER,VALLEY}=Ground;
 const coin=(id,rank,change,home,extra={})=>({id,name:id,rank,price:1,market_cap:1e12/Math.pow(rank,1.7),change_24h:change,labels:[],home,...extra});
 // A labelled, made-up snapshot, as in test_keys_ground.cjs.
-const snapshot=()=>({fetched_at:'2026-10-24T12:00:00Z',constellations:[{id:'ethereum',name:'Ethereum',supported:true},{id:'solana',name:'Solana',supported:true}],
- coins:[coin('bitcoin',1,7,null),coin('ethereum',2,-3,'ethereum'),coin('tether',3,.01,'ethereum',{labels:['Stablecoin']}),coin('solana',4,-25,'solana'),
-  coin('bonk',5,null,'solana'),coin('degen',6,.5,'ethereum'),coin('arbitrum',7,15,'ethereum')]});
+const snapshot=()=>({fetched_at:'2026-10-24T12:00:00Z',constellations:[{id:'glass-verge',name:'Glass Verge',supported:true},{id:'starherd-reach',name:'Starherd Reach',supported:true}],
+ coins:[coin('corvane',1,7,null),coin('elthera',2,-3,'glass-verge'),coin('harbren',3,.01,'glass-verge',{labels:['Port']}),coin('sunmere',4,-25,'starherd-reach'),
+  coin('brindle',5,null,'starherd-reach'),coin('dellin',6,.5,'glass-verge'),coin('orrin',7,15,'glass-verge')]});
 const systems=World.build(snapshot(),5).systems;
 // A pilot standing here, facing this way (an angle round from the x axis).
 const standing=(v,pad,x,z,a)=>({...Ground.walker(pad),x,z,y:Ground.groundAt(v,x,z),yaw:a+Math.PI/2});
@@ -69,12 +69,12 @@ test('where the city\'s towers touch or overlap, they\'re solid together: walkin
  // How far inside a block a pilot this big is (0 or less when clear).
  const depth=(b,x,z,r)=>{const dx=x-b.x,dz=z-b.z;if(b.r!==undefined)return b.r+r-Math.hypot(dx,dz);
   const c=Math.cos(b.turn),s=Math.sin(b.turn),lx=dx*c-dz*s,lz=dx*s+dz*c;return Math.min(b.hw+r-Math.abs(lx),b.hd+r-Math.abs(lz));};
- // Solana's rail city has towers that overlap; the reviewer's walk there went 5 metres into one.
- const worlds=[...systems,{...systems[0],id:'solana',coin:{...systems[0].coin,home:'solana'}}];
+ // Sunmere's rail city has towers that overlap; the reviewer's walk there went 5 metres into one.
+ const worlds=[...systems,{...systems[0],id:'sunmere',coin:{...systems[0].coin,home:'starherd-reach'}}];
  let worst=0,jump=0,steps=0;
  for(const s of worlds){
   const v=Ground.valleyOf(s),pad=Ground.padOf(v),R=World.random(World.hash('walks:'+s.id));
-  const replay=s.id==='solana'?[{x:-248,z:-1.5,yaw:-1.27}]:[];
+  const replay=s.id==='sunmere'?[{x:-248,z:-1.5,yaw:-1.27}]:[];
   for(let k=0;k<40;k++){
    const b=v.blocks[Math.floor(R()*v.blocks.length)],a=R()*Math.PI*2,start=replay[k]||{x:b.x+Math.cos(a)*14,z:b.z+Math.sin(a)*14,yaw:R()*Math.PI*2};
    if(Ground.pushOut(v.blocks,start.x,start.z,Ground.WALK.r))continue;

@@ -1,4 +1,4 @@
-// No Man's Keys (docs/NO_MANS_KEYS.md, "The story"): the logbook and the cast's voices. A chapter unlocked in a run is
+// Wildwake (docs/WILDWAKE.md, "The story"): the logbook and the cast's voices. A chapter unlocked in a run is
 // said in a corner of the screen for a moment, by whoever tells it, and kept in the logbook to read in full, from the
 // first card or the end card. It never stops the run or covers what the run says. Kept on this device only.
 const S=globalThis.SebKeysStory;

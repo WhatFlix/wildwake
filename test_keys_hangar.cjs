@@ -1,4 +1,4 @@
-// No Man's Keys' hangar (static/keys/hangar.js), without a browser: a ship's design as a code and back, any code a valid
+// Wildwake's hangar (static/keys/hangar.js), without a browser: a ship's design as a code and back, any code a valid
 // ship or nothing, the Taurus to start, near enough endless ships, the parts and paint a run brings home banked and
 // spent on unlocks, what's kept on the device read safely, and a surprise ship that uses only what's unlocked.
 const test=require('node:test');const assert=require('node:assert/strict');
@@ -205,7 +205,7 @@ test('ring depth and attachment angles still affect the manufactured geometry',a
  }
 });
 
-// Life aboard, step 7 (docs/NO_MANS_KEYS.md, "Seen on the ship"): each attachment fitted is drawn on the hull, in the
+// Life aboard, step 7 (docs/WILDWAKE.md, "Seen on the ship"): each attachment fitted is drawn on the hull, in the
 // same materials, so it costs no draw of its own; each has its own shape and place, never only a colour.
 // Whether the afterburner adds a triangle at the engines' height (-0.04, within 4 cm) that runs across every nozzle's
 // place, as a strut through them does; the ring's own tube is made of short triangles, so it never does.

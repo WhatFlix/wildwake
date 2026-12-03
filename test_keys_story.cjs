@@ -1,4 +1,4 @@
-// No Man's Keys' story (static/keys/story.js), without a browser: each chapter unlocked once, in order, by the first time
+// Wildwake's story (static/keys/story.js), without a browser: each chapter unlocked once, in order, by the first time
 // the pilot does each kind of mission; URSA's waits on the first six and ten missions; the ending waits on the pilot's choice; what's kept on the device
 // read safely; and nothing in the story reads a coin's move as good or bad, or is worth money.
 const test=require('node:test');const assert=require('node:assert/strict');
@@ -47,8 +47,8 @@ test('each kind of mission done for the first time unlocks its chapter',()=>{
  assert.deepEqual(after([{kind:'haul',seam:0,open:[0]}]),['survivor']);
  assert.deepEqual(after([{kind:'freed',part:'heat_shield'}]),['convoy']);
  // An outpost alone waits for Wren's call (Codex on #428): see the test below.
- assert.deepEqual(after([{kind:'built',world:'degen',parts:4}]),[]);
- assert.deepEqual(after([{kind:'haul',seam:0,open:[0]},{kind:'built',world:'degen',parts:4}]),['survivor','beacon']);
+ assert.deepEqual(after([{kind:'built',world:'dellin',parts:4}]),[]);
+ assert.deepEqual(after([{kind:'haul',seam:0,open:[0]},{kind:'built',world:'dellin',parts:4}]),['survivor','beacon']);
  // Anything else counts for nothing.
  assert.deepEqual(after([{kind:'done',mission:'made-up'},{kind:'defended',mission:'salvage'},null,'x',{kind:'hit'}]),[]);
 });
@@ -95,10 +95,10 @@ test('the story keeps the game\'s rules: no money, no prices, no tickers, and no
  assert.ok(!/\$/.test(text));
 });
 
-// Story PR 1 (docs/NO_MANS_KEYS.md, "The story"): a hero with a name and a home, and a reason to fly.
+// Story PR 1 (docs/WILDWAKE.md, "The story"): a hero with a name and a home, and a reason to fly.
 test('the pilot is named in the lines, and their home world too; with neither, the lines still read well',()=>{
- const t=S.lines('cold',{pilot:'Ash Vane',home:'Degen'}).map(l=>l.text).join(' ');
- assert.match(t,/Ash Vane/);assert.match(t,/Degen/);assert.doesNotMatch(t,/[{}]/);
+ const t=S.lines('cold',{pilot:'Ash Vane',home:'Dellin'}).map(l=>l.text).join(' ');
+ assert.match(t,/Ash Vane/);assert.match(t,/Dellin/);assert.doesNotMatch(t,/[{}]/);
  for(const c of S.CHAPTERS){const plain=S.lines(c.id).map(l=>l.text).join(' ');assert.doesNotMatch(plain,/[{}]|undefined|null/,c.id);}
  assert.match(S.lines('cold').map(l=>l.text).join(' '),/Pilot/);
 });
@@ -139,7 +139,7 @@ test('the convoy thread: Wren is found aboard the Long Haul, warns of a Whale, a
 
 // Codex on #428: the thread in the order the pilot plays it, old saves caught up, and an opening a practice pilot can play.
 test('an outpost built before Wren is heard waits for her: her answer comes when her recording does, and the convoy chapter knows a beacon is lit',()=>{
- let s=S.advance(S.fresh(),[{kind:'started'},{kind:'built',world:'degen',parts:4}]).story;
+ let s=S.advance(S.fresh(),[{kind:'started'},{kind:'built',world:'dellin',parts:4}]).story;
  assert.ok(!s.unlocked.includes('beacon'),'no answer to a call not yet made');
  const out=S.advance(s,[{kind:'haul',seam:0,open:[0]}]);assert.deepEqual(out.unlocked,['survivor','beacon']);
  const told=flags=>S.lines('convoy',{flags}).map(l=>l.text).join(' ');
@@ -161,7 +161,7 @@ test('with no Long Haul to fly (a practice galaxy, or no home chosen), the openi
  assert.doesNotMatch(t,/Crack her seams/);assert.match(t,/convoy/);assert.match(S.lines('cold').map(l=>l.text).join(' '),/too faint/);
 });
 
-// Story PR 3 (docs/NO_MANS_KEYS.md, "The story", "The ending"): beyond the core. Three Whale runs after URSA first speaks,
+// Story PR 3 (docs/WILDWAKE.md, "The story", "The ending"): beyond the core. Three Whale runs after URSA first speaks,
 // it notices the worlds it wrote off are still standing; the Starherd argues over what to do; the pilot chooses in the
 // logbook, once, and the last chapter's lines follow the choice.
 const toURSA=()=>{let s=S.advance(S.fresh(),[{kind:'started'}]).story;

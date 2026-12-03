@@ -1,4 +1,4 @@
-// No Man's Keys (working title; docs/NO_MANS_KEYS.md, "Your carrier"): the carrier's hangar deck, on foot. Docked, the
+// Wildwake (working title; docs/WILDWAKE.md, "Your carrier"): the carrier's hangar deck, on foot. Docked, the
 // pilot climbs out of the Taurus and walks about the deck it's parked on: a long hall with the bay open at one end to
 // space, held shut by its field, a workbench against one wall and the logbook's terminal against the other. Pure, in
 // metres, and it reads and sends nothing. The deck is the same on every carrier for now; making it the pilot's own comes
@@ -36,7 +36,7 @@ const DOORS=[
  {id:"garden",x:DECK.width/2-.6,z:-14,yaw:Math.PI/2},
 ].map(d=>({...d,name:d.id,r:0,solid:false,room:true}));
 const USE={reach:3.2,cone:.75};
-// Each room built is a place beyond its doorway (docs/NO_MANS_KEYS.md, "Wildwake, milestone 3: life aboard"): a box this
+// Each room built is a place beyond its doorway (docs/WILDWAKE.md, "Wildwake, milestone 3: life aboard"): a box this
 // deep out from the deck's wall (which is this thick), this long along it, centred on its doorway, and this high. The
 // doorway is open this far either side of its middle, inside its frame. In each room, against its far wall, stands its
 // station, and along one side its furniture, solid as the stations are.

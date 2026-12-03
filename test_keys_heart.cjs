@@ -1,4 +1,4 @@
-// The flight to URSA's heart (docs/NO_MANS_KEYS.md, "The story", "Beyond the core"): once the Starherd has argued over
+// The flight to URSA's heart (docs/WILDWAKE.md, "The story", "Beyond the core"): once the Starherd has argued over
 // what to do with URSA, the core offers a mission of its own. A line of lights leads out beyond the core to URSA's heart,
 // with its drones after the ship; there the run waits for the pilot's choice, and the mission ends with it, or with the
 // pilot turning back to come another time. Pure: the course (static/keys/missions.js) and the run (static/keys/fight.js).
@@ -7,8 +7,8 @@ const World=require('./static/keys/world.js'),Fight=require('./static/keys/fight
 
 const coin=(id,rank,change,home)=>({id,name:id,rank,price:1,market_cap:1e12/Math.pow(rank,1.7),change_24h:change,labels:[],home});
 // A made-up snapshot, labelled as such: the core is stormy.
-const snapshot=()=>({fetched_at:'2026-10-24T12:00:00Z',constellations:[{id:'ethereum',name:'Ethereum',supported:true}],
- coins:[coin('bitcoin',1,7,null),coin('ethereum',2,-3,'ethereum'),coin('degen',6,.5,'ethereum'),coin('arbitrum',7,15,'ethereum'),coin('bonk',8,-.4,'ethereum')]});
+const snapshot=()=>({fetched_at:'2026-10-24T12:00:00Z',constellations:[{id:'glass-verge',name:'Glass Verge',supported:true}],
+ coins:[coin('corvane',1,7,null),coin('elthera',2,-3,'glass-verge'),coin('dellin',6,.5,'glass-verge'),coin('orrin',7,15,'glass-verge'),coin('brindle',8,-.4,'glass-verge')]});
 const galaxyOf=(seed=5)=>World.build(snapshot(),seed);
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
 const runAt=(heart,at=0)=>Fight.createRun({galaxy:galaxyOf(),seed:77,at,heart});

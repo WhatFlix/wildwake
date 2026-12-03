@@ -1,6 +1,6 @@
 (function(root){
 "use strict";
-// No Man's Keys (docs/NO_MANS_KEYS.md, "Sidearms"): the pilot's sidearm on foot, as the armoury (static/keys/armoury.js)
+// Wildwake (docs/WILDWAKE.md, "Sidearms"): the pilot's sidearm on foot, as the armoury (static/keys/armoury.js)
 // is the ship's weapon. Pure: a sidearm's design, tidied so any design is a whole sidearm, as a short code and back, what
 // it fires, for static/keys/fight.js, and which frames are found on the ground rather than carried from the start.
 //

@@ -1,13 +1,13 @@
 (function(root){
 "use strict";
 const City=typeof module!=="undefined"?require("./city.js"):root.SebKeysCity;
-// Wildwake's first mine (docs/NO_MANS_KEYS.md, "Wildwake, milestone 1: the home sector", "The first mine"): an outpost's
+// Wildwake's first mine (docs/WILDWAKE.md, "Wildwake, milestone 1: the home sector", "The first mine"): an outpost's
 // mine digs its world's own resource while the pilot is away, up to what it can store, and it's collected on landing.
 // Pure: each world's resource and the digging; static/keys/home.js keeps each mine and what's been collected.
 //
 // Resources are worth nothing outside the game: they're never bought, sold or sent anywhere, and they stay on the device.
-// A resource is named for its world's city (static/keys/city.js), never its coin's ticker (rule 16), and the market only
-// changes how much a mine digs by the size of its coin's move, never its direction.
+// A resource is named for its world's city (static/keys/city.js), and the weather only changes
+// how much a mine digs by the size of its world's storm, never the wind's direction.
 
 // Each city's resource, by its style.
 const RESOURCES={
@@ -23,7 +23,7 @@ const HOUR=3600e3,RATE=1,STORE=24,STORM_RATE=1.5,STORM_LEVEL=3,RAIDED=STORE/2,MO
 // What an outpost's mine and its shield dome take from the run's hold, built at its level site once its pad stands: the
 // mine first, then the dome that keeps a storm world's bears off it.
 const COST={mine:8,dome:6},NEXT=["mine","dome","drill","bay"];
-// A deeper drill, fitted to a mine from 12 of that world's own resource (docs/NO_MANS_KEYS.md, "What resources build"):
+// A deeper drill, fitted to a mine from 12 of that world's own resource (docs/WILDWAKE.md, "What resources build"):
 // it digs half as fast again and holds twice as much.
 const DRILL={resource:12},DEEP=1.5,DEEP_STORE=48;
 // A repair bay, built last from 10 of that world's own resource: each landing there repairs one of the ship's shields.

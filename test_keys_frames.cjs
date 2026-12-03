@@ -1,5 +1,5 @@
 'use strict';
-// The fabricator's weapon frames (docs/NO_MANS_KEYS.md, "Wildwake, milestone 3: life aboard", "Building, at the
+// The fabricator's weapon frames (docs/WILDWAKE.md, "Wildwake, milestone 3: life aboard", "Building, at the
 // fabricator"): Cross, Column and Ring, with bolts above and below the nose as well as beside it; as fair as every other
 // frame; "ARMS2-" codes, with the first five frames' codes as they always were; and a frame not built yet flies as the
 // Single frame. Pure: armoury.js, hangar.js and fight.js, made-up data only.
@@ -7,8 +7,8 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const A=require('./static/keys/armoury.js'),H=require('./static/keys/hangar.js');
 const World=require('./static/keys/world.js'),Rules=require('./static/keys/rules.js'),Fight=require('./static/keys/fight.js');
 const coin=(id,rank,change,home,extra={})=>({id,name:id,rank,price:1,market_cap:1e12/Math.pow(rank,1.7),change_24h:change,labels:[],home,...extra});
-const snapshot=()=>({fetched_at:'2026-11-12T12:00:00Z',constellations:[{id:'ethereum',name:'Ethereum',supported:true}],
- coins:[coin('bitcoin',1,7,null),coin('ethereum',2,-3,'ethereum'),coin('degen',6,.5,'ethereum')]});
+const snapshot=()=>({fetched_at:'2026-11-12T12:00:00Z',constellations:[{id:'glass-verge',name:'Glass Verge',supported:true}],
+ coins:[coin('corvane',1,7,null),coin('elthera',2,-3,'glass-verge'),coin('dellin',6,.5,'glass-verge')]});
 const newRun=(weapon,made)=>{const run=Fight.createRun({galaxy:World.build(snapshot(),5),seed:77,weapon,made});assert.equal(run.take('defend'),true);
  run.state.fight.bears.length=0;run.state.fight.next=1e9;return run;};
 const near=(a,b,msg)=>assert.ok(Math.abs(a-b)<1e-9,(msg||'')+' '+a+' != '+b);
@@ -92,13 +92,13 @@ test('an ARMS1- frame byte past the five wraps round them, as it always has, and
  for(const v of [0,3,4,255])assert.equal(A.fromBytes(reframe(0,v)),null,'version '+v);
 });
 
-// Part two (docs/NO_MANS_KEYS.md, step 6): the fabricator builds the frames from what's dug, the home record keeps them
+// Part two (docs/WILDWAKE.md, step 6): the fabricator builds the frames from what's dug, the home record keeps them
 // beside the attachments, and a run flies one built.
 test('the home record builds each frame once from what\'s dug, keeps it beside all six attachments, and a run flies it',()=>{
  const Home=require('./static/keys/home.js');
  assert.deepEqual(['frame_column','frame_cross','frame_ring'].map(id=>Home.MAKES[id].resources),[24,28,32]);
  for(const f of A.MADE)assert.ok(Home.MAKES['frame_'+f],f+' has a recipe');
- let r=Home.read(JSON.stringify({resources:{bitcoin:200,degen:60}}));
+ let r=Home.read(JSON.stringify({resources:{corvane:200,dellin:60}}));
  for(const id of ['trim_vanes','air_brakes','tractor_beam','afterburner','shield_capacitor']){const o=Home.make(r,id);assert.ok(!o.error,id);r=o.record;}
  r=Home.tidy({...r,components:[...r.components,'heat_shield']});assert.deepEqual(Home.frames(r),[]);
  for(const f of ['ring','cross','column']){const o=Home.make(r,'frame_'+f);assert.ok(!o.error,f+': '+o.error);r=o.record;}
@@ -109,7 +109,7 @@ test('the home record builds each frame once from what\'s dug, keeps it beside a
  // Frames never take a fitting place: chosen among the fittings, they're left out.
  const fit=Home.fit(back,['frame_ring','air_brakes','frame_cross','tractor_beam'],2);assert.deepEqual(Home.fitted(fit,2),['air_brakes','tractor_beam']);
  // Short of what's dug, nothing is built or spent.
- const poor=Home.read(JSON.stringify({resources:{degen:10}}));assert.equal(Home.make(poor,'frame_ring').error,'short');assert.deepEqual(Home.frames(poor),[]);
+ const poor=Home.read(JSON.stringify({resources:{dellin:10}}));assert.equal(Home.make(poor,'frame_ring').error,'short');assert.deepEqual(Home.frames(poor),[]);
  // Built, a run flies it: six bolts a volley from the ring.
  const ring=newRun({frame:'ring'},Home.frames(back));ring.step(1/60,{fire:true});assert.equal(ring.state.lasers.length,6);
 });

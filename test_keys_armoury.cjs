@@ -1,4 +1,4 @@
-// No Man's Keys' armoury (static/keys/armoury.js) and the weapon in a run (static/keys/fight.js), without a browser: the
+// Wildwake's armoury (static/keys/armoury.js) and the weapon in a run (static/keys/fight.js), without a browser: the
 // Taurus's laser to start, firing just as before; every weapon fair, the same bolts a second and the same reach; a twin's
 // bolts side by side, a fan's spread, a burst's one after another, at any frame rate; and a weapon as a code and back.
 const test=require('node:test');const assert=require('node:assert/strict');
@@ -8,9 +8,9 @@ const seeded=seed=>{let s=seed;return ()=>(s=s*16807%2147483647)/2147483647;};
 const coin=(id,rank,change,home,extra={})=>({id,name:id,rank,price:1,market_cap:1e12/Math.pow(rank,1.7),change_24h:change,labels:[],home,...extra});
 // A labelled, made-up snapshot, as in test_keys_fight.cjs: the core is stormy, so it offers a defence.
 function snapshot(){
- return {fetched_at:'2026-10-24T12:00:00Z',constellations:[{id:'ethereum',name:'Ethereum',supported:true},{id:'solana',name:'Solana',supported:true}],
-  coins:[coin('bitcoin',1,7,null),coin('ethereum',2,-3,'ethereum'),coin('tether',3,.01,'ethereum',{labels:['Stablecoin']}),
-   coin('solana',4,-25,'solana'),coin('bonk',5,null,'solana'),coin('degen',6,.5,'ethereum')]};
+ return {fetched_at:'2026-10-24T12:00:00Z',constellations:[{id:'glass-verge',name:'Glass Verge',supported:true},{id:'starherd-reach',name:'Starherd Reach',supported:true}],
+  coins:[coin('corvane',1,7,null),coin('elthera',2,-3,'glass-verge'),coin('harbren',3,.01,'glass-verge',{labels:['Port']}),
+   coin('sunmere',4,-25,'starherd-reach'),coin('brindle',5,null,'starherd-reach'),coin('dellin',6,.5,'glass-verge')]};
 }
 const newRun=(weapon,seed=77)=>{const run=Fight.createRun({galaxy:World.build(snapshot(),5),seed,weapon});assert.equal(run.take('defend'),true);return run;};
 // Hold fire for a while at a frame rate, counting the bolts that leave and when each one's reach ends.
@@ -95,7 +95,7 @@ test('any design is a whole weapon, with a name safe to show anywhere',()=>{
  assert.equal(A.cleanName('x'.repeat(40)).length,20);
 });
 
-test('nothing in the armoury is worth money or reads the market',()=>{
+test('nothing in the armoury is worth money or reads a market',()=>{
  const text=require('node:fs').readFileSync('static/keys/armoury.js','utf8').replace(/\/\/.*$/gm,'');
  assert.ok(!/\b(usd|dollars?|price|buy|sell|purchase|wallet|token|coin|market|change_24h)\b/i.test(text));
 });

@@ -1,4 +1,4 @@
-// No Man's Keys (docs/NO_MANS_KEYS.md, "Your pilot's suit"): the suit chosen in the logbook, beside the pilot's name.
+// Wildwake (docs/WILDWAKE.md, "Your pilot's suit"): the suit chosen in the logbook, beside the pilot's name.
 // Its colour, the visor's glow, the helmet and the pack, each a row of buttons, with a drawing of the pilot from behind,
 // as they're seen on foot. Every choice is free, kept on this device under "suit", and worn at once
 // (static/keys/suit.js has the choices; static/keys/pilot.js draws the figure).

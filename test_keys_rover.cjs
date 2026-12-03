@@ -1,12 +1,12 @@
-// The rover (static/keys/rover.js; docs/NO_MANS_KEYS.md, "The rover"), without a browser: called out near the ship, its
+// The rover (static/keys/rover.js; docs/WILDWAKE.md, "The rover"), without a browser: called out near the ship, its
 // ramp comes down and it rolls to the foot; then it drives, faster than a walk and up slopes a walk can't take; the
 // ship, the rocks and the city's towers stop it; the pilot gets out beside it and back in near it. Made-up coins.
 const test=require('node:test');const assert=require('node:assert/strict');
 const World=require('./static/keys/world.js'),Ground=require('./static/keys/ground.js'),Rover=require('./static/keys/rover.js');
 const coin=(id,rank,change,home,extra={})=>({id,name:id,rank,price:1,market_cap:1e12/Math.pow(rank,1.7),change_24h:change,labels:[],home,...extra});
-const snapshot=()=>({fetched_at:'2026-10-24T12:00:00Z',constellations:[{id:'ethereum',name:'Ethereum',supported:true},{id:'solana',name:'Solana',supported:true}],
- coins:[coin('bitcoin',1,7,null),coin('ethereum',2,-3,'ethereum'),coin('tether',3,.01,'ethereum',{labels:['Stablecoin']}),coin('solana',4,-25,'solana'),
-  coin('bonk',5,null,'solana'),coin('degen',6,.5,'ethereum'),coin('arbitrum',7,15,'ethereum')]});
+const snapshot=()=>({fetched_at:'2026-10-24T12:00:00Z',constellations:[{id:'glass-verge',name:'Glass Verge',supported:true},{id:'starherd-reach',name:'Starherd Reach',supported:true}],
+ coins:[coin('corvane',1,7,null),coin('elthera',2,-3,'glass-verge'),coin('harbren',3,.01,'glass-verge',{labels:['Port']}),coin('sunmere',4,-25,'starherd-reach'),
+  coin('brindle',5,null,'starherd-reach'),coin('dellin',6,.5,'glass-verge'),coin('orrin',7,15,'glass-verge')]});
 const systems=World.build(snapshot(),5).systems,STEP=1/60;
 // A rover out at the foot of its ramp on a world, with the pilot at its wheel.
 function out(sys=systems[0]){
@@ -104,7 +104,7 @@ test('the pilot in the seat goes where the rover goes, looking where the look tu
 
 // In a run (static/keys/fight.js): the rover on a landing, from the hold to the ground and back.
 const Fight=require('./static/keys/fight.js'),Rules=require('./static/keys/rules.js');
-function landedRun(id='bitcoin'){
+function landedRun(id='corvane'){
  const run=Fight.createRun({galaxy:World.build(snapshot(),5),seed:77}),r=run.state,g=r.flight.galaxy,to=g.systems.findIndex(s=>s.id===id);
  const from=r.flight.system,prev=new Map([[from,null]]),todo=[from];
  while(todo.length){const i=todo.shift();for(const n of World.neighbours(g,i))if(!prev.has(n)){prev.set(n,i);todo.push(n);}}

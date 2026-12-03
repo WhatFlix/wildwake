@@ -86,7 +86,7 @@ function batch(ship,loose){
 }
 
 // fitted: the attachments fitted (static/keys/parts.js), each drawn on the hull in the same materials, so it costs no
-// draw of its own (docs/NO_MANS_KEYS.md, "Seen on the ship").
+// draw of its own (docs/WILDWAKE.md, "Seen on the ship").
 export function buildShip(design,fitted=[]){
  const d=H()?H().tidy(design):design,p=d.paint,{length:L,width:W,height:Y}=d.hull;
  const map=patternTexture(p.pattern,p.primary,p.secondary),finish=FINISH[p.finish]||FINISH.gloss;

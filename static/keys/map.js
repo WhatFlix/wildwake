@@ -1,4 +1,4 @@
-// No Man's Keys (working title; docs/NO_MANS_KEYS.md): the maps.
+// Wildwake (docs/WILDWAKE.md): the maps.
 //
 // The radar at the bottom left is the ship's surroundings from above, turned so the way it points is up. It shows its
 // system's star and world, bears, a storm run's gates and eye, a salvage's wreck (a bar along its length, with a dot for
@@ -19,7 +19,7 @@
 // grey-violet, as in the 3D galaxy, so nothing here wears the gain or loss colours.
 const World=window.SebKeysWorld;
 const TAU=Math.PI*2;
-const INK={held:"#e0cb9c",rim:"rgba(207,227,255,.22)",ring:"rgba(207,227,255,.08)",ship:"#f2f6ff",star:"#fff4e0",world:"rgba(170,200,235,.75)",
+const INK={rim:"rgba(207,227,255,.22)",ring:"rgba(207,227,255,.08)",ship:"#f2f6ff",star:"#fff4e0",world:"rgba(170,200,235,.75)",
  bear:"#d9b28a",locked:"#5dff9a",part:"#7debe8",paint:"#b49cff",gate:"rgba(125,235,232,.45)",next:"#bff6ff",eye:"#e8f6ff",
  lane:"rgba(125,235,232,.16)",near:"rgba(125,235,232,.42)",chosen:"#bff6ff",storm:"#7debe8",lost:"#9a94b8",dot:"rgba(242,237,228,.85)",
  wreck:"rgba(217,207,184,.7)",seam:"#fff1d6",rare:"#f4f1e8",mother:"rgba(201,165,133,.72)",energy:"#ffc27a",core:"#ffd9a0",bolt:"#ffb35c",
@@ -37,8 +37,6 @@ function fit(canvas,box){
 }
 const dot=(x,px,py,r,fill)=>{x.fillStyle=fill;x.beginPath();x.arc(px,py,r,0,TAU);x.fill();};
 const ring=(x,px,py,r,stroke,width=1)=>{x.strokeStyle=stroke;x.lineWidth=width;x.beginPath();x.arc(px,py,r,0,TAU);x.stroke();};
-// A diamond round a coin the account holds: rings on the map are storms, so a held coin has a shape of its own.
-const outline=(x,px,py,r,stroke)=>{x.strokeStyle=stroke;x.lineWidth=1.4;x.beginPath();x.moveTo(px,py-r);x.lineTo(px+r,py);x.lineTo(px,py+r);x.lineTo(px-r,py);x.closePath();x.stroke();};
 // A cell lying in the valley, as a small diamond, so it reads apart from the caches' dots by its shape as well as its
 // colour.
 const diamond=(x,px,py,r,fill)=>{x.fillStyle=fill;x.beginPath();x.moveTo(px,py-r);x.lineTo(px+r,py);x.lineTo(px,py+r);x.lineTo(px-r,py);x.closePath();x.fill();};
@@ -153,10 +151,9 @@ export function createRadar(canvas){
 }
 
 export function createGalaxyMap(canvas){
- let placed=[],shown={systems:0,labels:0,held:0};
+ let placed=[],shown={systems:0,labels:0};
  // The whole galaxy from above, north up: the way the ship faced at the start of a run is up.
- // held, when given, says which systems' coins the account holds; they're marked with a gold diamond.
- function draw(run,held=()=>false){
+ function draw(run){
   const {x,w,h}=fit(canvas,{w:canvas.clientWidth,h:canvas.clientHeight}),g=run.state.flight,systems=g.galaxy.systems,pad=28;
   x.clearRect(0,0,w,h);
   if(w<=pad*2||h<=pad*2)return shown;
@@ -169,23 +166,21 @@ export function createGalaxyMap(canvas){
    const p=at(systems[a]),q=at(systems[b]),from=a===g.system||b===g.system,to=from&&(a===chosen||b===chosen);
    x.strokeStyle=to?INK.chosen:from?INK.near:INK.lane;x.lineWidth=to?2:from?1.4:1;x.beginPath();x.moveTo(p.x,p.y);x.lineTo(q.x,q.y);x.stroke();
   }
-  shown={systems:systems.length,labels:0,held:0,names:[]};
+  shown={systems:systems.length,labels:0,names:[]};
   placed=systems.map((o,i)=>{
    const p=at(o),r=1.6+o.star.size*.22;
    if(!o.port&&o.storm&&o.storm.level>0){x.globalAlpha=.25+.15*o.storm.level;ring(x,p.x,p.y,r+3+o.storm.level,INK.storm,1.2);x.globalAlpha=1;}
    else if(o.uncharted&&!o.port)ring(x,p.x,p.y,r+3.5,INK.lost,1.2);
    dot(x,p.x,p.y,r,i===g.system?INK.ship:INK.dot);
-   if(held(o)){outline(x,p.x,p.y,r+4.5,INK.held);shown.held++;}
    if(i===chosen)ring(x,p.x,p.y,r+7,INK.chosen,1.6);
-   return {i,x:p.x,y:p.y,mark:held(o)?r+4.5:r};
+   return {i,x:p.x,y:p.y,mark:r};
   });
   // Names for where the ship is, the systems the lanes lead to and the one chosen; the rest go unnamed so the map reads.
   // A name that would run off the right edge goes on the star's left.
   x.font="600 12px "+(getComputedStyle(canvas).fontFamily||"system-ui, sans-serif");x.textBaseline="middle";
   for(const {i,x:px,y:py,mark} of placed){
    if(i!==g.system&&!near.has(i)&&i!==chosen)continue;
-   // A held coin's name stands clear of its diamond.
-   const name=systems[i].coin.name,gap=held(systems[i])?14:9,left=px+gap+x.measureText(name).width>w-4;
+   const name=systems[i].coin.name,gap=9,left=px+gap+x.measureText(name).width>w-4;
    x.textAlign=left?"right":"left";x.fillStyle=i===chosen?INK.chosen:i===g.system?INK.text:INK.muted;x.fillText(name,left?px-gap:px+gap,py);shown.labels++;
    // For the page's tests: how far the name starts from the edge of its star's mark.
    shown.names.push({i,clear:gap-mark});

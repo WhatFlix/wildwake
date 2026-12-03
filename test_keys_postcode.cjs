@@ -1,4 +1,4 @@
-// Wildwake, milestone 1, step 7 (docs/NO_MANS_KEYS.md, "Showing a friend"): an outpost code ("POST1-…") carries an
+// Wildwake, milestone 1, step 7 (docs/WILDWAKE.md, "Showing a friend"): an outpost code ("POST1-…") carries an
 // outpost to a friend's device, where they can land at it in their own game. Without a server their visit can't change
 // it. Pure: the code (static/keys/postcode.js) and the visits a home keeps (static/keys/home.js).
 const test=require('node:test');const assert=require('node:assert/strict');
@@ -6,7 +6,7 @@ const Post=require('./static/keys/postcode.js'),Home=require('./static/keys/home
 const T0=Date.parse('2026-11-09T12:00:00Z');
 
 test('an outpost becomes a short code and back: its world by exact coin id, what is built, and the pilot\'s name',()=>{
- const post={world:'solana',tiers:{mine:true,dome:false,drill:true,bay:false},pilot:'Ash'};
+ const post={world:'sunmere',tiers:{mine:true,dome:false,drill:true,bay:false},pilot:'Ash'};
  const code=Post.encode(post);
  assert.match(code,/^POST1-[0-9A-HJKMNP-TV-Z]+$/);assert.ok(code.length<60,code);
  assert.deepEqual(Post.decode(code),post);
@@ -17,38 +17,38 @@ test('an outpost becomes a short code and back: its world by exact coin id, what
 });
 
 test('a code mistyped, edited or made up reads as nothing, never as another outpost',()=>{
- const code=Post.encode({world:'bitcoin',tiers:{mine:true},pilot:'Ash'});
+ const code=Post.encode({world:'corvane',tiers:{mine:true},pilot:'Ash'});
  const swap=code.slice(0,-3)+(code.at(-3)==='A'?'B':'A')+code.slice(-2);
  for(const bad of [swap,code.slice(0,-2),'POST1-','POST2'+code.slice(5),'KEYS1-ABC','',null,7,{},code+'X'.repeat(200)])
   assert.equal(Post.decode(bad),null,String(bad));
  // A world id that isn't a coin id can't be written.
  assert.equal(Post.encode({world:'bad id!',tiers:{}}),null);assert.equal(Post.encode({world:'',tiers:{}}),null);
  // A pilot's name is kept as the logbook keeps it: letters, digits, spaces and a little punctuation, up to 20.
- assert.equal(Post.decode(Post.encode({world:'bitcoin',tiers:{},pilot:'<b>Ash</b> the very long pilot name'})).pilot,'bAshb the very long');
+ assert.equal(Post.decode(Post.encode({world:'corvane',tiers:{},pilot:'<b>Ash</b> the very long pilot name'})).pilot,'bAshb the very long');
 });
 
 test('a home keeps up to 8 visits by world id, each the latest code for it; a visit can be forgotten',()=>{
  let r=Home.fresh();
  const v=w=>Post.decode(Post.encode({world:w,tiers:{mine:true},pilot:'Ash'}));
- r=Home.visit(r,v('solana'),T0);
- assert.deepEqual(r.visits.solana,{tiers:{mine:true,dome:false,drill:false,bay:false},pilot:'Ash',at:new Date(T0).toISOString()});
- r=Home.visit(r,{...v('solana'),pilot:'Bo'},T0+1000);assert.equal(r.visits.solana.pilot,'Bo','the latest code for a world');
+ r=Home.visit(r,v('sunmere'),T0);
+ assert.deepEqual(r.visits.sunmere,{tiers:{mine:true,dome:false,drill:false,bay:false},pilot:'Ash',at:new Date(T0).toISOString()});
+ r=Home.visit(r,{...v('sunmere'),pilot:'Bo'},T0+1000);assert.equal(r.visits.sunmere.pilot,'Bo','the latest code for a world');
  for(let i=0;i<12;i++)r=Home.visit(r,v('world-'+i),T0+2000+i);
  assert.equal(Object.keys(r.visits).length,Home.MOST_VISITS);assert.equal(Home.MOST_VISITS,8);
- assert.ok(r.visits['world-11']&&!r.visits.solana,'the oldest go first');
+ assert.ok(r.visits['world-11']&&!r.visits.sunmere,'the oldest go first');
  r=Home.forget(r,'world-11');assert.equal(r.visits['world-11'],undefined);
  assert.deepEqual(Home.read(Home.write(r)).visits,r.visits);
  // Nothing that isn't a decoded outpost is kept; an inherited name is never one.
  assert.deepEqual(Home.visit(r,null,T0),r);assert.deepEqual(Home.visit(r,{world:'constructor',tiers:{}},T0).visits.constructor,{tiers:{mine:false,dome:false,drill:false,bay:false},pilot:'',at:new Date(T0).toISOString()});
- const broken=Home.read(JSON.stringify({visits:{solana:{tiers:{mine:'yes'},pilot:7,at:'never'},'bad id!':{tiers:{}}}}));
- assert.deepEqual(broken.visits,{solana:{tiers:{mine:false,dome:false,drill:false,bay:false},pilot:'',at:null}});
+ const broken=Home.read(JSON.stringify({visits:{sunmere:{tiers:{mine:'yes'},pilot:7,at:'never'},'bad id!':{tiers:{}}}}));
+ assert.deepEqual(broken.visits,{sunmere:{tiers:{mine:false,dome:false,drill:false,bay:false},pilot:'',at:null}});
 });
 
 test('a visit is for the market\'s galaxy only, and a world with an outpost of your own shows your own',()=>{
- let r=Home.build(Home.fresh(),'bitcoin',T0);
- r=Home.visit(r,Post.decode(Post.encode({world:'bitcoin',tiers:{bay:true},pilot:'Ash'})),T0);
- r=Home.visit(r,Post.decode(Post.encode({world:'solana',tiers:{mine:true},pilot:'Bo'})),T0);
- assert.deepEqual(Home.visitsFor(r,{practice:false}),{solana:{tiers:{mine:true,dome:false,drill:false,bay:false},pilot:'Bo'}});
+ let r=Home.build(Home.fresh(),'corvane',T0);
+ r=Home.visit(r,Post.decode(Post.encode({world:'corvane',tiers:{bay:true},pilot:'Ash'})),T0);
+ r=Home.visit(r,Post.decode(Post.encode({world:'sunmere',tiers:{mine:true},pilot:'Bo'})),T0);
+ assert.deepEqual(Home.visitsFor(r,{practice:false}),{sunmere:{tiers:{mine:true,dome:false,drill:false,bay:false},pilot:'Bo'}});
  assert.deepEqual(Home.visitsFor(r,{practice:true}),{});
 });
 
@@ -57,23 +57,23 @@ test('a visit is for the market\'s galaxy only, and a world with an outpost of y
 test('landing at a friend\'s outpost shows it, built as their code says; nothing is built there, and nothing is taken',()=>{
  const World=require('./static/keys/world.js'),Rules=require('./static/keys/rules.js'),Fight=require('./static/keys/fight.js');
  const coin=(id,rank,change,home)=>({id,name:id,rank,price:1,market_cap:1e12/Math.pow(rank,1.7),change_24h:change,labels:[],home});
- const galaxy=World.build({fetched_at:'2026-10-24T12:00:00Z',constellations:[{id:'ethereum',name:'Ethereum',supported:true}],
-  coins:[coin('bitcoin',1,7,null),coin('ethereum',2,-3,'ethereum'),coin('degen',6,.5,'ethereum')]},5);
- const land=(opts)=>{const run=Fight.createRun({galaxy,seed:77,at:galaxy.systems.findIndex(s=>s.id==='degen'),...opts}),r=run.state;r.shields=1;
+ const galaxy=World.build({fetched_at:'2026-10-24T12:00:00Z',constellations:[{id:'glass-verge',name:'Glass Verge',supported:true}],
+  coins:[coin('corvane',1,7,null),coin('elthera',2,-3,'glass-verge'),coin('dellin',6,.5,'glass-verge')]},5);
+ const land=(opts)=>{const run=Fight.createRun({galaxy,seed:77,at:galaxy.systems.findIndex(s=>s.id==='dellin'),...opts}),r=run.state;r.shields=1;
   assert.equal(run.take('land'),true);const f=r.fight,b=f.beacon,s=r.flight.ship;
   Object.assign(s,{x:b.x+b.nx*12,y:b.y+b.ny*12,z:b.z+b.nz*12,vx:-b.nx*60,vy:-b.ny*60,vz:-b.nz*60});
   s.yaw=Math.atan2(-b.nx,b.nz);s.pitch=Math.max(-Rules.FLY.pitchMost,Math.min(Rules.FLY.pitchMost,Math.asin(-b.ny)));
   const events=[];for(let i=0;i<200&&f.phase==='beacon';i++){run.step(.016,{thrust:true});events.push(...r.events);}
   for(let i=0;i<2000&&f.phase!=='ground';i++){run.step(.016,{});events.push(...r.events);}
   f.pack.next=Infinity;return {run,r,f,events};};
- const {run,r,f,events}=land({visits:{degen:{tiers:{mine:true,dome:true,bay:true},pilot:'Ash'},'bad id!':{tiers:{}}}});
+ const {run,r,f,events}=land({visits:{dellin:{tiers:{mine:true,dome:true,bay:true},pilot:'Ash'},'bad id!':{tiers:{}}}});
  assert.equal(f.outpost,false);assert.deepEqual(f.visit,{pilot:'Ash'});
- // No bears lie out in the open country at a friend's outpost, whose bears are the outpost's (docs/NO_MANS_KEYS.md, step 8).
+ // No bears lie out in the open country at a friend's outpost, whose bears are the outpost's (docs/WILDWAKE.md, step 8).
  assert.deepEqual(f.wild,[]);assert.ok(land({}).f.wild.length>0,'but there are on the same world without the visit');
  assert.deepEqual(f.tiers,{mine:true,dome:true,drill:false,bay:true,stock:0});
- assert.deepEqual(Object.keys(r.visits),['degen']);
+ assert.deepEqual(Object.keys(r.visits),['dellin']);
  assert.equal(run.nextTier(),null);assert.equal(f.site.open,true);
- assert.deepEqual(events.find(e=>e.kind==='out'),{kind:'out',world:'degen',name:'degen',practice:false,wind:false,lightning:false,visit:'Ash'});
+ assert.deepEqual(events.find(e=>e.kind==='out'),{kind:'out',world:'dellin',name:'dellin',practice:false,wind:false,lightning:false,visit:'Ash'});
  // A friend's repair bay is theirs: it mends nothing of yours.
  assert.equal(r.shields,1);assert.equal(events.filter(e=>e.kind==='repaired').length,0);
  // Holding Fire in the ring builds nothing, whatever's in the hold.
@@ -81,26 +81,26 @@ test('landing at a friend\'s outpost shows it, built as their code says; nothing
  const built=[];for(let i=0;i<120;i++){run.step(.016,{fire:true});built.push(...r.events.filter(e=>e.kind==='built'));}
  assert.deepEqual(built,[]);assert.equal(r.salvage.parts,40);
  // An outpost of your own there is the one shown.
- const mine=land({outposts:['degen'],visits:{degen:{tiers:{bay:true},pilot:'Ash'}}});
+ const mine=land({outposts:['dellin'],visits:{dellin:{tiers:{bay:true},pilot:'Ash'}}});
  assert.equal(mine.f.outpost,true);assert.equal(mine.f.visit,null);
 });
 
-// Step 7, part 2 (docs/NO_MANS_KEYS.md, "Showing a friend"): at a friend's outpost the bears head for it, not the
+// Step 7, part 2 (docs/WILDWAKE.md, "Showing a friend"): at a friend's outpost the bears head for it, not the
 // pilot. One that reaches it gets through and does no harm; turned before it does, it's a bull as ever. Once all have
 // come, the defence is said, with a bonus if none got through. It's in this run only: nothing is kept for the friend.
 test('at a friend\'s outpost the bears head for it: let through they do no harm, and turned they hold it, for a bonus',()=>{
  const World=require('./static/keys/world.js'),Rules=require('./static/keys/rules.js'),Fight=require('./static/keys/fight.js'),Ground=require('./static/keys/ground.js');
  const coin=(id,rank,change,home)=>({id,name:id,rank,price:1,market_cap:1e12/Math.pow(rank,1.7),change_24h:change,labels:[],home});
- const galaxy=World.build({fetched_at:'2026-10-24T12:00:00Z',constellations:[{id:'ethereum',name:'Ethereum',supported:true}],
-  coins:[coin('bitcoin',1,7,null),coin('ethereum',2,-3,'ethereum'),coin('degen',6,.5,'ethereum')]},5);
- const land=(opts)=>{const run=Fight.createRun({galaxy,seed:77,at:galaxy.systems.findIndex(s=>s.id==='degen'),...opts}),r=run.state;
+ const galaxy=World.build({fetched_at:'2026-10-24T12:00:00Z',constellations:[{id:'glass-verge',name:'Glass Verge',supported:true}],
+  coins:[coin('corvane',1,7,null),coin('elthera',2,-3,'glass-verge'),coin('dellin',6,.5,'glass-verge')]},5);
+ const land=(opts)=>{const run=Fight.createRun({galaxy,seed:77,at:galaxy.systems.findIndex(s=>s.id==='dellin'),...opts}),r=run.state;
   assert.equal(run.take('land'),true);const f=r.fight,b=f.beacon,s=r.flight.ship;
   Object.assign(s,{x:b.x+b.nx*12,y:b.y+b.ny*12,z:b.z+b.nz*12,vx:-b.nx*60,vy:-b.ny*60,vz:-b.nz*60});
   s.yaw=Math.atan2(-b.nx,b.nz);s.pitch=Math.max(-Rules.FLY.pitchMost,Math.min(Rules.FLY.pitchMost,Math.asin(-b.ny)));
   for(let i=0;i<200&&f.phase==='beacon';i++)run.step(.016,{thrust:true});
   for(let i=0;i<2000&&f.phase!=='ground';i++)run.step(.016,{});
   assert.equal(f.phase,'ground');return {run,r,f};};
- const visits={degen:{tiers:{mine:true},pilot:'Ash'}},all=Ground.PROWL.all[Ground.tier(0)];
+ const visits={dellin:{tiers:{mine:true},pilot:'Ash'}},all=Ground.PROWL.all[Ground.tier(0)];
  // Left alone, with the pilot by the ship: every bear makes for the outpost and gets through, and none swipes the pilot.
  {const {run,r,f}=land({visits}),events=[];assert.deepEqual(f.defence,{turned:0,breached:0,held:false});
   for(let i=0;i<8000&&!f.defence.held;i++){run.step(.016,{});events.push(...r.events);}
@@ -120,7 +120,7 @@ test('at a friend\'s outpost the bears head for it: let through they do no harm,
   assert.equal(events.filter(e=>e.kind==='bull'&&e.ground).length,all);assert.equal(events.filter(e=>e.kind==='breach').length,0);
   assert.equal(events.filter(e=>e.kind==='held').length,1,'said once');}
  // At a world of your own, or with no outpost there, the bears come for the pilot, as ever.
- {const {f}=land({outposts:['degen']});assert.equal(f.defence,null);}
+ {const {f}=land({outposts:['dellin']});assert.equal(f.defence,null);}
  {const {f}=land({});assert.equal(f.defence,null);}
 });
 // Codex on #461: a bear turned in the same frame it reaches the outpost is turned or gets through by which came first,
@@ -128,12 +128,12 @@ test('at a friend\'s outpost the bears head for it: let through they do no harm,
 test('a bear turned just before or just after it reaches a friend\'s outpost: the same whether a frame is long or short',()=>{
  const World=require('./static/keys/world.js'),Rules=require('./static/keys/rules.js'),Fight=require('./static/keys/fight.js'),Ground=require('./static/keys/ground.js');
  const coin=(id,rank,change,home)=>({id,name:id,rank,price:1,market_cap:1e12/Math.pow(rank,1.7),change_24h:change,labels:[],home});
- const galaxy=World.build({fetched_at:'2026-10-24T12:00:00Z',constellations:[{id:'ethereum',name:'Ethereum',supported:true}],
-  coins:[coin('bitcoin',1,7,null),coin('ethereum',2,-3,'ethereum'),coin('degen',6,.5,'ethereum')]},5);
+ const galaxy=World.build({fetched_at:'2026-10-24T12:00:00Z',constellations:[{id:'glass-verge',name:'Glass Verge',supported:true}],
+  coins:[coin('corvane',1,7,null),coin('elthera',2,-3,'glass-verge'),coin('dellin',6,.5,'glass-verge')]},5);
  const P=Ground.PROWL;
  // The pilot at the outpost's middle facing one bear coming straight in, this far past the ring's edge; Fire held for
  // a second and a half in steps of this length. Whether it was turned, and the points.
- const play=(off,dt,stand=0,fire=true,left=null,setup=null)=>{const run=Fight.createRun({galaxy,seed:77,at:galaxy.systems.findIndex(s=>s.id==='degen'),visits:{degen:{tiers:{},pilot:'Ash'}}}),r=run.state;
+ const play=(off,dt,stand=0,fire=true,left=null,setup=null)=>{const run=Fight.createRun({galaxy,seed:77,at:galaxy.systems.findIndex(s=>s.id==='dellin'),visits:{dellin:{tiers:{},pilot:'Ash'}}}),r=run.state;
   run.take('land');const f=r.fight,bc=f.beacon,s=r.flight.ship;
   Object.assign(s,{x:bc.x+bc.nx*12,y:bc.y+bc.ny*12,z:bc.z+bc.nz*12,vx:-bc.nx*60,vy:-bc.ny*60,vz:-bc.nz*60});
   s.yaw=Math.atan2(-bc.nx,bc.nz);s.pitch=Math.max(-Rules.FLY.pitchMost,Math.min(Rules.FLY.pitchMost,Math.asin(-bc.ny)));
