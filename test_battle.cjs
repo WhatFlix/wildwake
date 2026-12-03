@@ -9,8 +9,6 @@ const FLAT={hills:[],woods:[],river:{z:1e6,w:0,ford:{x:0,w:0}}};
 const battle=(starherd,hush,ground=FLAT,seconds)=>B.createBattle({seed:1,lineup:{starherd,hush},ground,seconds});
 const unit=(b,id)=>b.state.units.find(u=>u.id===id);
 const place=(u,x,z,facing)=>Object.assign(u,{x,z,facing});
-// Everything but the Hush's own plan: a Hush unit set to hold stays put (the tower holds anyway).
-const still=b=>{for(const u of b.state.units)if(u.side==='hush')B.KINDS[u.kind].still||0;return b;};
 
 test('a medium battle is five units a side, deployed along their own edges facing each other, and only real units take part',()=>{
  const b=B.createBattle({seed:7});
@@ -28,8 +26,10 @@ test('a medium battle is five units a side, deployed along their own edges facin
 });
 
 test('the same battle comes out the same at any frame rate, and on every replay',()=>{
- const play=dt=>{const b=B.createBattle({seed:11});b.order('starherd-4',{kind:'charge',target:'hush-1'});
-  const n=Math.round(90/dt);for(let i=0;i<n;i++)b.step(dt);return b.view();};
+ // Orders given at fixed moments through the battle, whatever the size of the steps between them.
+ const ORDERS=[[0,'starherd-4',{kind:'charge',target:'hush-1'}],[20,'starherd-5',{kind:'attack',target:'hush-3'}],[45,'starherd-1',{kind:'move',x:-40,z:60}],[70,'starherd-4',{kind:'retreat'}]];
+ const play=dt=>{const b=B.createBattle({seed:11}),todo=ORDERS.slice();
+  while(b.state.time<200-1e-9&&!b.state.ended){while(todo.length&&b.state.time>=todo[0][0]-1e-9){const [,id,o]=todo.shift();b.order(id,o);}b.step(dt);}return b.view();};
  const a=play(.1),c=play(.05),d=play(1/60),e=play(.5);
  for(const other of [c,d,e]){assert.equal(other.points,a.points);assert.deepEqual(other.units,a.units);}
  assert.deepEqual(play(.1),a);
@@ -52,7 +52,7 @@ test('orders: the Starherd move, hold, charge, attack and retreat; a tower stays
  place(u,0,0,Math.PI);place(w,0,-60,0);u.state='routing';u.morale=5;
  assert.equal(r.order('starherd-1',{kind:'move',x:0,z:200}),false,'routing, it hears nothing but a rally');
  assert.equal(r.order('starherd-1',{kind:'rally'}),false,'not with the enemy this near');
- place(w,0,-200,0);w.speed=0;assert.equal(r.order('starherd-1',{kind:'rally'}),true);
+ place(w,0,-200,0);assert.equal(r.order('starherd-1',{kind:'rally'}),true);
 });
 
 test('fire reaches only so far, and only in front; high ground reaches further and hits harder; woods shelter, less from the Hush\'s lances',()=>{
@@ -60,8 +60,7 @@ test('fire reaches only so far, and only in front; high ground reaches further a
   const b=shooter==='lancers'?battle([target],[shooter],ground):battle([shooter],[target],ground);
   const s=b.state.units.find(u=>u.kind===shooter),t=b.state.units.find(u=>u.kind===target);
   place(s,0,0,shooter==='lancers'?0:facing);place(t,targetAt?targetAt.x:0,targetAt?targetAt.z:(shooter==='lancers'?gap:-gap),shooter==='lancers'?Math.PI:0);
-  // Neither moves: each holds, and the Hush's plan is told to keep still for this.
-  const plan=b.state.units.filter(u=>u.side==='hush');for(const h of plan)B.KINDS[h.kind];
+  // Neither moves: each is told to hold and put back in its place every tick.
   const before=t.pool;for(let i=0;i<10;i++){for(const u of b.state.units){u.order={kind:'hold'};u.x=u===s?s.x:t.x;}b.step(.1);}
   return before-t.pool;};
  const near=shoot(),far=shoot({gap:B.KINDS.militia.range+10}),behind=shoot({facing:0});
@@ -98,7 +97,7 @@ test('losses and a flank shake a unit till it wavers and routs; a rout nearby sh
  place(m,0,0,Math.PI);place(w,-20,0,Math.PI/2);place(friend,40,0,Math.PI);
  const seen=[];for(let i=0;i<400&&m.state!=='routing';i++){b.step(.1);seen.push(...b.state.events.map(e=>e.kind+':'+e.unit));}
  assert.ok(seen.indexOf('wavering:starherd-1')>=0&&seen.indexOf('wavering:starherd-1')<seen.indexOf('routing:starherd-1'),'wavers, then routs');
- const shaken=friend.morale;b.step(.1);assert.ok(friend.morale<shaken||friend.engaged,'a rout beside it shakes its friend');
+ const shaken=friend.morale;b.step(.1);assert.equal(friend.engaged,null);assert.ok(friend.morale<shaken,'a rout beside it shakes its friend');
  // Running, it goes towards its own edge, away from the enemy.
  const z0=m.z;for(let i=0;i<50;i++)b.step(.1);assert.ok(m.z>z0,'it runs for home');
  // Far from every enemy, a rally brings it back, wavering, at the rallied morale.
@@ -124,8 +123,13 @@ test('every Hush unit routed or fallen wins the battle for points; at the end of
  assert.equal(b.state.points,B.POINTS.win);
  // Routing a unit pays its points once; destroying it after pays nothing more.
  const c=battle(['militia'],['walkers','tower']),w=unit(c,'hush-1');w.morale=1;c.step(.1);
- assert.equal(w.state,'routing');assert.equal(c.state.points,B.KINDS.walkers.points);w.pool=0;
+ assert.equal(w.state,'routing');assert.equal(c.state.points,B.KINDS.walkers.points);
+ const m=unit(c,'starherd-1');w.pool=.001;for(let i=0;i<20&&w.state!=='gone';i++){place(m,0,0,Math.PI);place(w,0,-40,0);place(unit(c,'hush-2'),0,-299,0);m.morale=1e6;c.step(.1);}
+ assert.equal(w.state,'gone');assert.equal(c.state.points,B.KINDS.walkers.points,'paid once');assert.equal(c.state.ended,false,'the tower still stands');
  // Time up: more of its soldiers on the beacon wins; a draw stays with the defenders, the Starherd.
+ const draw=battle(['militia'],['walkers'],FLAT,1),dm=unit(draw,'starherd-1'),dw=unit(draw,'hush-1');
+ while(!draw.state.ended){place(dm,0,30,Math.PI);place(dw,0,-30,0);dm.men=dw.men=7;dm.pool=7*B.KINDS.militia.hp;dw.pool=7*B.KINDS.walkers.hp;dm.morale=dw.morale=1e6;dm.order={kind:'hold'};draw.step(.1);}
+ assert.equal(draw.state.winner,'starherd','a draw on the beacon');
  const t=battle(['militia'],['walkers'],FLAT,2),sh=unit(t,'starherd-1'),hw=unit(t,'hush-1');
  place(sh,0,30,Math.PI);place(hw,0,-30,0);sh.men=5;hw.men=20;
  for(const u of t.state.units)u.morale=1e6;const freeze=()=>{place(sh,0,30,Math.PI);place(hw,0,-30,0);sh.order={kind:'hold'};};
@@ -135,4 +139,72 @@ test('every Hush unit routed or fallen wins the battle for points; at the end of
  // The rules read and send nothing, and keep nothing.
  const source=fs.readFileSync('static/keys/battle.js','utf8').replace(/\/\/.*$/gm,'');
  assert.doesNotMatch(source,/\b(fetch|XMLHttpRequest|localStorage|sessionStorage|document|Math\.random|Date\.now)\b/);
+});
+
+test('a Hush charge tells as the Starherd\'s does: its impact and its shock, whichever unit the rules come to first, and both when both charge',()=>{
+ // Shard-walkers under their own plan run at a militia unit that holds.
+ const b=battle(['militia'],['walkers']),m=unit(b,'starherd-1'),w=unit(b,'hush-1');place(m,0,0,Math.PI);place(w,0,-60,0);
+ const before=m.morale,said=[];for(let i=0;i<100&&!said.some(e=>e.kind==='charge'||e.kind==='contact');i++){b.step(.1);said.push(...b.state.events);}
+ const hit=said.find(e=>e.kind==='charge'||e.kind==='contact');
+ assert.deepEqual({kind:hit.kind,unit:hit.unit,target:hit.target,from:hit.from},{kind:'charge',unit:'hush-1',target:'starherd-1',from:'front'});
+ assert.ok(w.impactUntil>b.state.time,'the walkers have their impact');assert.ok(before-m.morale>=B.MORALE.shock,'and the militia are shaken by it');
+ // Bulls and walkers running at each other: each has its impact.
+ const c=battle(['bulls'],['walkers']),bull=unit(c,'starherd-1'),w2=unit(c,'hush-1');place(bull,0,40,Math.PI);place(w2,0,-40,0);
+ c.order('starherd-1',{kind:'charge',target:'hush-1'});const both=[];for(let i=0;i<100&&!both.length;i++){c.step(.1);both.push(...c.state.events.filter(e=>e.kind==='charge'));}
+ assert.deepEqual(both.map(e=>e.unit).sort(),['hush-1','starherd-1']);assert.ok(bull.impactUntil>c.state.time&&w2.impactUntil>c.state.time);
+});
+
+test('a unit told to attack turns to its target even when it\'s already in range, so it fires; the Hush\'s lancers turn on whoever is behind them',()=>{
+ const b=battle(['militia'],['tower']),m=unit(b,'starherd-1'),t=unit(b,'hush-1');place(m,0,0,0);place(t,0,-50,0);m.morale=1e6;
+ assert.equal(b.order('starherd-1',{kind:'attack',target:'hush-1'}),true);const before=t.pool;for(let i=0;i<100;i++)b.step(.1);
+ assert.ok(Math.abs(Math.abs(m.facing)-Math.PI)<.05,'it faces the tower: '+m.facing);assert.ok(before-t.pool>1,'and has hit it: '+(before-t.pool));
+ const c=battle(['rover'],['lancers']),r=unit(c,'starherd-1'),l=unit(c,'hush-1');place(l,0,0,0);place(r,0,-50,0);r.order={kind:'hold'};
+ const whole=r.pool;for(let i=0;i<60;i++){place(r,0,-50,0);c.step(.1);}
+ assert.ok(Math.abs(Math.abs(l.facing)-Math.PI)<.05,'the lancers have turned');assert.ok(r.pool<whole,'and fired');
+});
+
+test('the tower has no flank or rear, fires on whoever touches it, and never routs: it falls only when destroyed',()=>{
+ const b=battle(['rover','militia'],['tower']),r=unit(b,'starherd-1'),t=unit(b,'hush-1');place(t,0,-240,0);place(r,0,-290,0);place(unit(b,'starherd-2'),200,290,Math.PI);
+ b.order('starherd-1',{kind:'charge',target:'hush-1'});const whole=r.pool,said=[];
+ for(let i=0;i<300&&r.state!=='gone'&&r.state!=='routing';i++){b.step(.1);said.push(...b.state.events);}
+ assert.equal(said.find(e=>e.kind==='charge').from,'front','behind a tower is its front too');
+ assert.ok(!said.some(e=>e.unit==='hush-1'&&(e.kind==='routing'||e.kind==='wavering')),'it never wavers or routs');
+ assert.equal(t.state,'formed');assert.equal(b.state.points,0);assert.ok(whole-r.pool>5,'and it has gone on firing at the rover on it: '+(whole-r.pool));
+ // Destroyed, it's gone, and pays its points.
+ t.pool=.001;const m=unit(b,'starherd-2');for(let i=0;i<50&&t.state!=='gone';i++){place(m,0,-200,Math.PI);m.state='formed';m.morale=1e6;m.order={kind:'hold'};b.step(.1);}
+ assert.equal(t.state,'gone');assert.equal(b.state.points,B.KINDS.tower.points+B.POINTS.win);
+});
+
+test('hit from the front and the rear at once, a unit is shaken as from the rear, whatever order its attackers are listed in',()=>{
+ const shaken=order=>{const b=battle(order,['walkers']),w=unit(b,'hush-1'),mi=b.state.units.find(u=>u.kind==='militia'),bu=b.state.units.find(u=>u.kind==='bulls');
+  const set=()=>{place(w,0,0,0);place(mi,0,12,Math.PI);place(bu,0,-12,0);for(const u of b.state.units){u.order={kind:'hold'};if(u!==w){u.morale=1e6;u.men=B.KINDS[u.kind].men;u.pool=u.men*B.KINDS[u.kind].hp;}}};
+  set();const before=w.morale;for(let i=0;i<10;i++){b.step(.1);set();}return before-w.morale;};
+ const a=shaken(['militia','bulls']),c=shaken(['bulls','militia']);
+ assert.ok(Math.abs(a-c)<1e-9,a+' against '+c);assert.ok(a>B.MORALE.rear*.9,'the rear blow tells: '+a);
+});
+
+test('a unit in a fight takes only a retreat or a hold: a retreat breaks it off at a cost, says so, and it gets clear',()=>{
+ const b=battle(['militia','militia'],['walkers']),m=unit(b,'starherd-1'),w=unit(b,'hush-1');place(m,0,0,Math.PI);place(w,0,-14,0);place(unit(b,'starherd-2'),200,290,Math.PI);
+ m.morale=1e6;b.step(.1);assert.equal(m.engaged,'hush-1');
+ assert.equal(b.order('starherd-1',{kind:'move',x:0,z:200}),false);assert.equal(b.order('starherd-1',{kind:'charge',target:'hush-1'}),false);
+ assert.equal(b.order('starherd-1',{kind:'hold'}),true);
+ m.morale=70;const z0=m.z;assert.equal(b.order('starherd-1',{kind:'retreat'}),true);
+ assert.equal(m.engaged,null);assert.equal(w.engaged,null);assert.equal(m.morale,70-B.MORALE.breakOff);
+ b.step(.1);assert.deepEqual(b.state.events.filter(e=>e.kind==='broke').map(e=>e.unit),['starherd-1']);
+ for(let i=0;i<29;i++){b.step(.1);assert.equal(m.engaged,null,'not caught again while it breaks off');}
+ assert.ok(m.z-z0>20,'it has fallen back: '+(m.z-z0));
+ // A unit in a fight turns, slowly, to face whoever it's fighting.
+ const c=battle(['militia'],['walkers']),u=unit(c,'starherd-1'),v=unit(c,'hush-1');place(u,0,0,0);place(v,0,-12,0);u.morale=v.morale=1e6;
+ for(let i=0;i<100;i++){c.step(.1);u.morale=v.morale=1e6;}assert.ok(Math.abs(Math.abs(u.facing)-Math.PI)<.05,'it has turned about: '+u.facing);
+ // A charge at a unit that's gone is refused.
+ v.state='gone';assert.equal(c.order('starherd-1',{kind:'charge',target:'hush-1'}),false);
+});
+
+test('morale never shows below nothing, an army of no one can\'t win, a line-up that isn\'t one says so, and a battle always has an end',()=>{
+ for(const seed of [1,2,3]){const b=B.createBattle({seed});while(!b.state.ended){b.step(1);for(const u of b.view().units)assert.ok(u.morale>=0,seed+' '+u.id+' '+u.morale);
+  for(const u of b.state.units)assert.ok(u.morale>=0&&Number.isFinite(u.morale));}}
+ const none=battle([],[]);none.step(.1);assert.equal(none.state.winner,'hush');assert.equal(none.state.points,0);
+ const walkover=battle([],['walkers']);walkover.step(.1);assert.equal(walkover.state.winner,'hush');
+ assert.throws(()=>B.createBattle({lineup:'huge'}),/Not a line-up: huge/);
+ for(const seconds of [NaN,Infinity,0,-5,'soon'])assert.equal(B.createBattle({seconds}).state.seconds,B.SECONDS,String(seconds));
 });

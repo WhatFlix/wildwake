@@ -32,7 +32,10 @@ const LINEUPS={
  medium:{starherd:["militia","militia","heavy","bulls","rover"],hush:["walkers","walkers","lancers","lancers","tower"]}
 };
 // Morale: below WAVER a unit wavers (it fires and fights worse), below ROUT it runs. A rally holds it at RALLIED.
-const MORALE={waver:35,rout:15,rallied:40,lossScale:120,flank:4,rear:9,friendRouting:3,recover:2,rally:6,shock:10,calm:5,clearOfEnemy:80};
+const MORALE={waver:35,rout:15,rallied:40,lossScale:120,flank:4,rear:9,friendRouting:3,recover:2,rally:6,shock:10,calm:5,clearOfEnemy:80,breakOff:8};
+// Breaking off: a unit pulled out of a fight by a retreat can't be caught again for this long, and a unit in a fight
+// turns this fast (radians a second) to face whoever it's fighting, so a flank or rear blow tells for a few seconds.
+const BREAK={clear:3},TURN={engaged:.4};
 // A blow is from the front within FRONT of a unit's facing, from the rear beyond REAR, and from the flank between.
 const ANGLE={front:Math.PI/3,rear:Math.PI*2/3};
 // pace scales every hit, so a medium battle lasts minutes, with time for orders to matter.
@@ -70,6 +73,9 @@ function pace(ground,u,to){
 
 function createBattle({seed=1,lineup="medium",ground=null,seconds=SECONDS}={}){
  const sides=typeof lineup==="string"?LINEUPS[lineup]:lineup;
+ if(!sides||typeof sides!=="object")throw new Error("Not a line-up: "+String(lineup));
+ // A battle always has an end: a time that isn't a number above nothing is the usual ten minutes.
+ if(!(Number.isFinite(seconds)&&seconds>0))seconds=SECONDS;
  const state={seed:seed>>>0,time:0,left:0,seconds,ground:ground||valley(seed),units:[],events:[],winner:null,points:0,ended:false};
  // Deployed in a line along each side's edge, the Starherd facing -z and the Hush facing +z.
  for(const side of ["starherd","hush"]){
@@ -78,7 +84,7 @@ function createBattle({seed=1,lineup="medium",ground=null,seconds=SECONDS}={}){
    const k=KINDS[kind];if(!k||k.side!==side)throw new Error("Not a "+side+" unit: "+kind);
    const x=(i-(list.length-1)/2)*60;
    state.units.push({id:side+"-"+(i+1),side,kind,x,z,facing:face,frontage:k.frontage,men:k.men,pool:k.men*k.hp,start:k.men,
-    morale:k.morale,state:"formed",order:{kind:"hold"},engaged:null,impactUntil:-1,lastHit:-1e9,charging:false,flanked:null,routed:false});
+    morale:k.morale,state:"formed",order:{kind:"hold"},engaged:null,impactUntil:-1,breakUntil:-1,lastHit:-1e9,charging:false,flanked:null,routed:false});
   });
  }
  const by=id=>state.units.find(u=>u.id===id)||null;
@@ -87,8 +93,12 @@ function createBattle({seed=1,lineup="medium",ground=null,seconds=SECONDS}={}){
  const enemies=u=>state.units.filter(o=>o.side!==u.side&&alive(o));
  const nearestEnemy=(u,filter=()=>true)=>{let best=null,d=Infinity;for(const o of enemies(u))if(filter(o)){const e=dist(u,o);if(e<d){d=e;best=o;}}return best;};
  const say=e=>state.events.push({at:+state.time.toFixed(1),...e});
+ // Units pulled out of a fight since the last step, to be said at the start of the next.
+ const broke=[];
 
  // Orders from the player, for the Starherd's units. A routing unit takes only a rally, and only once no enemy is near.
+ // A unit in a fight takes only a retreat, which breaks it off at a cost to its morale, or a hold; any other order is
+ // refused till the fight is over.
  function order(id,o){
   const u=by(id);if(!u||u.side!=="starherd"||!alive(u)||state.ended||!o)return false;
   const k=KINDS[u.kind];
@@ -97,13 +107,20 @@ function createBattle({seed=1,lineup="medium",ground=null,seconds=SECONDS}={}){
    const e=nearestEnemy(u);if(e&&dist(u,e)<MORALE.clearOfEnemy)return false;
    u.order={kind:"rally"};return true;
   }
+  if(u.engaged){
+   if(o.kind==="hold"){u.order={kind:"hold"};return true;}
+   if(o.kind!=="retreat"||k.still)return false;
+   for(const e of state.units)if(e.engaged===u.id)e.engaged=null;
+   u.engaged=null;u.breakUntil=state.time+BREAK.clear;u.morale=Math.max(0,u.morale-MORALE.breakOff);u.order={kind:"retreat"};
+   broke.push(u.id);return true;
+  }
   if(o.kind==="move"&&Number.isFinite(o.x)&&Number.isFinite(o.z)){
    if(k.still)return false;
    u.order={kind:"move",x:clamp(o.x,-FIELD.half,FIELD.half),z:clamp(o.z,-FIELD.length/2,FIELD.length/2),
     facing:Number.isFinite(o.facing)?o.facing:null,frontage:Number.isFinite(o.frontage)?clamp(o.frontage,k.frontage*.5,k.frontage*1.6):null};
    return true;
   }
-  if((o.kind==="charge"||o.kind==="attack")&&by(o.target)&&by(o.target).side!==u.side){if(k.still&&o.kind==="charge")return false;u.order={kind:o.kind,target:o.target};return true;}
+  if((o.kind==="charge"||o.kind==="attack")&&by(o.target)&&by(o.target).side!==u.side&&alive(by(o.target))){if(k.still&&o.kind==="charge")return false;u.order={kind:o.kind,target:o.target};return true;}
   if(o.kind==="hold"||o.kind==="retreat"){u.order={kind:o.kind};return true;}
   return false;
  }
@@ -120,12 +137,14 @@ function createBattle({seed=1,lineup="medium",ground=null,seconds=SECONDS}={}){
   u.order={kind:"move",x:e.x+Math.sin(side)*40,z:e.z+Math.cos(side)*40,facing:null,frontage:null};
  }
 
- // Where a blow comes from, seen from the unit it lands on: 0 front, 1 flank, 2 rear.
- function quarter(target,from){const a=Math.abs(wrap(toward(target,from)-target.facing));return a<ANGLE.front?0:a<ANGLE.rear?1:2;}
+ // Where a blow comes from, seen from the unit it lands on: 0 front, 1 flank, 2 rear. A tower has no flank or rear.
+ function quarter(target,from){if(KINDS[target.kind].still)return 0;const a=Math.abs(wrap(toward(target,from)-target.facing));return a<ANGLE.front?0:a<ANGLE.rear?1:2;}
 
  function move(u){
   const k=KINDS[u.kind],o=u.order;u.charging=false;
-  if(k.still||u.engaged)return;
+  if(k.still)return;
+  // In a fight it turns, slowly, to face whoever it's fighting.
+  if(u.engaged){const e=by(u.engaged);if(e)u.facing=turnTo(u.facing,toward(u,e),TURN.engaged*TICK);return;}
   let goal=null,speed=k.speed,stopAt=0;
   if(u.state==="routing"){
    // Running from the nearest enemy, towards its own edge.
@@ -147,7 +166,8 @@ function createBattle({seed=1,lineup="medium",ground=null,seconds=SECONDS}={}){
    return;
   }
   const d=dist(u,goal),dir=toward(u,goal);
-  if(d<=stopAt+.01){if(o.kind==="move"&&o.facing!=null)u.facing=turnTo(u.facing,o.facing,TICK*1.5);return;}
+  // There already: a move turns to the facing asked for, and an attack or a charge keeps facing its target.
+  if(d<=stopAt+.01){if(o.kind==="move"){if(o.facing!=null)u.facing=turnTo(u.facing,o.facing,TICK*1.5);}else if(o.kind!=="retreat"&&u.state!=="routing")u.facing=turnTo(u.facing,dir,TICK*2);return;}
   u.facing=turnTo(u.facing,dir,TICK*(u.charging?3:2));
   const step=Math.min(d-stopAt,speed*pace(state.ground,u,dir)*TICK);
   u.x=clamp(u.x+Math.sin(dir)*step,-FIELD.half,FIELD.half);u.z=clamp(u.z+Math.cos(dir)*step,-FIELD.length/2,FIELD.length/2);
@@ -155,18 +175,22 @@ function createBattle({seed=1,lineup="medium",ground=null,seconds=SECONDS}={}){
  }
  function turnTo(a,b,most){const d=wrap(b-a);return wrap(a+clamp(d,-most,most));}
 
- // Units close enough fight hand to hand, each pair once. A unit that ran in charging hits hard for a few seconds.
+ // Units close enough fight hand to hand, each pair once. A unit that ran in charging hits hard for a few seconds,
+ // whichever side it's on and whichever of the two is come to first. A unit that has just broken off can't be caught.
  function contact(){
   for(const u of state.units)if(u.engaged&&(!by(u.engaged)||!fighting(by(u.engaged))||!fighting(u)||dist(u,by(u.engaged))>(u.frontage+by(u.engaged).frontage)/3))u.engaged=null;
+  const free=u=>state.time>=u.breakUntil;
+  const strike=(u,e)=>{const q=quarter(e,u);u.impactUntil=state.time+HIT.impactTime;e.morale-=MORALE.shock*(1+q);
+   say({kind:"charge",unit:u.id,target:e.id,from:["front","flank","rear"][q]});};
   for(const u of state.units){
-   if(!fighting(u)||u.engaged)continue;
+   if(!fighting(u)||u.engaged||!free(u))continue;
    for(const e of enemies(u)){
-    if(!fighting(e))continue;
+    if(!fighting(e)||!free(e))continue;
     if(dist(u,e)<=(u.frontage+e.frontage)/4+1){
-     u.engaged=e.id;if(!e.engaged)e.engaged=u.id;
-     const q=quarter(e,u);
-     if(u.charging){u.impactUntil=state.time+HIT.impactTime;e.morale-=MORALE.shock*(1+q);say({kind:"charge",unit:u.id,target:e.id,from:["front","flank","rear"][q]});}
-     else say({kind:"contact",unit:u.id,target:e.id,from:["front","flank","rear"][q]});
+     const both=!e.engaged;u.engaged=e.id;if(both)e.engaged=u.id;
+     if(u.charging)strike(u,e);
+     if(both&&e.charging)strike(e,u);
+     if(!u.charging&&!(both&&e.charging))say({kind:"contact",unit:u.id,target:e.id,from:["front","flank","rear"][quarter(e,u)]});
      break;
     }
    }
@@ -181,7 +205,10 @@ function createBattle({seed=1,lineup="medium",ground=null,seconds=SECONDS}={}){
     const t=by(u.engaged),q=quarter(t,u),front=Math.min(1,u.frontage/Math.max(8,t.frontage)+.25);
     let n=u.men*k.melee*front*scale*HIT.pace*TICK*[1,HIT.flank,HIT.rear][q];
     if(state.time<u.impactUntil&&k.impact)n*=k.impact;
-    lose(t,n);t.flanked=q;continue;
+    // A tower can't fight hand to hand: it goes on firing, at whoever is on it.
+    if(k.still&&k.range>0)n=u.men*k.fire*scale*HIT.pace*TICK;
+    // The worst quarter it's being hit from this tick, whatever order its attackers come in.
+    lose(t,n);t.flanked=Math.max(t.flanked||0,q);continue;
    }
    if(k.range<=0)continue;
    // The nearest enemy in range and in front (a tower or a vehicle turns its gun anywhere). Not into a fight, where it
@@ -194,7 +221,6 @@ function createBattle({seed=1,lineup="medium",ground=null,seconds=SECONDS}={}){
    if(inWoods(state.ground,t))n*=k.refract?1-(1-HIT.woods)/2:HIT.woods;
    lose(t,n);
   }
-  for(const u of state.units)u.morale=Math.max(0,u.morale);
   for(const [id,n] of losses){
    const t=by(id),k=KINDS[t.kind];if(!alive(t))continue;
    t.pool=Math.max(0,t.pool-n);const was=t.men;t.men=Math.ceil(t.pool/k.hp-1e-9);t.lastHit=state.time;
@@ -214,10 +240,12 @@ function createBattle({seed=1,lineup="medium",ground=null,seconds=SECONDS}={}){
      if(u.morale>=MORALE.rallied){u.morale=MORALE.rallied;u.state="wavering";u.order={kind:"hold"};say({kind:"rallied",unit:u.id});}}}
     // A Hush unit that runs is beaten for good: it leaves the field.
     if(u.side==="hush"&&Math.abs(u.z)>=FIELD.length/2-1){u.state="gone";say({kind:"fled",unit:u.id});}
-    continue;
+    u.morale=Math.max(0,u.morale);continue;
    }
    if(calm)u.morale=Math.min(k.morale,u.morale+MORALE.recover*TICK);
-   u.flanked=null;
+   u.flanked=null;u.morale=Math.max(0,u.morale);
+   // A tower has nowhere to run: it stands and fires till it's destroyed.
+   if(k.still)continue;
    if(u.morale<MORALE.rout){u.state="routing";u.engaged=null;u.order={kind:"hold"};say({kind:"routing",unit:u.id});if(!u.routed){u.routed=true;score(u);}}
    else if(u.morale<MORALE.waver&&u.state==="formed"){u.state="wavering";say({kind:"wavering",unit:u.id});}
    else if(u.morale>=MORALE.waver+10&&u.state==="wavering"){u.state="formed";say({kind:"steady",unit:u.id});}
@@ -228,8 +256,10 @@ function createBattle({seed=1,lineup="medium",ground=null,seconds=SECONDS}={}){
 
  function decide(){
   const beaten=side=>state.units.filter(u=>u.side===side).every(u=>!alive(u)||u.state==="routing");
+  // A side with no units at all can't win: with no Starherd on the field the Hush have it.
+  const any=side=>state.units.some(u=>u.side===side);
   let winner=null;
-  if(beaten("hush"))winner="starherd";else if(beaten("starherd"))winner="hush";
+  if(!any("starherd"))winner="hush";else if(beaten("hush"))winner="starherd";else if(beaten("starherd"))winner="hush";
   else if(state.time>=state.seconds-1e-9){
    const held=side=>state.units.filter(u=>u.side===side&&fighting(u)&&dist(u,FIELD.beacon)<=FIELD.beacon.r).reduce((n,u)=>n+u.men,0);
    winner=held("hush")>held("starherd")?"hush":"starherd";
@@ -246,6 +276,8 @@ function createBattle({seed=1,lineup="medium",ground=null,seconds=SECONDS}={}){
  // Steps by fixed ticks, carrying what's left over, so any frame rate gives the same battle.
  function step(dt){
   state.events.length=0;if(state.ended)return state;
+  // A unit pulled out of a fight since the last step is said first.
+  for(const id of broke.splice(0))say({kind:"broke",unit:id});
   state.left+=Math.max(0,Math.min(Number(dt)||0,1));
   while(state.left>=TICK-1e-9&&!state.ended){state.left-=TICK;tick();}
   return state;

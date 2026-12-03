@@ -28,10 +28,13 @@ This is part 1: the rules, in `static/keys/battle.js`, tested in Node by `test_b
 |---|---|
 | Move | Goes to a point, and can be given a facing and a frontage (how wide its front is). |
 | Hold | Stays put and faces the nearest enemy. |
-| Attack | Closes to its range and fires. |
+| Attack | Closes to its range, turns to its target and fires. |
 | Charge | Runs into the enemy. |
-| Retreat | Falls back to its own edge. |
+| Retreat | Falls back to its own edge. It's the one order that pulls a unit out of a fight. |
 | Rally | Brings a routed unit back, once it's clear of the enemy. |
+
+A unit that's fighting hand to hand takes only a retreat or a hold; any other order is refused till the fight is over.
+A retreat breaks it off: it costs the unit 8 morale, and for three seconds nothing can catch it.
 
 The Hush follow a plan of their own:
 
@@ -50,7 +53,9 @@ The Hush follow a plan of their own:
 
 - Units that meet fight.
 - A blow on the flank does 1.6 times the damage of one on the front, and a blow from the rear 2.2 times.
-- A unit that charges home hits harder for three seconds: three times for bulls and twice for shard-walkers. Its target is shaken by the impact.
+- A unit that charges home hits harder for three seconds: three times for bulls and twice for shard-walkers. Its target is shaken by the impact. That's so for both sides, and for both units when two charge each other.
+- A unit in a fight turns, slowly, to face whoever it's fighting, so a flank or rear blow tells for a few seconds, not for the whole fight. Hit from two sides at once, it's shaken as from the worse of them.
+- The tower can't fight hand to hand, so it goes on firing at whoever is on it. It has no flank or rear.
 
 **Morale.**
 
@@ -58,6 +63,7 @@ The Hush follow a plan of their own:
 - Below 35 a unit wavers and fights worse. Below 15 it routs and runs for its own edge.
 - A routed Starherd unit can be rallied once no enemy is within 80. It comes back wavering.
 - A routed Hush unit that reaches its edge leaves the field.
+- The tower never wavers or routs: it has nowhere to run, and falls only when it's destroyed.
 
 **The ground.**
 
@@ -67,7 +73,7 @@ The Hush follow a plan of their own:
 
 **Winning.**
 
-- A side wins when every enemy unit has routed or fallen.
+- A side wins when every enemy unit has routed or fallen (the tower has to fall). A side with no units can't win.
 - If ten minutes pass first, the side with more soldiers on the beacon at the centre wins. A draw goes to the
   Starherd, as defenders.
 - It pays points only: 100 for each Hush unit routed or destroyed (200 for the tower), and 500 for winning.
@@ -75,7 +81,7 @@ The Hush follow a plan of their own:
 **Same every time.**
 
 - Time moves in fixed tenths of a second, and nothing is random.
-- A battle comes out the same at any frame rate, and replays the same from the same start and the same orders.
+- A battle comes out the same at any frame rate, and replays the same from the same start and the same orders, in the same browser. Replays aren't promised to match between different browsers, whose sums can differ in the last figure.
 
 ## Balance so far
 
