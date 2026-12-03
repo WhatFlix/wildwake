@@ -131,7 +131,8 @@ function shift(galaxy,snapshot){
   if(!coin)return {...sys,coin:{...sys.coin,change:null},storm:null,uncharted:true,flavour:null};
   const change=typeof coin.change_24h==="number"&&Number.isFinite(coin.change_24h)?coin.change_24h:null;
   const st=storm(change),before=sys.storm?sys.storm.level:-1,after=st?st.level:-1;
-  if(after>before&&!sys.port)rose.push(sys.id);
+  // Grown: a higher level than the one read before. A reading that was lost and has come back hasn't grown.
+  if(before>=0&&after>before&&!sys.port)rose.push(sys.id);
   return {...sys,coin:{...sys.coin,change},storm:st?{level:st.level,name:st.name}:null,uncharted:change===null,
    flavour:sys.port?null:flavour(change)};
  });

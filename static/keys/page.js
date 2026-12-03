@@ -980,7 +980,7 @@ async function shiftWeather(){
  reading=Promise.resolve(read());const next=await reading;reading=null;
  if(!next||!run||next.fetched_at===galaxy.at)return;
  snapshot=next;const out=World.shift(galaxy,next);galaxy=out.galaxy;run.setGalaxy(galaxy);scene.setGalaxy(galaxy);
- // A system whose storm grew offers a bonus defence: one that was uncharted before only has been read.
+ // A system whose storm grew offers a bonus defence. (One whose lost reading has come back hasn't grown.)
  const bonus=(run.state.events.find(e=>e.kind==="bonuses")||{systems:[]}).systems.length;
  if(out.rose.length)sound.play("shift");
  const grew=out.rose.length===1?"The space weather changed: 1 system's storm grew":out.rose.length?"The space weather changed: "+out.rose.length+" systems' storms grew":"The space weather changed";

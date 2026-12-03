@@ -82,7 +82,8 @@ test('a change in the weather changes storms where the coins are, moves nothing,
  // Dapple drops out of the new reading.
  next.coins=next.coins.filter(c=>c.id!=='dapple');
  const {galaxy,rose}=World.shift(g,next);
- assert.deepEqual(rose.sort(),['brindle','elthera']);
+ // Elthera's storm grew. Brindle's reading was lost and has come back: that isn't a storm growing.
+ assert.deepEqual(rose.sort(),['elthera']);
  assert.equal(galaxy.systems.find(s=>s.id==='elthera').storm.name,'Severe');
  assert.equal(galaxy.systems.find(s=>s.id==='pelham').uncharted,true);
  // A coin the new snapshot doesn't have keeps its place but loses its old storm: missing evidence is uncharted.
