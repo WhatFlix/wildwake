@@ -25,7 +25,7 @@ const KINDS={
  rover:{side:"starherd",name:"The rover",men:1,hp:30,speed:30,charge:34,range:80,fire:1.4,melee:.4,morale:100,frontage:8,vehicle:true,points:0},
  walkers:{side:"hush",name:"Shard-walkers",men:24,hp:1.2,speed:8,charge:16,range:0,fire:0,melee:.09,morale:85,frontage:28,impact:2,points:100},
  lancers:{side:"hush",name:"Hush lancers",men:10,hp:1,speed:7,charge:9,range:100,fire:.09,melee:.02,morale:75,frontage:18,refract:true,points:100},
- tower:{side:"hush",name:"Refractor tower",men:1,hp:45,speed:0,charge:0,range:150,fire:1.6,melee:0,morale:100,frontage:10,refract:true,still:true,points:200}
+ tower:{side:"hush",name:"Refractor tower",men:1,hp:36,speed:0,charge:0,range:150,fire:1,melee:0,morale:100,frontage:10,refract:true,still:true,points:200}
 };
 // Medium battles to start (Seb, 3 December 2026): five units a side.
 const LINEUPS={
@@ -35,7 +35,9 @@ const LINEUPS={
 const MORALE={waver:35,rout:15,rallied:40,lossScale:120,flank:4,rear:9,friendRouting:3,recover:2,rally:6,shock:10,calm:5,clearOfEnemy:80,breakOff:8};
 // Breaking off: a unit pulled out of a fight by a retreat can't be caught again for this long, and a unit in a fight
 // turns this fast (radians a second) to face whoever it's fighting, so a flank or rear blow tells for a few seconds.
-const BREAK={clear:3},TURN={engaged:.4};
+// The units it broke from take as long to re-form before they can follow, and can't charge it while it's still falling
+// back. A charge earns its impact only after a real run-in: RUN units covered at the charge.
+const BREAK={clear:3},TURN={engaged:.4},RUN=12;
 // A blow is from the front within FRONT of a unit's facing, from the rear beyond REAR, and from the flank between.
 const ANGLE={front:Math.PI/3,rear:Math.PI*2/3};
 // pace scales every hit, so a medium battle lasts minutes, with time for orders to matter.
@@ -84,7 +86,7 @@ function createBattle({seed=1,lineup="medium",ground=null,seconds=SECONDS}={}){
    const k=KINDS[kind];if(!k||k.side!==side)throw new Error("Not a "+side+" unit: "+kind);
    const x=(i-(list.length-1)/2)*60;
    state.units.push({id:side+"-"+(i+1),side,kind,x,z,facing:face,frontage:k.frontage,men:k.men,pool:k.men*k.hp,start:k.men,
-    morale:k.morale,state:"formed",order:{kind:"hold"},engaged:null,impactUntil:-1,breakUntil:-1,lastHit:-1e9,charging:false,flanked:null,routed:false});
+    morale:k.morale,state:"formed",order:{kind:"hold"},engaged:null,impactUntil:-1,breakUntil:-1,heldUntil:-1,ran:0,spared:null,lastHit:-1e9,charging:false,flanked:null,routed:false});
   });
  }
  const by=id=>state.units.find(u=>u.id===id)||null;
@@ -110,7 +112,8 @@ function createBattle({seed=1,lineup="medium",ground=null,seconds=SECONDS}={}){
   if(u.engaged){
    if(o.kind==="hold"){u.order={kind:"hold"};return true;}
    if(o.kind!=="retreat"||k.still)return false;
-   for(const e of state.units)if(e.engaged===u.id)e.engaged=null;
+   const foe=by(u.engaged);
+   for(const e of state.units)if(e.engaged===u.id||e===foe){if(e.engaged===u.id)e.engaged=null;e.heldUntil=state.time+BREAK.clear;e.spared=u.id;e.ran=0;}
    u.engaged=null;u.breakUntil=state.time+BREAK.clear;u.morale=Math.max(0,u.morale-MORALE.breakOff);u.order={kind:"retreat"};
    broke.push(u.id);return true;
   }
@@ -141,8 +144,11 @@ function createBattle({seed=1,lineup="medium",ground=null,seconds=SECONDS}={}){
  function quarter(target,from){if(KINDS[target.kind].still)return 0;const a=Math.abs(wrap(toward(target,from)-target.facing));return a<ANGLE.front?0:a<ANGLE.rear?1:2;}
 
  function move(u){
-  const k=KINDS[u.kind],o=u.order;u.charging=false;
+  const k=KINDS[u.kind],o=u.order,was=u.charging;u.charging=false;
+  if(!was)u.ran=0;
   if(k.still)return;
+  // Re-forming after a unit broke away from it: it stands, and turns to watch it go.
+  if(state.time<u.heldUntil&&u.state!=="routing"){const e=nearestEnemy(u);if(e)u.facing=turnTo(u.facing,toward(u,e),TICK*1.5);return;}
   // In a fight it turns, slowly, to face whoever it's fighting.
   if(u.engaged){const e=by(u.engaged);if(e)u.facing=turnTo(u.facing,toward(u,e),TURN.engaged*TICK);return;}
   let goal=null,speed=k.speed,stopAt=0;
@@ -171,6 +177,7 @@ function createBattle({seed=1,lineup="medium",ground=null,seconds=SECONDS}={}){
   u.facing=turnTo(u.facing,dir,TICK*(u.charging?3:2));
   const step=Math.min(d-stopAt,speed*pace(state.ground,u,dir)*TICK);
   u.x=clamp(u.x+Math.sin(dir)*step,-FIELD.half,FIELD.half);u.z=clamp(u.z+Math.cos(dir)*step,-FIELD.length/2,FIELD.length/2);
+  if(u.charging)u.ran+=step;
   if(o.kind==="move"&&o.frontage)u.frontage=o.frontage;
  }
  function turnTo(a,b,most){const d=wrap(b-a);return wrap(a+clamp(d,-most,most));}
@@ -180,6 +187,8 @@ function createBattle({seed=1,lineup="medium",ground=null,seconds=SECONDS}={}){
  function contact(){
   for(const u of state.units)if(u.engaged&&(!by(u.engaged)||!fighting(by(u.engaged))||!fighting(u)||dist(u,by(u.engaged))>(u.frontage+by(u.engaged).frontage)/3))u.engaged=null;
   const free=u=>state.time>=u.breakUntil;
+  // A charge that tells: a real run-in, and not at a unit that broke away from it and is still falling back.
+  const home=(u,e)=>u.charging&&u.ran>=RUN&&!(u.spared===e.id&&e.order.kind==="retreat");
   const strike=(u,e)=>{const q=quarter(e,u);u.impactUntil=state.time+HIT.impactTime;e.morale-=MORALE.shock*(1+q);
    say({kind:"charge",unit:u.id,target:e.id,from:["front","flank","rear"][q]});};
   for(const u of state.units){
@@ -188,9 +197,10 @@ function createBattle({seed=1,lineup="medium",ground=null,seconds=SECONDS}={}){
     if(!fighting(e)||!free(e))continue;
     if(dist(u,e)<=(u.frontage+e.frontage)/4+1){
      const both=!e.engaged;u.engaged=e.id;if(both)e.engaged=u.id;
-     if(u.charging)strike(u,e);
-     if(both&&e.charging)strike(e,u);
-     if(!u.charging&&!(both&&e.charging))say({kind:"contact",unit:u.id,target:e.id,from:["front","flank","rear"][quarter(e,u)]});
+     const mine=home(u,e),theirs=both&&home(e,u);
+     if(mine)strike(u,e);
+     if(theirs)strike(e,u);
+     if(!mine&&!theirs)say({kind:"contact",unit:u.id,target:e.id,from:["front","flank","rear"][quarter(e,u)]});
      break;
     }
    }
@@ -255,7 +265,10 @@ function createBattle({seed=1,lineup="medium",ground=null,seconds=SECONDS}={}){
  function score(u){if(u.side==="hush"&&!u.scored){u.scored=true;state.points+=KINDS[u.kind].points;}}
 
  function decide(){
-  const beaten=side=>state.units.filter(u=>u.side===side).every(u=>!alive(u)||u.state==="routing");
+  // A tower can't hold a field on its own: a side whose every unit that can move has routed or fallen is beaten, though
+  // a side of towers alone stands till they fall.
+  const beaten=side=>{const all=state.units.filter(u=>u.side===side),movers=all.filter(u=>!KINDS[u.kind].still);
+   return (movers.length?movers:all).every(u=>!alive(u)||u.state==="routing");};
   // A side with no units at all can't win: with no Starherd on the field the Hush have it.
   const any=side=>state.units.some(u=>u.side===side);
   let winner=null;

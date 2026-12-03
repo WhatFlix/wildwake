@@ -34,7 +34,9 @@ This is part 1: the rules, in `static/keys/battle.js`, tested in Node by `test_b
 | Rally | Brings a routed unit back, once it's clear of the enemy. |
 
 A unit that's fighting hand to hand takes only a retreat or a hold; any other order is refused till the fight is over.
-A retreat breaks it off: it costs the unit 8 morale, and for three seconds nothing can catch it.
+A retreat breaks it off: it costs the unit 8 morale, and for three seconds nothing can catch it. The units it broke
+from take those three seconds to re-form before they follow, and can't charge it while it's still falling back. A faster
+enemy will catch it again in time, so a retreat buys a breathing space, not safety.
 
 The Hush follow a plan of their own:
 
@@ -53,7 +55,7 @@ The Hush follow a plan of their own:
 
 - Units that meet fight.
 - A blow on the flank does 1.6 times the damage of one on the front, and a blow from the rear 2.2 times.
-- A unit that charges home hits harder for three seconds: three times for bulls and twice for shard-walkers. Its target is shaken by the impact. That's so for both sides, and for both units when two charge each other.
+- A unit that charges home hits harder for three seconds: three times for bulls and twice for shard-walkers. Its target is shaken by the impact. That's so for both sides, and for both units when two charge each other. A charge needs a real run-in, 12 or more at the charge: a unit that only steps into its enemy meets it and hits no harder.
 - A unit in a fight turns, slowly, to face whoever it's fighting, so a flank or rear blow tells for a few seconds, not for the whole fight. Hit from two sides at once, it's shaken as from the worse of them.
 - The tower can't fight hand to hand, so it goes on firing at whoever is on it. It has no flank or rear.
 
@@ -73,7 +75,7 @@ The Hush follow a plan of their own:
 
 **Winning.**
 
-- A side wins when every enemy unit has routed or fallen (the tower has to fall). A side with no units can't win.
+- A side wins when every enemy unit that can move has routed or fallen. A tower can't hold the field alone, though a side of towers alone stands till they fall. A side with no units can't win.
 - If ten minutes pass first, the side with more soldiers on the beacon at the centre wins. A draw goes to the
   Starherd, as defenders.
 - It pays points only: 100 for each Hush unit routed or destroyed (200 for the tower), and 500 for winning.
@@ -85,6 +87,13 @@ The Hush follow a plan of their own:
 
 ## Balance so far
 
-In a simulation of three valleys, a Starherd that only holds its ground loses in about two minutes. With simple orders
-(the rover hunting the lancers, the bulls charging a shard-walker unit already fighting) it held to the end and won at
-the beacon in two of the three. So orders matter. Balance gets tuned properly once battles can be seen and played.
+Measured on these rules, on five valleys:
+
+- A Starherd that only holds its ground loses in about two minutes.
+- With the simplest orders (the rover hunting the lancers, the bulls charging shard-walkers already in a fight) it
+  still loses, in about 100 seconds. The Hush are too strong for a player who does little.
+- The tower alone beats a militia or heavy weapons unit sent at it, nearly beats the bulls, and falls to the rover in
+  about 75 seconds.
+
+So the Hush want weakening, or the Starherd strengthening, before a battle decides anything. That's tuned once battles
+can be seen and played (parts 2 and 3), not from numbers alone.
