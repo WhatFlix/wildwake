@@ -36,8 +36,9 @@ const MORALE={waver:35,rout:15,rallied:40,lossScale:120,flank:4,rear:9,friendRou
 // Breaking off: a unit pulled out of a fight by a retreat can't be caught again for this long, and a unit in a fight
 // turns this fast (radians a second) to face whoever it's fighting, so a flank or rear blow tells for a few seconds.
 // The units it broke from take as long to re-form before they can follow, and can't charge it while it's still falling
-// back. A charge earns its impact only after a real run-in: RUN units covered at the charge.
-const BREAK={clear:3},TURN={engaged:.4},RUN=12;
+// back: till they next meet anyone, or it's given another order, or BREAK.spared seconds have passed. After that a
+// charge at it is a charge like any other. A charge earns its impact only after a real run-in: RUN units covered at the charge.
+const BREAK={clear:3,spared:20},TURN={engaged:.4},RUN=12;
 // A blow is from the front within FRONT of a unit's facing, from the rear beyond REAR, and from the flank between.
 const ANGLE={front:Math.PI/3,rear:Math.PI*2/3};
 // pace scales every hit, so a medium battle lasts minutes, with time for orders to matter.
@@ -86,7 +87,7 @@ function createBattle({seed=1,lineup="medium",ground=null,seconds=SECONDS}={}){
    const k=KINDS[kind];if(!k||k.side!==side)throw new Error("Not a "+side+" unit: "+kind);
    const x=(i-(list.length-1)/2)*60;
    state.units.push({id:side+"-"+(i+1),side,kind,x,z,facing:face,frontage:k.frontage,men:k.men,pool:k.men*k.hp,start:k.men,
-    morale:k.morale,state:"formed",order:{kind:"hold"},engaged:null,impactUntil:-1,breakUntil:-1,heldUntil:-1,ran:0,spared:null,lastHit:-1e9,charging:false,flanked:null,routed:false});
+    morale:k.morale,state:"formed",order:{kind:"hold"},engaged:null,impactUntil:-1,breakUntil:-1,heldUntil:-1,ran:0,spared:{},lastHit:-1e9,charging:false,flanked:null,routed:false});
   });
  }
  const by=id=>state.units.find(u=>u.id===id)||null;
@@ -104,6 +105,8 @@ function createBattle({seed=1,lineup="medium",ground=null,seconds=SECONDS}={}){
  function order(id,o){
   const u=by(id);if(!u||u.side!=="starherd"||!alive(u)||state.ended||!o)return false;
   const k=KINDS[u.kind];
+  // A fresh order ends any mercy it was owed for breaking away (taken up again just below if this is the break itself).
+  const fresh=()=>{for(const e of state.units)delete e.spared[u.id];};
   if(u.state==="routing"){
    if(o.kind!=="rally")return false;
    const e=nearestEnemy(u);if(e&&dist(u,e)<MORALE.clearOfEnemy)return false;
@@ -112,8 +115,9 @@ function createBattle({seed=1,lineup="medium",ground=null,seconds=SECONDS}={}){
   if(u.engaged){
    if(o.kind==="hold"){u.order={kind:"hold"};return true;}
    if(o.kind!=="retreat"||k.still)return false;
+   fresh();
    const foe=by(u.engaged);
-   for(const e of state.units)if(e.engaged===u.id||e===foe){if(e.engaged===u.id)e.engaged=null;e.heldUntil=state.time+BREAK.clear;e.spared=u.id;e.ran=0;}
+   for(const e of state.units)if(e.engaged===u.id||e===foe){if(e.engaged===u.id)e.engaged=null;e.heldUntil=state.time+BREAK.clear;e.spared[u.id]=state.time+BREAK.spared;e.ran=0;}
    u.engaged=null;u.breakUntil=state.time+BREAK.clear;u.morale=Math.max(0,u.morale-MORALE.breakOff);u.order={kind:"retreat"};
    broke.push(u.id);return true;
   }
@@ -121,10 +125,10 @@ function createBattle({seed=1,lineup="medium",ground=null,seconds=SECONDS}={}){
    if(k.still)return false;
    u.order={kind:"move",x:clamp(o.x,-FIELD.half,FIELD.half),z:clamp(o.z,-FIELD.length/2,FIELD.length/2),
     facing:Number.isFinite(o.facing)?o.facing:null,frontage:Number.isFinite(o.frontage)?clamp(o.frontage,k.frontage*.5,k.frontage*1.6):null};
-   return true;
+   fresh();return true;
   }
-  if((o.kind==="charge"||o.kind==="attack")&&by(o.target)&&by(o.target).side!==u.side&&alive(by(o.target))){if(k.still&&o.kind==="charge")return false;u.order={kind:o.kind,target:o.target};return true;}
-  if(o.kind==="hold"||o.kind==="retreat"){u.order={kind:o.kind};return true;}
+  if((o.kind==="charge"||o.kind==="attack")&&by(o.target)&&by(o.target).side!==u.side&&alive(by(o.target))){if(k.still&&o.kind==="charge")return false;u.order={kind:o.kind,target:o.target};fresh();return true;}
+  if(o.kind==="hold"||o.kind==="retreat"){u.order={kind:o.kind};fresh();return true;}
   return false;
  }
 
@@ -173,7 +177,8 @@ function createBattle({seed=1,lineup="medium",ground=null,seconds=SECONDS}={}){
   }
   const d=dist(u,goal),dir=toward(u,goal);
   // There already: a move turns to the facing asked for, and an attack or a charge keeps facing its target.
-  if(d<=stopAt+.01){if(o.kind==="move"){if(o.facing!=null)u.facing=turnTo(u.facing,o.facing,TICK*1.5);}else if(o.kind!=="retreat"&&u.state!=="routing")u.facing=turnTo(u.facing,dir,TICK*2);return;}
+  // Standing where it stopped, it isn't charging any more.
+  if(d<=stopAt+.01){u.charging=false;u.ran=0;if(o.kind==="move"){if(o.facing!=null)u.facing=turnTo(u.facing,o.facing,TICK*1.5);}else if(o.kind!=="retreat"&&u.state!=="routing")u.facing=turnTo(u.facing,dir,TICK*2);return;}
   u.facing=turnTo(u.facing,dir,TICK*(u.charging?3:2));
   const step=Math.min(d-stopAt,speed*pace(state.ground,u,dir)*TICK);
   u.x=clamp(u.x+Math.sin(dir)*step,-FIELD.half,FIELD.half);u.z=clamp(u.z+Math.cos(dir)*step,-FIELD.length/2,FIELD.length/2);
@@ -188,7 +193,7 @@ function createBattle({seed=1,lineup="medium",ground=null,seconds=SECONDS}={}){
   for(const u of state.units)if(u.engaged&&(!by(u.engaged)||!fighting(by(u.engaged))||!fighting(u)||dist(u,by(u.engaged))>(u.frontage+by(u.engaged).frontage)/3))u.engaged=null;
   const free=u=>state.time>=u.breakUntil;
   // A charge that tells: a real run-in, and not at a unit that broke away from it and is still falling back.
-  const home=(u,e)=>u.charging&&u.ran>=RUN&&!(u.spared===e.id&&e.order.kind==="retreat");
+  const home=(u,e)=>u.charging&&u.ran>=RUN&&!(state.time<(u.spared[e.id]||0)&&e.order.kind==="retreat");
   const strike=(u,e)=>{const q=quarter(e,u);u.impactUntil=state.time+HIT.impactTime;e.morale-=MORALE.shock*(1+q);
    say({kind:"charge",unit:u.id,target:e.id,from:["front","flank","rear"][q]});};
   for(const u of state.units){
@@ -200,6 +205,7 @@ function createBattle({seed=1,lineup="medium",ground=null,seconds=SECONDS}={}){
      const mine=home(u,e),theirs=both&&home(e,u);
      if(mine)strike(u,e);
      if(theirs)strike(e,u);
+     u.spared={};if(both)e.spared={};
      if(!mine&&!theirs)say({kind:"contact",unit:u.id,target:e.id,from:["front","flank","rear"][quarter(e,u)]});
      break;
     }

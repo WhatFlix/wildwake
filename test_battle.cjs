@@ -233,3 +233,29 @@ test('a charge needs a real run-in: a unit that only steps into its enemy meets 
  for(let i=0;i<30&&!said.length;i++){for(const u of b.state.units)if(u.side==='hush')u.order={kind:'hold'};b.step(.1);said.push(...b.state.events.filter(e=>e.kind==='charge'||e.kind==='contact'));}
  assert.equal(said[0].kind,'contact');assert.equal(bull.impactUntil,-1);
 });
+
+test('being spared a charge lasts only while a unit breaks away: later, the same walkers charge it like anyone, and a unit standing where it stopped strikes no charge',()=>{
+ const meet=broke=>{const b=battle(['militia','militia'],['walkers']),m=unit(b,'starherd-1'),w=unit(b,'hush-1');place(unit(b,'starherd-2'),200,290,Math.PI);
+  if(broke){place(m,0,0,Math.PI);place(w,0,-14,0);m.morale=w.morale=1e6;b.step(.1);assert.equal(b.order('starherd-1',{kind:'retreat'}),true);
+   // Long after: both back at full strength and apart, the walkers kept still meanwhile.
+   for(let i=0;i<100;i++){place(w,0,-250,0);w.heldUntil=1e9;b.step(.1);}w.heldUntil=-1;}
+  place(m,0,0,0);place(w,0,-60,0);m.morale=70;m.men=20;m.pool=20;w.morale=85;assert.equal(b.order('starherd-1',{kind:'retreat'}),true);
+  const said=[];for(let i=0;i<100&&!said.length;i++){b.step(.1);said.push(...b.state.events.filter(e=>e.kind==='charge'||e.kind==='contact'));}
+  return said[0];};
+ const fresh=meet(false),later=meet(true);
+ assert.deepEqual([fresh.kind,fresh.unit,fresh.from],['charge','hush-1','rear']);
+ assert.deepEqual([later.kind,later.unit,later.from],['charge','hush-1','rear'],'no stale mercy');
+ // Nor does mercy outlast its time when no order comes and nobody meets: 20 seconds on, it's gone.
+ const t=battle(['militia','militia'],['walkers']),tm=unit(t,'starherd-1'),tw=unit(t,'hush-1');place(unit(t,'starherd-2'),200,290,Math.PI);
+ place(tm,0,0,Math.PI);place(tw,0,-14,0);tm.morale=tw.morale=1e6;t.step(.1);t.order('starherd-1',{kind:'retreat'});
+ for(let i=0;i<210;i++){place(tw,0,-250,0);tw.heldUntil=1e9;t.step(.1);}tw.heldUntil=-1;place(tm,0,0,0);place(tw,0,-60,0);tm.morale=70;
+ const after=[];for(let i=0;i<100&&!after.length;i++){t.step(.1);after.push(...t.state.events.filter(e=>e.kind==='charge'||e.kind==='contact'));}
+ assert.equal(after[0].kind,'charge');
+ // Bulls that charge a unit already running reach where it is and stand there: standing, they aren't charging, and
+ // have no run-in to strike with if another enemy walks into them.
+ const b=battle(['bulls'],['walkers','walkers']),bull=unit(b,'starherd-1'),a=unit(b,'hush-1'),c=unit(b,'hush-2');
+ const set=()=>{place(a,0,0,0);a.state='routing';a.routed=true;a.morale=1;place(c,200,-290,0);c.heldUntil=1e9;bull.morale=1e6;};
+ place(bull,0,60,Math.PI);set();b.order('starherd-1',{kind:'charge',target:'hush-1'});
+ let most=0;for(let i=0;i<40;i++){set();b.step(.1);most=Math.max(most,bull.ran);}
+ assert.ok(most>20,'it ran in: '+most);assert.equal(bull.engaged,null);assert.equal(bull.ran,0);assert.equal(bull.charging,false);
+});

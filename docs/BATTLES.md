@@ -35,7 +35,7 @@ This is part 1: the rules, in `static/keys/battle.js`, tested in Node by `test_b
 
 A unit that's fighting hand to hand takes only a retreat or a hold; any other order is refused till the fight is over.
 A retreat breaks it off: it costs the unit 8 morale, and for three seconds nothing can catch it. The units it broke
-from take those three seconds to re-form before they follow, and can't charge it while it's still falling back. A faster
+from take those three seconds to re-form before they follow, and can't charge it while it's still falling back (that lasts till they next meet anyone, it's given another order, or 20 seconds pass). A faster
 enemy will catch it again in time, so a retreat buys a breathing space, not safety.
 
 The Hush follow a plan of their own:
