@@ -171,18 +171,26 @@ test('the galaxy\'s weather is the same for everyone at the same time, changes e
  assert.equal(World.own(-1).fetched_at,'1969-12-31T23:45:00.000Z');
 });
 
-test('the weather holds for a spell: at each quarter-hour only a few stars\' storms grow, so a bonus defence stays rare',()=>{
- const T=Date.parse('2026-12-03T10:00:00Z');let total=0,most=0,changes=400,levels=0;
- let g=World.build(World.own(T),3);
+test('the weather holds for a spell: at each quarter-hour only a few stars\' storms grow, and only when a spell turns, so a bonus defence stays rare; a lost reading is back within the quarter-hour',()=>{
+ const T=Date.parse('2026-12-03T10:00:00Z'),level=s=>s.uncharted?null:s.storm.level,spellOf=(id,w)=>Math.floor((w+World.hash(id)%8)/8);
+ let grown=0,most=0,changes=400,within=0,lostFor=new Map(),longest=0,lost=0,readings=0;
+ let g=World.build(World.own(T),3);const w0=Math.floor(T/World.WEATHER_MS);
  for(let i=1;i<=changes;i++){
-  const next=World.own(T+i*World.WEATHER_MS),{galaxy,rose}=World.shift(g,next);
-  total+=rose.length;most=Math.max(most,rose.length);
-  levels+=galaxy.systems.filter((s,k)=>(s.storm?s.storm.level:-1)!==(g.systems[k].storm?g.systems[k].storm.level:-1)).length;
-  g=galaxy;
+  const {galaxy}=World.shift(g,World.own(T+i*World.WEATHER_MS));let here=0;
+  galaxy.systems.forEach((s,k)=>{
+   const before=level(g.systems[k]),after=level(s);readings++;
+   if(after===null){lost++;lostFor.set(s.id,(lostFor.get(s.id)||0)+1);longest=Math.max(longest,lostFor.get(s.id));}else lostFor.delete(s.id);
+   // A storm grown: a higher level than the last one read. Within a spell the level never changes at all.
+   if(before!==null&&after!==null&&after>before)here++;
+   if(before!==null&&after!==null&&after!==before&&spellOf(s.id,w0+i)===spellOf(s.id,w0+i-1))within++;
+  });
+  grown+=here;most=Math.max(most,here);g=galaxy;
  }
- // On average a handful of the 57 that aren't ports, never a third of the galaxy; and the weather does move.
- assert.ok(total/changes<=6,'storms grown at a change, on average: '+total/changes);assert.ok(most<=16,'at most: '+most);
- assert.ok(total/changes>=1,'the weather moves: '+total/changes);assert.ok(levels/changes<=12,'levels changed at a change: '+levels/changes);
+ assert.equal(within,0,'a level changed inside a spell');
+ assert.ok(grown/changes<=4,'storms grown at a change, on average: '+grown/changes);assert.ok(most<=14,'at most: '+most);
+ assert.ok(grown/changes>=1,'the weather moves: '+grown/changes);
+ // About one reading in twenty is lost, and it's rare for a star to stay lost past a quarter-hour or two.
+ assert.ok(lost/readings>.03&&lost/readings<.07,'lost: '+lost/readings);assert.ok(longest<=3,'longest lost: '+longest);
  // Each star's spell turns at its own moment, so they don't all change together.
  const turns=new Set(World.STARS.map(s=>World.hash(s.id)%8));assert.ok(turns.size>=6);
 });

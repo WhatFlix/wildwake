@@ -59,15 +59,15 @@ always give the same galaxy, on every device.
 | The strength of its wind | The system's **storm level**: calm (under 2), breezy (2–5), stormy (5–10), severe (10–20), tempest (20 or more). The panel shows it as "wind force". |
 | The wind's direction | Flavour only. A world the wind blows in on is under **bear siege**; one it blows out from has a **stampede** of bulls running wild through it. Equal difficulty and rewards at each storm level. |
 | A quiet port | A harbour the weather never reaches: hangar and repairs, no missions. Three stars are ports. |
-| No reading | **Uncharted** (rule 5). In any quarter of an hour about one star in twenty is. |
+| No reading | **Uncharted** (rule 5). In any quarter of an hour about one star in twenty is; the reading is usually back at the next. |
 | When its world was founded | Its world's **age**, counted in whole years on the day the weather was read: a moon for every five years, up to three, and rings like Saturn's from ten. Age changes nothing in a run. |
 | New weather while you play | Storm levels update, and systems whose storm level rose get a bonus mission. Nothing moves. |
 
 **Space weather.** The weather is read every quarter of an hour, and it's the same for everyone at the same time:
 it's worked out from the star's id and the time, with nothing random about it. A star's weather holds for a spell of
-two hours, each star's spells turning at its own moment, and within a spell the wind gusts a little from one
-quarter-hour to the next. So at any change only a few stars' storms grow (four or so of the sixty), and a bonus
-defence stays something to notice. Most stars are calm or breezy, some are stormy, and now and then one is a tempest.
+two hours, each star's spells turning at its own moment. Within a spell the wind gusts a little from one
+quarter-hour to the next, but never across a storm level's edge, so a storm grows only when the weather really
+turns: two or three of the sixty at a change, and a bonus defence stays something to notice. Most stars are calm or breezy, some are stormy, and now and then one is a tempest.
 While the page is open it reads the weather again at most every five minutes, and says so when it has changed. Fly a
 new galaxy reads it afresh; Fly this galaxy again keeps the weather the run had.
 

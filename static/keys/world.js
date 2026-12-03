@@ -165,16 +165,21 @@ const STARS_OWN=(()=>{
  return Object.freeze(out.map(Object.freeze));
 })();
 // A star's weather holds for a spell of SPELL quarter-hours (two hours), each star's spells turning at its own moment, so
-// at any change only a few stars' storms grow or fade; within a spell the wind gusts a little each quarter-hour.
+// at any change only a few stars' storms grow or fade. Within a spell the wind gusts a little each quarter-hour, but
+// never across a storm level's edge, so a storm grows only when the weather really turns. A reading is lost (the star
+// uncharted) for one quarter-hour at a time, never a whole spell.
 const SPELL=8,MOST_WINDOW=Math.floor(8.64e15/WEATHER_MS);
 function own(time){
  // A time that isn't a number, or is past the end of dates, reads the first window.
  let window=Math.floor((Number.isFinite(time)?time:0)/WEATHER_MS);if(!(Math.abs(window)<=MOST_WINDOW))window=0;
  const coins=STARS_OWN.map(star=>{
-  const spell=Math.floor((window+hash(star.id)%SPELL)/SPELL),r=random(hash(star.id+":"+spell)),roll=r(),gust=random(hash(star.id+":gust:"+window))();let wind;
+  const spell=Math.floor((window+hash(star.id)%SPELL)/SPELL),r=random(hash(star.id+":"+spell)),now=random(hash(star.id+":gust:"+window)),gust=now(),lost=now()<.05;let wind;
   if(star.labels.includes("Port"))wind=(gust-.5)*.04;
-  else if(roll<.05)wind=null;
-  else{const strength=-Math.log(1-r()*.999)*4.2*(.9+.2*gust);wind=(r()<.5?-1:1)*Math.round(strength*10)/10;}
+  else if(lost)wind=null;
+  else{
+   const steady=-Math.log(1-r()*.999)*4.2,band=STORMS.findIndex(s=>steady<s.below),from=band?STORMS[band-1].below:0,to=STORMS[band].below-.1;
+   const strength=Math.min(to,Math.max(from,Math.round(steady*(.9+.2*gust)*10)/10));wind=(r()<.5?-1:1)*strength;
+  }
   return {...star,labels:[...star.labels],change_24h:wind};
  });
  return {ok:true,own:true,fetched_at:new Date(window*WEATHER_MS).toISOString(),coins,constellations:SECTORS.map(s=>({...s,supported:true}))};
