@@ -1,0 +1,382 @@
+/* No Man's Keys (templates/play.html). The research pages' bar, as Market in orbit has it, over a full-height stage. Once
+   a run starts the bar steps aside and the 3D galaxy has the whole screen, its middle kept clear for flying: the system
+   you're in at the top left, with its storm and when the market was read, and more behind More; the points, the
+   shields, the view, Pause and Leave at the top right; the mission under way at the top; the missions on offer at the side, which can be closed; and the
+   radar, the next system and the jump at the bottom left. On a touch screen each thumb has its own buttons: Fire, a big
+   circle directly above the map on the left, centred on it, and Boost and Thrust at the bottom right, with Jump and Next beside them. Storms are written in words; their halo is cyan whichever way a coin moved, so nothing here wears
+   the gain or loss colours. A bull's points are the house's gold, as in Bearfall, and the crosshair takes the laser's
+   green when a shot would lock on. */
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;background:#05060a;color:var(--text);font:15px/1.6 var(--font);-webkit-font-smoothing:antialiased;display:flex;flex-direction:column;overflow:hidden}
+a{color:var(--gold-ink);text-underline-offset:3px;text-decoration-color:var(--gold-line)}
+.page-bar{display:flex;align-items:center;justify-content:space-between;gap:8px 24px;flex-wrap:wrap;padding:10px max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));border-bottom:1px solid var(--line-soft);background:#05060a;flex:none}
+.brand{display:inline-flex;align-items:center;gap:12px;color:var(--text);text-decoration:none;font-size:11px;font-weight:600;letter-spacing:.3em;text-transform:uppercase;white-space:nowrap}
+.brand-mark{position:relative;flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--gold-line);background:var(--forest-deep)}
+.brand-mark::after{content:"S";position:absolute;inset:0;display:grid;place-items:center;padding-bottom:1px;font-family:var(--font-display);font-size:17px;letter-spacing:0;color:var(--gold-ink)}
+.page-nav{display:flex;flex-wrap:wrap;gap:4px 22px}.page-nav a{display:inline-flex;align-items:center;min-height:44px;color:var(--text-2);text-decoration:none;font-size:13px;font-weight:500;letter-spacing:.03em;border-bottom:1px solid transparent}.page-nav a:hover{color:var(--text)}.page-nav a[aria-current=page]{color:var(--text);border-bottom-color:var(--gold)}
+button{background:linear-gradient(180deg,var(--gold-strong),var(--gold));color:var(--on-gold);border:1px solid var(--gold-strong);border-radius:var(--radius-sm);min-height:44px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer}button:disabled{opacity:.45;cursor:default}
+button.quiet{background:rgba(12,14,17,.8);color:var(--text);border-color:var(--line-strong);font-weight:600}
+[hidden]{display:none!important}
+
+.keys-stage{--radar:156px;--fire:min(132px,14.5vh);position:relative;flex:1;min-height:0;margin:0;padding:0;max-width:none;overflow:hidden}
+#keys-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none;touch-action:none}
+#keys-canvas:focus-visible{box-shadow:inset 0 0 0 2px var(--accent,#7debe8)}
+.keys-eyebrow{margin:0;letter-spacing:.2em;text-transform:uppercase;font-size:10.5px;color:var(--muted);font-weight:600}
+
+/* While a run is on, the site's bar steps aside; Leave is at the top, with the view and Pause. */
+body.is-flying .page-bar{display:none}
+
+/* The system you're in at the top left; the points, the shields, the view, Pause and Leave at the top right. The top
+   row keeps to one line: where room is short, the system's panel narrows and its lines wrap. The column never grows
+   wider than the screen, so nothing at the top that can't wrap pushes the rest off it. */
+.keys-hud{position:absolute;top:0;left:0;right:0;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding:calc(10px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));pointer-events:none}
+.keys-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.keys-here{min-width:0;max-width:min(360px,56%);padding:7px 8px 8px 12px;border-radius:12px;background:rgba(5,6,10,.55);backdrop-filter:blur(6px);pointer-events:auto}
+.keys-here-top{display:flex;align-items:center;gap:8px}
+.keys-here h1{margin:0;flex:1;min-width:0;font-family:var(--font);font-weight:650;font-size:16px;line-height:1.25;letter-spacing:-.01em;overflow-wrap:anywhere}
+button.keys-more{flex:none;min-height:30px;padding:3px 10px;border-radius:999px;font-size:12px}
+.keys-storm{margin:1px 0 0;font-size:12.5px;color:var(--text-2)}
+.keys-details{display:grid;gap:2px;margin-top:6px;padding-top:6px;border-top:1px solid var(--line-soft)}
+.keys-details p{margin:0}
+.keys-age{font-size:12.5px;color:var(--text-2)}
+.keys-source{margin:2px 0 0;font-size:12px;color:var(--muted)}
+.keys-run{font-size:12px;color:var(--muted)}
+.keys-side{display:flex;gap:8px;align-items:flex-start;flex:none}
+/* The points only show; a tap on a star behind them, or between the buttons, still reaches the star. */
+.keys-actions>*{pointer-events:auto}
+.keys-tally{padding:6px 10px;border-radius:12px;background:rgba(5,6,10,.55);backdrop-filter:blur(6px);text-align:right;font-variant-numeric:tabular-nums}
+.keys-tally p{margin:0;font-size:12px;color:var(--text-2);white-space:nowrap}.keys-tally strong{font-size:15px;color:var(--text);font-weight:650}
+.keys-combo{color:#ffd76a;font-weight:650}
+.keys-actions{display:flex;gap:6px;align-items:center}
+.keys-actions button,.keys-actions .keys-leave{min-height:40px;padding:6px 12px;font-size:13px}
+.keys-leave{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line-strong);border-radius:var(--radius-sm);background:rgba(12,14,17,.8);color:var(--text);text-decoration:none;font-weight:600}
+/* The mission under way: at the top in the middle, kept clear of the top right at its widest (a big score, a combo and
+   a full hold beside the three buttons), or under the top row where the screen is narrower. It only shows. */
+.keys-fight{position:absolute;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);max-width:min(520px,calc(100% - 900px));margin:0;padding:8px 14px;border-radius:999px;background:rgba(5,6,10,.72);font-size:13px;line-height:1.35;color:var(--text);font-weight:600;text-align:center;text-wrap:balance}
+/* The compass strip on foot (page.js, compass): a half circle of the way round, from the pilot's left to their right,
+   with a tick for straight ahead. Each mark has its own shape as well as its colour (the ship a chevron, the outpost a
+   square, the nearest place not found a diamond, the waymark a ring) and its distance under it. A mark off to one side
+   past the strip's end sits at that end, pointing on. Above the mission under way, at the top in the middle; under the
+   top row where the screen is narrower. It only shows. */
+.keys-compass{position:absolute;left:50%;top:calc(6px + env(safe-area-inset-top));transform:translateX(-50%);box-sizing:border-box;width:min(420px,calc(100% - 900px));min-width:220px;height:40px;margin:0;border-radius:10px;background:rgba(5,6,10,.62);border:1px solid rgba(255,255,255,.12);overflow:hidden}
+.keys-hud.has-compass .keys-fight{top:calc(54px + env(safe-area-inset-top))}
+.keys-compass-ahead{position:absolute;left:50%;top:0;width:2px;height:7px;margin-left:-1px;background:var(--text);opacity:.7}
+.keys-compass-mark{position:absolute;top:6px;display:flex;flex-direction:column;align-items:center;gap:2px;transform:translateX(-50%);font-size:11px;line-height:1;font-weight:600;color:var(--text);white-space:nowrap;font-variant-numeric:tabular-nums}
+.keys-compass-mark i{display:block;width:12px;height:12px;box-sizing:border-box}
+.keys-compass-mark[data-kind="ship"] i{background:#f4f6fb;clip-path:polygon(50% 0,100% 100%,50% 70%,0 100%)}
+.keys-compass-mark[data-kind="outpost"] i{background:#7debe8;width:11px;height:11px}
+.keys-compass-mark[data-kind="next"] i{background:#d4ccff;width:10px;height:10px;transform:rotate(45deg)}
+.keys-compass-mark[data-kind="waymark"] i{border:3px solid #ffc2e2;border-radius:50%}
+.keys-compass-mark.is-edge::before{content:"";position:absolute;top:2px;width:0;height:0;border:5px solid transparent}
+.keys-compass-mark.is-left::before{left:-9px;border-right-color:currentColor}
+.keys-compass-mark.is-right::before{right:-9px;border-left-color:currentColor}
+/* Each part of the line stays whole, so "2 bears left" never splits; a line of one sentence wraps like any sentence. */
+.keys-fight .keys-part{white-space:nowrap}.keys-fight .keys-part:only-of-type{white-space:normal}
+
+/* The missions on offer, at the side, with a button to close them; closed, a button there opens them again. */
+.keys-board{position:absolute;right:max(12px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);width:min(236px,calc(100% - 24px));display:grid;gap:8px;padding:8px 10px 10px;border-radius:12px;background:rgba(5,6,10,.66);backdrop-filter:blur(6px)}
+.keys-board-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+button.keys-close{min-height:32px;min-width:32px;padding:0;border-radius:999px;background:rgba(12,14,17,.8);color:var(--text);border:1px solid var(--line-strong);font-size:18px;line-height:1;font-weight:500}
+.keys-offers{display:grid;gap:6px}
+.keys-offer{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:8px;text-align:left;padding:8px 10px;min-height:52px;border-color:rgba(125,235,232,.45)}
+.keys-offer-key{grid-row:1/3;display:grid;place-items:center;width:22px;height:22px;border-radius:6px;border:1px solid var(--line-strong);font-size:12px;color:var(--text-2);font-variant-numeric:tabular-nums}
+.keys-offer-name{font-size:14px;color:var(--text);line-height:1.25}
+.keys-offer-detail{font-size:12px;font-weight:500;color:var(--text-2);line-height:1.3}
+button.keys-missions{position:absolute;right:max(12px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);min-height:40px;padding:6px 14px;border-radius:999px;font-size:13px;border-color:rgba(125,235,232,.45)}
+
+/* The next system, the jump and the radar, at the bottom left. On a touch screen they share the bottom with the fire,
+   boost and thrust buttons (below). */
+.keys-dock{position:absolute;left:max(12px,env(safe-area-inset-left));bottom:calc(12px + env(safe-area-inset-bottom));pointer-events:none}
+.keys-next{width:max(var(--radar),144px);display:grid;gap:6px}
+.keys-next>*{pointer-events:auto}
+.keys-target{margin:0;padding:5px 8px;border-radius:8px;background:rgba(5,6,10,.66);font-size:12px;line-height:1.3;color:var(--text-2)}
+.keys-next>.keys-target{pointer-events:none}
+.keys-next-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.keys-next-actions button{min-height:40px;padding:6px 8px;font-size:13px}
+button.keys-radar{display:block;width:var(--radar);height:var(--radar);min-height:0;padding:0;border-radius:50%;background:rgba(5,6,10,.72);border:1px solid var(--line-strong);overflow:hidden}
+.keys-radar canvas{display:block;width:100%;height:100%}
+
+/* The compact buttons look small but take a touch of at least 44 by 44 pixels: each reaches past its edges with an
+   invisible area, centred on it, that stays inside the space round it. */
+button.keys-more,.keys-actions button,.keys-actions .keys-leave,button.keys-close,.keys-next-actions button{position:relative}
+button.keys-more::before,.keys-actions button::before,.keys-actions .keys-leave::before,button.keys-close::before,button.keys-missions::before,.keys-next-actions button::before{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
+
+/* The crosshair where the nose points, and the bracket round the bear a shot would lock on to. */
+.keys-sights{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.keys-aim{position:absolute;left:-22px;top:-22px;color:rgba(226,240,255,.82);filter:drop-shadow(0 0 2px rgba(0,0,0,.9));will-change:transform}
+.keys-aim svg,.keys-lock svg{display:block}.keys-lock svg{width:100%;height:100%}
+.keys-aim.is-locked{color:#5dff9a}
+.keys-lock{position:absolute;left:0;top:0;color:#5dff9a;filter:drop-shadow(0 0 3px rgba(93,255,154,.55));will-change:transform}
+/* From the cockpit, a hit on the ship is a rim of light round the screen. */
+.keys-glass{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 50%,rgba(191,233,255,0) 58%,rgba(191,233,255,.3) 100%)}
+
+/* Names beside the stars the lanes lead to. */
+.keys-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.keys-label{position:absolute;transform:translate(10px,-50%);font-size:12px;font-weight:600;color:var(--text-2);white-space:nowrap;text-shadow:0 1px 3px #000,0 0 8px #000}
+.keys-label.is-target{color:#bff6ff}
+/* A coin the account holds: a small gold ring before its name, a shape and not only a colour, as round its star. */
+.keys-label.is-held::before{content:"";display:inline-block;width:7px;height:7px;margin-right:5px;border:1.5px solid var(--gold-strong);border-radius:50%;vertical-align:1px}
+
+/* A bull's points where it was hit, and marks at the edge for bears out of sight. */
+.keys-pops,.keys-marks{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.keys-pop{position:absolute;transform:translate(-50%,-100%);font-size:15px;font-weight:700;color:#ffd76a;white-space:nowrap;text-shadow:0 1px 3px #000,0 0 8px #000;font-variant-numeric:tabular-nums}
+.keys-mark{position:absolute;width:0;height:0;border-top:8px solid transparent;border-bottom:8px solid transparent;border-left:13px solid #c9a585;filter:drop-shadow(0 0 3px #000)}
+.keys-mark.is-goal{border-left-color:#7debe8}
+
+.keys-say{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.keys-card{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);width:min(480px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;padding:22px 24px;border:1px solid var(--line-strong);border-radius:var(--radius);background:rgba(10,12,16,.92);backdrop-filter:blur(10px)}
+.keys-card h2{font-family:var(--font-display);font-weight:500;font-size:30px;margin:6px 0 8px}.keys-card p{margin:8px 0;color:var(--text-2)}
+.keys-card .keys-small{font-size:13px;color:var(--muted)}
+.keys-card .keys-hangar-sub{margin:14px 0 4px;font-size:14px;font-weight:600}
+.keys-card .keys-best{color:var(--text);font-weight:600}
+.keys-card button{margin-top:10px;min-width:140px}
+.keys-over-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.keys-over-actions .keys-leave{margin-top:10px}
+
+/* The galaxy map: the whole galaxy from above, over the game, which waits while it's open. */
+.keys-card.keys-map{z-index:3;width:min(760px,calc(100% - 24px));height:min(760px,calc(100% - 24px));max-height:none;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px;padding:12px 14px 14px;overflow:hidden}
+.keys-map-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.keys-card .keys-map-top h2{margin:0;font-size:24px}
+.keys-card.keys-map button{margin-top:0;min-width:0}
+#keys-galaxy{display:block;width:100%;height:100%;min-height:0;border-radius:10px;background:rgba(5,6,10,.55);cursor:pointer;touch-action:manipulation}
+.keys-map-foot{display:flex;gap:10px 14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.keys-card .keys-map-foot p{margin:0;flex:1 1 260px}
+
+/* Touch, once the game has started: a drag anywhere steers, and each thumb has its own buttons. The left thumb fires,
+   on a big circle just above the map, as in a shooter on a phone; the right thumb boosts and thrusts, with Jump and
+   Next beside those, Jump the further from the thumb. A thumb held on a button and slid steers too. The map, the next
+   system and the buttons share one grid along the bottom, so they line up at any size and the middle stays clear: the
+   next system is beside the map, or on a phone held upright at the top right (below). The circle grows with the
+   screen, but on a short one keeps below the middle. */
+.keys-pad{display:none}
+.pad-stick{display:none}
+.keys-pad button{min-width:54px;min-height:44px;padding:4px 8px;border-radius:14px;background:rgba(19,22,27,.72);color:var(--text);border:1px solid var(--line-strong);font-size:13px;font-weight:600;user-select:none;-webkit-user-select:none;touch-action:none;pointer-events:auto}
+.keys-pad .pad-fire{border-color:rgba(93,255,154,.55);color:#c8ffdc;font-size:15px}
+.keys-pad .pad-thrust{border-color:rgba(125,235,232,.6);color:#c9fbfa}
+.keys-pad .pad-swap[hidden],.keys-pad .pad-fire[hidden]{display:none}
+.keys-pad button.is-down{background:rgba(125,235,232,.18)}
+.keys-pad .pad-fire.is-down{background-color:rgba(93,255,154,.2)}
+/* A first-time hint, gone with the first drag: at the bottom in the middle, or under the top row on a narrow screen. */
+.keys-drag{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);margin:0;padding:8px 14px;border-radius:999px;background:rgba(5,6,10,.62);backdrop-filter:blur(6px);color:var(--text);font-size:13px;font-weight:600;pointer-events:none;white-space:nowrap}
+@media(pointer:coarse){
+ .keys-dock{--key:64px;--row:calc((var(--radar) - 6px)/2);right:max(12px,env(safe-area-inset-right));display:grid;gap:6px;
+  grid-template-columns:var(--radar) minmax(0,1fr) var(--key) var(--key);grid-template-rows:var(--fire) var(--row) var(--row);align-items:end}
+ .keys-next:not([hidden]),.keys-pad:not([hidden]){display:contents}
+ .keys-next>.keys-target{grid-column:2;grid-row:2;align-self:start;justify-self:start;max-width:100%}
+ /* Fire sits directly above the radar, centred on it, so the left thumb rolls straight up from the map to fire and
+    never crosses the steering and thrust on the right. */
+ .keys-pad .pad-fire{grid-column:1;grid-row:1;justify-self:center;width:var(--fire);height:var(--fire);padding:0;border-radius:50%;border-width:2px;
+  font-size:16px;letter-spacing:.06em;background-image:radial-gradient(circle,transparent 0 57%,rgba(93,255,154,.3) 58% 60%,transparent 61%)}
+ .keys-next>button.keys-radar{grid-column:1;grid-row:2/4}
+ .keys-next-actions{grid-column:3;grid-row:2/4;grid-template-columns:1fr;grid-template-rows:1fr 1fr;height:100%}
+ .keys-next-actions #keys-jump{order:-1}
+ .keys-next-actions button{min-height:0;height:100%;padding:4px}
+ .keys-pad .pad-boost{grid-column:4;grid-row:2;height:100%}
+ .keys-pad .pad-thrust{grid-column:4;grid-row:3;height:100%}
+ /* Out of the ship, the stick walks where Boost and Thrust were, a circle as wide as the two key columns; Jets sits
+    just above it, under the right thumb, and Fire and the map stay on the left. */
+ /* Out of the ship, one stick under each thumb, as in a shooter on a phone: the left walks, where the map was, and the
+    right looks about, where Boost and Thrust were. The map goes up above the walking stick, a size smaller, where Fire
+    was; Fire sits just inside the looking stick, so the right thumb rolls from looking to firing; and Jets is above the
+    looking stick. */
+ .keys-dock.is-afoot .pad-boost{grid-column:4;grid-row:1;align-self:end;height:44px}
+ /* Swap, with a sidearm found, is beside Jets. */
+ .keys-dock.is-afoot .pad-swap:not([hidden]){grid-column:3;grid-row:1;align-self:end;height:44px}
+ /* On foot (on the carrier's deck: Board and Launch; landed: the rover's button), the buttons beside the map go above the sticks, across from Jets:
+    the sticks have the bottom rows. */
+ .keys-dock.is-afoot .keys-next-actions{grid-column:2;grid-row:1;align-self:end;justify-self:end;height:44px;grid-template-rows:1fr;grid-template-columns:auto auto}
+ .keys-dock.is-afoot>.keys-next>button.keys-radar{grid-row:1;align-self:end;width:var(--fire);height:var(--fire)}
+ .keys-dock.is-afoot .pad-fire{grid-column:2;grid-row:2/4;justify-self:end;align-self:end;width:min(var(--fire),100%);height:auto;aspect-ratio:1}
+ .keys-pad .pad-stick:not([hidden]){grid-column:3/5;grid-row:2/4;justify-self:end;align-self:end;position:relative;display:block;
+  width:min(calc(var(--key)*2 + 6px),calc(var(--row)*2 + 6px));aspect-ratio:1;border-radius:50%;pointer-events:auto;touch-action:none;
+  user-select:none;-webkit-user-select:none;background:radial-gradient(circle,rgba(19,22,27,.5) 0 62%,rgba(19,22,27,.78) 63%);
+  border:2px solid rgba(125,235,232,.55);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+ .keys-pad .pad-walk:not([hidden]){grid-column:1;grid-row:2/4;justify-self:start;width:var(--radar)}
+ .keys-pad .pad-stick.is-down{border-color:rgba(125,235,232,.85)}
+ /* Each stick says what it does, small, under its rim. */
+ .keys-pad .pad-stick::after{content:attr(data-label);position:absolute;left:50%;top:4px;transform:translateX(-50%);font-size:10px;letter-spacing:.08em;
+  text-transform:uppercase;color:rgba(201,251,250,.7);pointer-events:none}
+ .pad-stick-knob{position:absolute;left:50%;top:50%;width:42%;aspect-ratio:1;margin:-21% 0 0 -21%;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle at 40% 35%,rgba(201,251,250,.55),rgba(125,235,232,.22) 60%,rgba(19,22,27,.6));border:1px solid rgba(201,251,250,.7)}
+ .keys-offer{grid-template-columns:1fr}.keys-offer-key{display:none}
+ /* The missions keep above the buttons along the bottom. */
+ .keys-board,button.keys-missions{top:auto;transform:none;bottom:calc(var(--radar) + 26px + env(safe-area-inset-bottom))}
+}
+/* A short phone held upright (an iPhone SE and smaller) has Fire high enough to reach the middle of the view if it's
+   centred on the map, so there it lines up with the map's left edge instead: still directly above the map, and clear of
+   the crosshair. */
+@media(pointer:coarse) and (max-height:680px) and (min-height:521px){.keys-pad .pad-fire{justify-self:start}}
+/* On a narrow touch screen the missions at the side reach across into the middle, so they stop below it, and the
+   ones that don't fit scroll. A screen too short for one whole mission below the middle shows one anyway. */
+@media(pointer:coarse) and (max-width:840px) and (min-height:521px){
+ .keys-board{grid-template-rows:auto minmax(0,1fr);max-height:max(140px,calc(35% - var(--radar) - 26px - env(safe-area-inset-bottom)))}
+ .keys-offers{grid-auto-rows:max-content;overflow-y:auto;overscroll-behavior:contain}
+}
+/* A phone held upright has no room at the bottom for the next system's line beside the map, or above Fire below the
+   middle, so it's at the top right, under the points (page.js moves it there). It takes the width the buttons above it
+   make, wraps, and goes with the map when a run ends. */
+@media(pointer:coarse) and (max-width:600px) and (min-height:521px){
+ .keys-side>.keys-target{box-sizing:border-box;width:0;min-width:100%}
+ .keys-stage:has(#keys-next[hidden]) .keys-side>.keys-target{display:none}
+}
+@media(max-width:1279px){
+ /* The mission under way drops under the top row. */
+ .keys-fight{position:relative;left:auto;top:auto;transform:none;justify-self:center;max-width:100%}
+ .keys-compass{position:relative;left:auto;top:auto;transform:none;justify-self:center;width:min(420px,100%)}
+ .keys-hud.has-compass .keys-fight{top:auto}
+}
+/* Where its place under the top row would cover the crosshair or reach into the middle, as on most phones held upright,
+   the mission under way goes low: over the controls at the bottom, clear of both (page.js, clearOfSights, sets where).
+   Where there's no room for it there, it sits just under the crosshair, never over it. */
+.keys-hud.is-low .keys-fight{position:absolute;top:var(--keys-low-top,0px);left:var(--keys-low-left,12px);right:var(--keys-low-right,12px);width:fit-content;max-width:520px;margin:0 auto;transform:none}
+.keys-hud.is-under-sights .keys-fight{position:absolute;top:calc(var(--keys-aim-bottom,0px) + 8px);left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));width:fit-content;max-width:520px;margin:0 auto;transform:none}
+/* Low, it's where the first-time hint is on a wide screen, so the hint makes way for it, as it does for the mission line
+   on a narrow one. */
+.keys-stage:has(.keys-hud.is-low) .keys-drag{display:none}
+@media(max-width:600px){
+ .page-nav{gap:2px 14px}.page-nav a{font-size:12.5px}
+ /* The view, Pause and Leave sit over the points, a little tighter, so the system you're in keeps its room beside
+    them and the top is no taller than with two buttons. */
+ .keys-here{max-width:none;flex:1 1 0}
+ .keys-side{flex-direction:column;align-items:flex-end;gap:6px}
+ .keys-side .keys-actions{order:-1;gap:4px}
+ .keys-actions button,.keys-actions .keys-leave{padding:6px;font-size:11.5px}
+ .keys-tally{padding:5px 9px}.keys-tally strong{font-size:14px}
+ .keys-board{width:min(190px,calc(100% - 180px))}
+ .keys-stage{--radar:118px;--fire:min(108px,14.5vh)}
+ .keys-drag{bottom:auto;top:calc(172px + env(safe-area-inset-top))}
+ /* While the system's details or the mission line are showing, the hint makes way for them. */
+ .keys-stage:has(#keys-details:not([hidden])) .keys-drag,.keys-stage:has(#keys-fight:not([hidden])) .keys-drag{display:none}
+}
+/* The smallest phones: the system's name a size down, More a little slimmer, and the panel's left edge and the gap to
+   the buttons a little narrower, so the name stays whole beside More with room to spare where a phone draws its letters
+   a little wider. */
+@media(max-width:359px){
+ .keys-top{gap:8px}.keys-here{padding-left:9px}
+ .keys-here-top{gap:6px}.keys-here h1{font-size:15px}
+ button.keys-more{padding:3px 6px;font-size:11px}
+}
+/* A phone on its side: a smaller radar, so the next system and the jump still fit beside the view. Fire is at the
+   side, well clear of the middle, so it keeps its size. */
+@media(max-height:520px){
+ .keys-stage{--radar:96px;--fire:min(96px,25vh)}
+ .keys-next-actions button{min-height:36px}
+ .keys-board,button.keys-missions{bottom:auto;top:calc(64px + env(safe-area-inset-top))}
+ /* The board stops above Jump and Boost (two rows of buttons and the dock's margin), and its missions scroll in it. */
+ .keys-board{grid-template-rows:auto minmax(0,1fr);max-height:calc(100% - 180px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+ .keys-offers{grid-auto-rows:max-content;overflow-y:auto;overscroll-behavior:contain}
+}
+
+/* The hangar (static/keys/hangar_page.js): over everything, the preview beside the parts on a wide screen and above them on a phone. */
+.keys-card.keys-hangar{z-index:4;width:min(920px,calc(100% - 24px));max-height:calc(100% - 24px);padding:16px 18px}
+.keys-hangar-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.keys-hangar-top h2{margin:2px 0}.keys-hangar-top button{margin-top:0;min-width:0}
+.keys-hangar-body{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+@media(min-width:760px){.keys-hangar-body{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.keys-hangar-preview{display:block;width:100%;aspect-ratio:4/3;max-height:42vh;border-radius:12px;background:radial-gradient(ellipse at 50% 40%,#232a33,#0b0d11);touch-action:none;cursor:grab}
+.keys-hangar-preview:focus-visible{outline:2px solid var(--accent,#7debe8);outline-offset:2px}
+.keys-hangar-namefield{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:13px;color:var(--text-2)}
+.keys-hangar input[type=text],.keys-home-friends input[type=text]{flex:1;min-width:0;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line-strong);background:rgba(255,255,255,.04);color:var(--text);font:inherit}
+.keys-hangar-tabs{display:flex;flex-wrap:wrap;gap:6px}
+.keys-hangar-tabs button{margin:0;min-width:0;min-height:44px;padding:8px 12px}
+.keys-hangar-tabs button[aria-selected=true]{background:var(--gold);color:var(--on-gold);border-color:var(--gold)}
+.keys-card .keys-choice[aria-pressed=true]{background:var(--gold);color:var(--on-gold);border-color:var(--gold)}.keys-choice[aria-pressed=true] small{color:inherit}
+.keys-hangar-panel{margin-top:10px;display:grid;gap:10px}
+.keys-choices{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
+/* The Weapon tab's volley, drawn from above: the nose at the foot and each bolt a streak in its own colour. */
+.keys-hangar-volley{display:flex;justify-content:center;margin:4px 0;border-radius:12px;background:radial-gradient(ellipse at 50% 80%,#232a33,#0b0d11)}
+.keys-volley{width:min(220px,100%);height:auto;aspect-ratio:12/11}.keys-volley-nose{fill:var(--text-2)}
+.keys-card .keys-choice{margin:0;min-width:0;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 8px}
+.keys-choice small{font-size:11px;color:var(--muted)}.keys-choice.is-locked{border-style:dashed}
+.keys-card .keys-unlock{margin:0;justify-self:start}
+.keys-slider{display:grid;grid-template-columns:7em minmax(0,1fr) 3.5em;align-items:center;gap:10px;min-height:44px;font-size:13px;color:var(--text-2)}
+.keys-slider input{width:100%;min-height:32px}.keys-slider output{text-align:right;font-variant-numeric:tabular-nums}
+.keys-colours{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.keys-colour{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:4px 8px;border:1px solid var(--line);border-radius:10px;font-size:13px;color:var(--text-2)}
+.keys-colour input{width:44px;height:36px;border:0;background:none;padding:0}
+.keys-hangar-say{min-height:1.4em;font-size:13px;color:var(--text)}
+.keys-hangar-more summary,.keys-home-friends summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--text)}
+.keys-hangar-designs{list-style:none;margin:0;padding:0;display:grid;gap:6px}.keys-hangar-designs li{display:flex;align-items:center;gap:8px}.keys-hangar-designs li span{flex:1}
+.keys-hangar-designs button,.keys-hangar-row button{margin:0;min-width:0;min-height:44px}
+.keys-hangar-row{display:flex;gap:8px;align-items:center;margin:4px 0 10px}
+.keys-home-friends .keys-hangar-designs{grid-template-columns:minmax(0,1fr)}.keys-home-friends .keys-hangar-designs li{min-width:0}.keys-home-friends .keys-hangar-designs li input{flex:2;font-size:.8rem}
+/* The story (static/keys/story_page.js): the comms line in a corner, and the logbook over everything. */
+.keys-comms{position:absolute;z-index:2;left:max(12px,env(safe-area-inset-left));top:calc(118px + env(safe-area-inset-top));display:flex;gap:10px;align-items:center;max-width:min(380px,calc(100% - 24px));padding:10px 12px;border:1px solid var(--line-strong);border-radius:14px;background:rgba(10,12,16,.9);color:var(--text);font-size:13px;line-height:1.45;cursor:pointer}
+/* The pause card sits over the story's messages, so a message on a phone never covers its buttons. */
+.keys-paused{z-index:3}
+/* On a phone held upright it's said only while the run is paused or over, so it sits at the foot of the screen. */
+@media(max-width:600px){.keys-comms{top:auto;bottom:calc(12px + env(safe-area-inset-bottom));right:max(12px,env(safe-area-inset-right));max-width:none}}
+.keys-comms-name{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.keys-comms-face svg,.keys-line svg,.keys-logbook-cast svg{flex:none;border-radius:50%}
+.keys-new{margin-left:4px;padding:1px 6px;border-radius:8px;background:var(--gold);color:var(--on-gold);font-size:11px}
+.keys-card.keys-logbook{z-index:4;width:min(820px,calc(100% - 24px));max-height:calc(100% - 24px)}
+/* Your carrier's sheet, opened from its console on the deck: as wide as the logbook, a swatch of each paint's hull and lamps. */
+.keys-card.keys-carrier{z-index:4;width:min(720px,calc(100% - 24px));max-height:calc(100% - 24px)}
+.keys-carrier-swatch{display:flex;gap:3px}.keys-carrier-swatch i{display:block;width:18px;height:10px;border-radius:3px;border:1px solid var(--line-strong)}
+.keys-carrier-rooms .keys-choice{min-height:64px}
+.keys-fittings{display:grid;gap:8px;margin-top:8px}.keys-fitting{min-height:44px;text-align:left;padding:8px 12px;line-height:1.35}
+.keys-fitting[aria-pressed="true"]{border-color:rgba(125,235,232,.85);background:rgba(125,235,232,.12)}.keys-fitting small{color:var(--muted,#9aa7b6)}
+.keys-pilot{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 4px}.keys-pilot label{font-weight:600;font-size:13px}
+.keys-pilot input{flex:1 1 140px;min-width:0;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line-strong);background:rgba(5,6,10,.5);color:var(--text);font:inherit}
+.keys-pilot button{min-height:44px;margin:0}.keys-pilot p{flex-basis:100%;margin:0}
+.keys-suit-body{display:flex;gap:12px;align-items:flex-start}.keys-suit-figure{flex:0 0 auto;padding:6px;border-radius:12px;background:rgba(5,6,10,.35)}
+.keys-suit-parts{flex:1 1 auto;min-width:0;display:grid;gap:8px}.keys-suit-part{border:0;margin:0;padding:0;min-width:0}
+.keys-suit-part legend{font-weight:600;font-size:13px;margin-bottom:4px}.keys-suit .keys-choice{min-height:44px}
+@media (max-width:420px){.keys-suit-body{flex-direction:column;align-items:stretch}.keys-suit-figure{align-self:center}}
+.keys-logbook-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.keys-logbook-top h2{margin:2px 0}.keys-logbook-top button{margin-top:0;min-width:0}
+.keys-logbook-body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}@media(min-width:720px){.keys-logbook-body{grid-template-columns:200px minmax(0,1fr)}}
+.keys-logbook-chapters{list-style:none;margin:0;padding:0;display:grid;gap:6px;align-content:start}
+.keys-card .keys-chapter{margin:0;width:100%;min-width:0;min-height:44px;text-align:left;justify-content:flex-start}
+.keys-chapter[aria-pressed=true]{border-color:var(--gold)}.keys-chapter small{color:var(--gold-ink)}
+.keys-ending{margin-top:10px;display:grid;gap:8px}.keys-ending .keys-choice{min-height:64px}.keys-ending .keys-choice small{text-align:center}
+.keys-logbook-page h3{margin:0 0 6px;font-size:20px}.keys-logbook-page h3:focus{outline:none}
+.keys-line{display:flex;gap:10px;align-items:flex-start;margin:8px 0;color:var(--text-2)}.keys-line strong{color:var(--text)}
+.keys-logbook-head{margin:16px 0 6px;font-size:15px}
+.keys-logbook-cast{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.keys-logbook-cast li{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--text-2)}.keys-logbook-cast strong{color:var(--text)}
+
+/* Wildwake's home world (static/keys/home_page.js): the calm worlds to choose from, one button each. */
+.keys-card.keys-home{z-index:3}
+.keys-home-list{display:grid;gap:8px;margin:12px 0}
+.keys-home-list button{min-height:48px;justify-content:flex-start;text-align:left}
+.keys-home-list button[aria-current]{border-color:rgba(125,235,232,.6)}
+/* Panels put away (static/keys/tuck.js): each has a close box at its corner, and a panel put away leaves a tab under
+   the top row that brings it back. Put away, a panel is only out of sight. */
+.is-tucked:not(#keys-comms){display:none!important}
+/* The story's messages are a live region: put away, they're out of sight but still read aloud as they come. */
+#keys-comms.is-tucked:not([hidden]){position:absolute!important;width:1px!important;height:1px!important;padding:0!important;border:0!important;
+ overflow:hidden!important;clip:rect(0 0 0 0)!important;clip-path:inset(50%)!important;white-space:nowrap!important}
+button.keys-tuck{position:relative;pointer-events:auto;flex:none;min-height:24px;min-width:24px;width:24px;height:24px;padding:0;border-radius:999px;background:rgba(12,14,17,.8);
+ color:var(--text-2);border:1px solid var(--line-strong);font-size:15px;line-height:1;font-weight:500}
+button.keys-tuck::before{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
+button.keys-tuck::after{content:"×";display:block;margin-top:-1px}
+/* Each sits on its panel's lower corner, half over it, clear of the buttons in the top row. */
+.keys-here,.keys-tally{position:relative}
+.keys-here>button.keys-tuck,.keys-tally>button.keys-tuck,.keys-fight>button.keys-tuck,.keys-comms>button.keys-tuck{position:absolute;bottom:-10px}
+.keys-here>button.keys-tuck,.keys-comms>button.keys-tuck{right:-8px}
+.keys-tally>button.keys-tuck{right:2px}
+/* A phone on its side has the missions just below the points at the right, so the box goes to their left corner. */
+@media(max-height:520px){.keys-tally>button.keys-tuck{right:auto;left:-8px}}
+/* The mission line's sits inside its width, so a line as wide as the screen keeps it on the screen. */
+.keys-fight>button.keys-tuck{left:12px}
+.keys-tabs{display:flex;flex-wrap:wrap;gap:6px;justify-self:start;pointer-events:none}
+.keys-tabs[hidden]{display:none}
+button.keys-tab{pointer-events:auto;min-height:32px;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:600;background:rgba(5,6,10,.66);color:var(--text);border:1px solid var(--line-strong);position:relative}
+button.keys-tab::before{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:44px;transform:translate(-50%,-50%)}
+/* On a computer, out of the ship, till the mouse is lent: how to look about with it. */
+.keys-keep{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);margin:0;padding:8px 14px;border-radius:999px;
+ background:rgba(5,6,10,.62);backdrop-filter:blur(6px);color:var(--text);font-size:13px;font-weight:600;pointer-events:none;white-space:nowrap}
+.keys-stage:has(.keys-hud.is-low) .keys-keep{display:none}
+.keys-stage:has(#keys-keep:not([hidden])) .keys-drag{display:none}
+
+/* For a guest (not signed in): signing in to fly the market's galaxy, on the pause card and the end card. */
+a.keys-signin{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line-strong);
+ color:var(--text);text-decoration:none;font-weight:600}
+a.keys-signin[hidden]{display:none}
+a.keys-signin:focus-visible{outline:2px solid var(--accent,#7debe8);outline-offset:2px}
+/* A controller's pick on the board of missions (static/keys/pad.js): □ takes it. */
+.keys-offer.is-picked{outline:2px solid rgba(125,235,232,.85);outline-offset:2px}
+
+/* Your progress on the account, on the pause card. */
+.keys-progress{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+.keys-progress .keys-small{margin:0 0 8px}
+/* Named for screen readers; on screen the line under it says what it is. */
+.keys-hidden-title{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0}

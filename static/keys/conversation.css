@@ -1,0 +1,20 @@
+.keys-talk{position:absolute;z-index:3;left:50%;top:58%;transform:translateX(-50%);max-width:calc(100% - 24px);min-height:48px;padding:10px 18px;background:#14232a;border:1px solid #87e2dc;color:#ecfffc;border-radius:12px;box-shadow:0 8px 24px #0008;white-space:normal}
+.keys-talk:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.keys-card.keys-conversation{z-index:6;width:min(600px,calc(100% - 24px));padding:18px}
+.keys-conversation-head{display:flex;align-items:center;gap:12px}
+.keys-conversation-head>div{min-width:0;flex:1}
+.keys-card .keys-conversation-head h2{font-size:25px}
+.keys-card .keys-conversation-head button{min-width:64px;margin:0;min-height:44px}
+.keys-conversation-choices{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0}
+.keys-card .keys-conversation-choices button{margin:0;min-width:0;min-height:48px;white-space:normal}
+.keys-conversation-choices button[aria-pressed=true]{border-color:#87e2dc;background:#173037}
+.keys-conversation-job{padding:14px;border:1px solid var(--line-strong);border-radius:12px;background:#131b22}
+.keys-conversation-job h3{font-size:17px;margin:0 0 8px}
+.keys-card .keys-conversation-job button{min-height:44px}
+.keys-favour-complete{color:#a8e6cd!important}
+.keys-tally .keys-crew-tracker{max-width:190px;margin:6px 0 0;padding-top:6px;border-top:1px solid #52636b;color:#bfe9e6;font-size:12px;line-height:1.4;white-space:normal}
+.keys-job-list{display:grid;gap:10px;list-style:none;padding:0}
+.keys-job-list li{display:flex;align-items:center;gap:12px;padding:10px;border:1px solid var(--line-strong);border-radius:10px}
+.keys-job-list li span{flex:1}
+.keys-card .keys-job-list button{min-width:80px;min-height:44px;margin:0}
+@media(max-width:600px){.keys-conversation-choices{grid-template-columns:1fr}.keys-card.keys-conversation{padding:14px}.keys-conversation-head .keys-face{width:44px;height:44px}.keys-card .keys-conversation-head h2{font-size:21px}.keys-tally .keys-crew-tracker{max-width:160px}}
