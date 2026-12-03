@@ -113,7 +113,7 @@ test('the same galaxy and inputs fly the same run, and a long pause is one short
  const f=fly(),s=f.state.ship;s.vz=-50;const z=s.z;f.step(10,{});assert.ok(Math.abs(s.z-z)<3,'at most a twentieth of a second');
 });
 
-test('a market shift swaps in new storms mid-flight without moving the ship',()=>{
+test('a change in the weather swaps in new storms mid-flight without moving the ship',()=>{
  const f=fly(),before={...f.state.ship};
  const next={...snapshot,coins:snapshot.coins.map(c=>({...c,change_24h:25}))};
  const {galaxy}=World.shift(f.state.galaxy,next);f.setGalaxy(galaxy);

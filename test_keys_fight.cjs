@@ -284,7 +284,7 @@ test('jumping away lets the fight go and keeps the points; coming back offers it
  steps(run,4);assert.notDeepEqual(r.fight.bears.map(b=>[b.x,b.y,b.z]),before);
 });
 
-test('a market shift mid-fight changes the galaxy\'s storms, but the fight keeps the storm it started with',()=>{
+test('a change in the weather mid-fight changes the galaxy\'s storms, but the fight keeps the storm it started with',()=>{
  const run=newRun(),r=run.state;steps(run,4);
  const {galaxy}=World.shift(r.flight.galaxy,{...snapshot(),coins:snapshot().coins.map(c=>({...c,change_24h:c.id==='corvane'?30:c.change_24h}))});
  run.setGalaxy(galaxy);assert.equal(r.flight.galaxy.systems[0].storm.name,'Tempest');assert.equal(r.fight.level,2);assert.equal(r.fight.waves,3);

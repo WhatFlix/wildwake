@@ -152,7 +152,7 @@ test('the home record keeps the freighter: the seams open, and once it\'s free, 
 
 // Codex on #417: a home whose move can't be read has no weather, and a mission there can't be laid out. Missing
 // evidence means waiting (rule 3): the Long Haul isn't offered till its weather is known again, and taking it is refused.
-test('a home whose weather can\'t be read waits: no Long Haul on its board, and taking it is refused, till the market says how it moved',()=>{
+test('a home whose weather can\'t be read waits: no Long Haul on its board, and taking it is refused, till it can be read',()=>{
  const g=galaxyOf(5),home=indexOf(g,'dellin');
  const unread=World.shift(g,{...snapshot(),coins:snapshot().coins.map(c=>c.id==='dellin'?{...c,change_24h:null}:c)}).galaxy;
  assert.equal(unread.systems[home].storm,null);

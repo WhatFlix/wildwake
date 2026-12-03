@@ -1,14 +1,12 @@
-// Actual /play template/modules with an offline fictional galaxy; no external service or account.
+// The real page and its modules, on the game's own galaxy; nothing outside the game's files is asked for.
 const {test,expect}=require('@playwright/test'),fs=require('node:fs');
 async function open(page){
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',route=>{
   const u=new URL(route.request().url());
   if(u.origin!=='http://seb.test')return route.abort();
-  if(u.pathname==='/play')return route.fulfill({contentType:'text/html',body:fs.readFileSync('index.html','utf8').replace(/\{%[\s\S]*?%\}/g,'').replace(/\{\{[\s\S]*?\}\}/g,'')});
+  if(u.pathname==='/play')return route.fulfill({contentType:'text/html',body:fs.readFileSync('index.html','utf8')});
   if(u.pathname.startsWith('/static/')){const p='.'+u.pathname;return fs.existsSync(p)?route.fulfill({body:fs.readFileSync(p),contentType:p.endsWith('.js')?'text/javascript':p.endsWith('.css')?'text/css':'application/octet-stream'}):route.fulfill({status:404,body:''});}
-  if(u.pathname==='/api/portfolios')return route.fulfill({json:{ok:true,holdings:[]}});
-  if(u.pathname==='/api/keys/progress')return route.fulfill({json:{ok:true,saved:null}});
   return route.fulfill({status:503,json:{ok:false}});
  });
  await page.goto('http://seb.test/play?quality=low');await page.waitForFunction(()=>window.SebKeysView);

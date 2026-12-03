@@ -1,7 +1,7 @@
-// Wildwake's galaxy (static/keys/world.js), without a browser: the same snapshot and seed give the same galaxy,
-// storms come from the size of a move and never its direction, a move that can't be read is uncharted, every system
-// can be reached along the lanes, a market shift changes storms without moving anything, and older coins have older
-// worlds, by their exact id.
+// Wildwake's galaxy (static/keys/world.js), without a browser: the same weather and seed give the same galaxy, storms
+// come from the wind's strength and never its direction, weather that can't be read is uncharted, every system can be
+// reached along the lanes, a change in the weather changes storms without moving anything, older worlds wear their
+// age, and the game's own sixty stars and their weather are the same for everyone.
 const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');
 const World=require('./static/keys/world.js');
 
@@ -56,8 +56,8 @@ test('sectors: the galaxy\'s own first, then the rest, then deep space; the grea
  const core=g.systems[0];assert.equal(core.id,'corvane');assert.equal(core.core,true);assert.deepEqual([core.x,core.y,core.z],[0,0,0]);
  assert.equal(g.sectors[g.systems.find(s=>s.id==='dapple').sector].name,'Deep space');
  // Bigger coins have bigger stars and sit nearer the core.
- const sol=g.systems.find(s=>s.id==='sunmere'),pelham=g.systems.find(s=>s.id==='pelham');
- assert.ok(sol.star.size>pelham.star.size);assert.ok(Math.hypot(sol.x,sol.z)<Math.hypot(pelham.x,pelham.z));
+ const sun=g.systems.find(s=>s.id==='sunmere'),pelham=g.systems.find(s=>s.id==='pelham');
+ assert.ok(sun.star.size>pelham.star.size);assert.ok(Math.hypot(sun.x,sun.z)<Math.hypot(pelham.x,pelham.z));
 });
 
 test('quiet ports have no storm story',()=>{
@@ -75,7 +75,7 @@ test('every system can be reached along the lanes from the core',()=>{
  }
 });
 
-test('a market shift changes storms where the coins are, moves nothing, and lists the storms that grew',()=>{
+test('a change in the weather changes storms where the coins are, moves nothing, and lists the storms that grew',()=>{
  const g=World.build(snapshot(),5);
  const next=snapshot({elthera:{change_24h:-11},sunmere:{change_24h:1},brindle:{change_24h:6},pelham:{change_24h:null},harbren:{change_24h:9}});
  next.coins.push(coin('newcoin',13,50,'ember-drift'));next.fetched_at='2026-10-24T12:05:00Z';
@@ -86,10 +86,10 @@ test('a market shift changes storms where the coins are, moves nothing, and list
  assert.equal(galaxy.systems.find(s=>s.id==='elthera').storm.name,'Severe');
  assert.equal(galaxy.systems.find(s=>s.id==='pelham').uncharted,true);
  // A coin the new snapshot doesn't have keeps its place but loses its old storm: missing evidence is uncharted.
- const doge=galaxy.systems.find(s=>s.id==='dapple'),was=g.systems.find(s=>s.id==='dapple');
+ const gone=galaxy.systems.find(s=>s.id==='dapple'),was=g.systems.find(s=>s.id==='dapple');
  assert.equal(was.storm.name,'Severe');
- assert.deepEqual({storm:doge.storm,uncharted:doge.uncharted,flavour:doge.flavour,change:doge.coin.change},{storm:null,uncharted:true,flavour:null,change:null});
- assert.deepEqual([doge.x,doge.y,doge.z],[was.x,was.y,was.z]);
+ assert.deepEqual({storm:gone.storm,uncharted:gone.uncharted,flavour:gone.flavour,change:gone.coin.change},{storm:null,uncharted:true,flavour:null,change:null});
+ assert.deepEqual([gone.x,gone.y,gone.z],[was.x,was.y,was.z]);
  assert.deepEqual(galaxy.systems.map(s=>[s.id,s.x,s.y,s.z]),g.systems.map(s=>[s.id,s.x,s.y,s.z]));
  assert.equal(galaxy.systems.length,g.systems.length,'a new coin waits for the next run');
  assert.equal(galaxy.at,'2026-10-24T12:05:00Z');assert.deepEqual(galaxy.lanes,g.lanes);

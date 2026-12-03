@@ -67,7 +67,7 @@ test('a harvester shot open spills its pods; people caught are brought out, not 
  const hold={...r.salvage},events=[];
  for(const s of f.seams){crack(run,s,events);catchAll(run,events);if(run.state.fight!==f)break;}
  const pods=events.filter(e=>e.kind==='pod');assert.ok(pods.length>0&&pods.every(e=>e.item==='people'));
- // Each says it's from the market's galaxy, so the home record brings them home (static/keys/home.js, brought).
+ // Each says it's from the galaxy, so the home record brings them home (static/keys/home.js, brought).
  assert.ok(pods.every(e=>e.practice===false));
  assert.deepEqual(r.salvage,hold,'people are not parts or paint');assert.equal(r.rescued,f.total);
  const done=events.find(e=>e.kind==='done');assert.equal(done.mission,'whale');assert.equal(done.got,f.total);
@@ -133,7 +133,7 @@ test('people brought out of a practice galaxy\'s made-up Whale say so, and aren\
  const pods=events.filter(e=>e.kind==='pod');assert.ok(pods.length>0&&pods.every(e=>e.practice===true));
 });
 
-// The page's home record hears each pod as it's caught (static/keys/home_page.js): people caught in the market's galaxy
+// The page's home record hears each pod as it's caught (static/keys/home_page.js): people caught in the galaxy
 // are brought home, one a pod, and saved at once; a practice galaxy's are not. The card's elements are stand-ins.
 async function homePage(){
  const fs=require('node:fs'),path=require('node:path');

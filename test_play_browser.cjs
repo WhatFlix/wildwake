@@ -1527,7 +1527,7 @@ test('clearing the last wave defends the world, with a bonus and a shield back; 
  await expect(page.locator('#keys-points')).toHaveText('500 points');await expect(page.locator('#keys-shields')).toHaveText('Shields 2 of 3');
  expect((await view(page)).decided).toEqual({sunmere:'defended'});
  await expect(page.locator('#keys-board .keys-offer-name')).toHaveText(['Raid the mothership','Escort the convoy','Land and explore']);
- // Harbren, a dollar stablecoin, is a quiet port.
+ // Harbren is a quiet port.
  await goTo(page,2);
  await expect(page.locator('#keys-say')).toHaveText('Arrived at Harbren. Quiet port: a harbour the space weather never reaches. The quiet port repaired your shields: 3 of 3.');
  await expect(page.locator('#keys-shields')).toHaveText('Shields 3 of 3');await expect(page.locator('#keys-fight')).toBeHidden();
@@ -1560,7 +1560,7 @@ test('the touch Fire button fires, and the last shield ends the run: the card sa
  const again=await view(page);
  expect(again).toMatchObject({over:false,score:0,shields:3,system:{id:'corvane'}});expect(again.code).not.toBe(first.code);
  await expect(page.locator('#keys-points')).toHaveText('0 points');
- // Another run on the same snapshot: the market isn't read again.
+ // Another run on the same stars and weather.
  expect(asked).toEqual([]);expect(errors).toEqual([]);
 });
 
@@ -1759,11 +1759,11 @@ test('the screen keeps its middle clear: the bar steps aside, the system\'s deta
  await expect(page.locator('.keys-actions .keys-leave')).toHaveAttribute('href','./');
  const row=await page.locator('.keys-actions>*').evaluateAll(n=>n.map(e=>{const q=e.getBoundingClientRect();return {top:Math.round(q.top),right:q.right,edge:innerWidth};}));
  expect(new Set(row.map(q=>q.top)).size).toBe(1);expect(row[2].right).toBeGreaterThan(row[2].edge-20);
- // The system you're in: its name, its storm and when the market was read. Where it is, its coin's age and the run's
+ // The system you're in: its name, its storm and when the weather was read. Where it is, its world's age and the run's
  // code open with More, and stay open or closed on this device.
  const more=page.locator('#keys-more'),details=page.locator('#keys-details');
  await expect(more).toHaveText('More');await expect(more).toHaveAttribute('aria-expanded','false');await expect(details).toBeHidden();
- await expect(page.locator('#keys-source')).toBeVisible();await expect(page.locator('#keys-source')).toHaveText(/^Public market data, read today at .+\.$/);
+ await expect(page.locator('#keys-source')).toBeVisible();await expect(page.locator('#keys-source')).toHaveText(/^Space weather from today at .+: it changes every quarter of an hour\.$/);
  await more.click();
  await expect(details).toBeVisible();await expect(more).toHaveText('Less');await expect(more).toHaveAttribute('aria-expanded','true');
  await expect(page.locator('#keys-sector')).toHaveText('The core · Deep space');await expect(page.locator('#keys-run')).toBeVisible();
@@ -3007,7 +3007,7 @@ test('the first run asks for a home among the calm worlds, every run then starts
  const {errors,asked}=await open(page);
  await page.locator('#keys-start').click();
  const card=page.locator('#keys-home');await expect(card).toBeVisible();await expect(page.locator('#keys-home-title')).toHaveText('Choose your home');
- // The calm worlds among the market's largest coins, the core marked, and nothing about what anyone holds.
+ // The calm worlds among the galaxy's greatest stars, the core marked.
  await expect(page.locator('.keys-home-pick')).toHaveText(['Corvane · the core','Harbren · quiet port','Dellin']);
  await expect(page.locator('.keys-home-pick').first()).toBeFocused();
  await expect(card).not.toContainText('$');
@@ -3036,7 +3036,7 @@ test('the first run asks for a home among the calm worlds, every run then starts
  expect(errors).toEqual([]);
 });
 
-test('a home that has left the market starts the run at the core and says so, and a run started at the core asks again next visit',async({page})=>{
+test('a home that has left the galaxy starts the run at the core and says so, and a run started at the core asks again next visit',async({page})=>{
  const {errors}=await open(page);
  await page.evaluate(()=>localStorage.setItem('seb-keys-home',JSON.stringify({home:{id:'gonecoin',name:'Gone Coin'}})));
  await page.reload();await page.waitForFunction(()=>window.SebKeysView);

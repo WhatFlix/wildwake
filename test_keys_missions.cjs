@@ -2,7 +2,7 @@
 // system offers comes from its storm level alone; a storm run is gates in order to the eye against the clock, past rocks
 // that cost seconds; a salvage is a wreck to crack open, its pods to catch for the hangar before the bears carry them
 // off; a raid is a mothership to bring down, its generators, turrets and bay, then its core, before getting clear of
-// its blast; a market shift that grows a storm offers a bonus defence; and the same run flown the same way plays the
+// its blast; a change in the weather that grows a storm offers a bonus defence; and the same run flown the same way plays the
 // same whichever way every coin moved, at any frame rate.
 const test=require('node:test');const assert=require('node:assert/strict');
 const World=require('./static/keys/world.js'),Rules=require('./static/keys/rules.js'),Fight=require('./static/keys/fight.js'),Missions=require('./static/keys/missions.js');
@@ -120,13 +120,13 @@ test('what each system offers comes from its storm level alone, and quiet ports 
  assert.deepEqual([2,3,4].map(l=>Missions.brief('raid',l)),[{generators:3,turrets:2,core:8},{generators:4,turrets:3,core:10},{generators:5,turrets:4,core:12}]);
  assert.deepEqual([0,1,2].map(l=>Missions.brief('land',l)),[{caches:3},{caches:4},{caches:5}]);
  // A defence the bears overran, or a world defended, isn't offered again; nor is a storm run, a raid or a salvage done.
- const g=World.build(snapshot(),5),sol=g.systems.find(s=>s.id==='sunmere'),eth=g.systems.find(s=>s.id==='elthera');
- assert.deepEqual(Missions.offers(sol,{decided:{sunmere:'overrun'}}),['storm','raid']);
- assert.deepEqual(Missions.offers(sol,{done:{'storm:sunmere':true}}),['defend','raid']);
- assert.deepEqual(Missions.offers(sol,{done:{'raid:sunmere':true}}),['defend','storm']);
- assert.deepEqual(Missions.offers(eth,{decided:{elthera:'defended'},done:{'salvage:elthera':true}}),['recon','land']);
- assert.deepEqual(Missions.offers(eth,{decided:{elthera:'defended'},done:{'salvage:elthera':true,'land:elthera':true}}),['recon']);
- assert.deepEqual(Missions.offers(eth,{decided:{elthera:'defended'},done:{'salvage:elthera':true,'land:elthera':true,'recon:elthera':true}}),[]);
+ const g=World.build(snapshot(),5),sun=g.systems.find(s=>s.id==='sunmere'),elt=g.systems.find(s=>s.id==='elthera');
+ assert.deepEqual(Missions.offers(sun,{decided:{sunmere:'overrun'}}),['storm','raid']);
+ assert.deepEqual(Missions.offers(sun,{done:{'storm:sunmere':true}}),['defend','raid']);
+ assert.deepEqual(Missions.offers(sun,{done:{'raid:sunmere':true}}),['defend','storm']);
+ assert.deepEqual(Missions.offers(elt,{decided:{elthera:'defended'},done:{'salvage:elthera':true}}),['recon','land']);
+ assert.deepEqual(Missions.offers(elt,{decided:{elthera:'defended'},done:{'salvage:elthera':true,'land:elthera':true}}),['recon']);
+ assert.deepEqual(Missions.offers(elt,{decided:{elthera:'defended'},done:{'salvage:elthera':true,'land:elthera':true,'recon:elthera':true}}),[]);
 });
 
 test('a mission is taken from what the system offers, one at a time, and not while jumping',()=>{
@@ -383,7 +383,7 @@ test('a pod spilled partway through a step can\'t be caught at a moment before i
  assert.ok(dist(s,spill)>f.pods[0].r+Fight.SHIP.r,'the ship is well clear of where they spilled');
 });
 
-test('a market shift that grows a storm offers a bonus defence: one wave as big as a defence\'s last, for 500 a storm level',()=>{
+test('a change in the weather that grows a storm offers a bonus defence: one wave as big as a defence\'s last, for 500 a storm level',()=>{
  const run=newRun(),r=run.state,g=r.flight.galaxy;
  // Corvane's storm grows to severe; Sunmere's falls; Brindle's move is read for the first time. Only Corvane grew.
  const {galaxy}=World.shift(g,snapshot(1,{corvane:15,sunmere:4,brindle:30}));run.setGalaxy(galaxy);

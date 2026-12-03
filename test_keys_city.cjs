@@ -72,7 +72,7 @@ test('the colours are the game\'s own: no brand colours, and no gain, loss or wa
  }
 });
 
-test('nothing in a city reads the market, a price or a ticker, and nothing in it is worth money',()=>{
+test('nothing in a city reads a market, a price or a ticker, and nothing in it is worth money',()=>{
  const text=require('node:fs').readFileSync('static/keys/city.js','utf8').replace(/\/\/.*$/gm,'');
  assert.ok(!/\b(change|price|market_cap|symbol|ticker|usd|buy|sell|token)\b/i.test(text));
 });

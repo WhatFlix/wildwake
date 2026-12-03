@@ -121,7 +121,7 @@ test('the record keeps places for at most 64 worlds, letting the one visited lon
  // A world goes by the latest of its landing and its finds: a landing kept from long ago doesn't send it first.
  r=H.landOn(r,market,'world-13',NOW-1e6);r=H.findPlace(r,market,'w-c','ruin',NOW+300e3);
  assert.equal(r.places['world-11'],undefined);assert.ok(r.places['world-12']&&r.places['world-13']);
- // Every field filled for 64 worlds, in the market's galaxy and a practice one: about 550 bytes a world, about 70 KB
+ // Every field filled for 64 worlds, in the galaxy and a practice one: about 550 bytes a world, about 70 KB
  // in all, well inside what the account keeps (256 KB for the whole save).
  const all={};
  for(let i=0;i<64;i++){const at=new Date(NOW+i).toISOString(),times=ids=>Object.fromEntries(ids.map(x=>[x,at]));

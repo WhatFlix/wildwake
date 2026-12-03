@@ -95,7 +95,7 @@ test('any design is a whole weapon, with a name safe to show anywhere',()=>{
  assert.equal(A.cleanName('x'.repeat(40)).length,20);
 });
 
-test('nothing in the armoury is worth money or reads the market',()=>{
+test('nothing in the armoury is worth money or reads a market',()=>{
  const text=require('node:fs').readFileSync('static/keys/armoury.js','utf8').replace(/\/\/.*$/gm,'');
  assert.ok(!/\b(usd|dollars?|price|buy|sell|purchase|wallet|token|coin|market|change_24h)\b/i.test(text));
 });
