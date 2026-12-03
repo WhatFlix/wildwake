@@ -223,8 +223,32 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
  // A veil over the view in space, as the ship dives into its world's air and comes back out of it.
  const veil=new THREE.Mesh(new THREE.PlaneGeometry(4,4),new THREE.MeshBasicMaterial({color:"#ffffff",transparent:true,opacity:0,depthTest:false,depthWrite:false}));
  veil.position.z=-.3;veil.renderOrder=1000;veil.visible=false;camera.add(veil);
+ // The Milky Way as it really is (static/keys/sky/milky_way.webp): ESA's Gaia map of the whole sky, made from nearly
+ // two billion stars (ESA/Gaia/DPAC, CC BY-SA 3.0 IGO; docs/CREDITS.md). It's the sky every galaxy is flown under, its
+ // bright band along the galaxy's own disc, and where the look is rich the ship's metal and the cockpit glass reflect
+ // it. Only where the look has a sky at all: the low look, for browsers drawing without a graphics card, never asks for
+ // the picture, and keeps its plain black. If the picture can't be had, the baked nebula sky (bake, below) stands in,
+ // and it isn't baked till then, so a run never starts under one sky and cuts to the other.
+ let milky=null,picture=Q.sky?"waiting":"none",waiting=null;const SKY_WAIT=8000;
+ function useMilkyWay(map){
+  // Too late: the nebula already stands in for this visit, and the sky doesn't change under a run.
+  if(picture!=="waiting"){map.dispose();return;}
+  try{
+   map.mapping=THREE.EquirectangularReflectionMapping;map.colorSpace=THREE.SRGBColorSpace;
+   const cube=new THREE.WebGLCubeRenderTarget(Q.sky||512,{type:THREE.HalfFloatType}).fromEquirectangularTexture(renderer,map);map.dispose();
+   let light=null;if(Q.sky){const pmrem=new THREE.PMREMGenerator(renderer);light=pmrem.fromCubemap(cube.texture);pmrem.dispose();}
+   if(sky)sky.dispose();if(env)env.dispose();milky=cube;sky=Q.sky?cube:null;env=light;
+   scene.background=cube.texture;scene.backgroundIntensity=.7;scene.environment=env?env.texture:null;
+   cockpit.setSky(Q.sky?cube.texture:null,env?env.texture:null);picture="loaded";
+  }catch(_){noPicture();}
+ }
+ function noPicture(){if(picture!=="waiting")return;picture="failed";if(waiting!==null){const seed=waiting;waiting=null;bake(seed);}}
+ if(Q.sky){try{new THREE.TextureLoader().load(new URL("./sky/milky_way.webp",import.meta.url).href,useMilkyWay,undefined,noPicture);}catch(_){noPicture();}
+  // A picture that hasn't come in SKY_WAIT is taken as not coming, so a stalled connection doesn't leave the sky black.
+  setTimeout(noPicture,SKY_WAIT);}
  function bake(seed){
-  if(!Q.sky)return;
+  if(!Q.sky||milky)return;
+  if(picture==="waiting"){waiting=seed;return;}
   try{
    const next=bakeSky(renderer,Q.sky,seed),pmrem=new THREE.PMREMGenerator(renderer),light=pmrem.fromCubemap(next.texture);pmrem.dispose();
    if(sky)sky.dispose();if(env)env.dispose();sky=next;env=light;scene.background=sky.texture;scene.environment=env.texture;
@@ -1006,7 +1030,7 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
   for(const i of options){const p=project(i);if(!p||!p.visible)continue;const d=Math.hypot(p.x-x,p.y-y);if(d<most){most=d;best=i;}}
   return best;
  }
- function info(){return {quality,bloom:!!post,heart:heart.visible,sky:!!sky,ground:onGround?surface.info():null,look:{yaw:+lookAt.yaw.toFixed(3),pitch:+lookAt.pitch.toFixed(3)},deck:onDeck?deckView.info():null,berth:onBerth,carrierPaint:carrierMade?carrierMade.paint:"starherd",carrierHull:"#"+carrierHull.color.getHexString(),air:veil.visible?+veil.material.opacity.toFixed(2):0,trail:trails[0].size,trailLit:trails[0].lit,motes:motesShown,spikes:spikeCount,
+ function info(){return {quality,bloom:!!post,heart:heart.visible,sky:!!sky,milkyWay:!!milky,reflects:!!scene.environment,ground:onGround?surface.info():null,look:{yaw:+lookAt.yaw.toFixed(3),pitch:+lookAt.pitch.toFixed(3)},deck:onDeck?deckView.info():null,berth:onBerth,carrierPaint:carrierMade?carrierMade.paint:"starherd",carrierHull:"#"+carrierHull.color.getHexString(),air:veil.visible?+veil.material.opacity.toFixed(2):0,trail:trails[0].size,trailLit:trails[0].lit,motes:motesShown,spikes:spikeCount,
   systems:galaxy?galaxy.systems.length:0,lanes:galaxy?galaxy.lanes.length:0,local:localIndex,streaks:streaking,
   halos:haloCount,held:heldCount,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,fov:Math.round(camera.fov),...counts,worldShield:worldShield.visible,shipShield:shipShield.visible,
   dust:!!(local&&local.userData.dust),rings:!!(local&&local.userData.rings),moons:local?local.userData.moons.length:0,

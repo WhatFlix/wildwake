@@ -35,7 +35,7 @@ Its licence is CC BY-SA 3.0 IGO, so `docs/CREDITS.md` gives:
 - the credit, ESA/Gaia/DPAC;
 - a link to the licence;
 - the ESA page the picture came from, checked against the file before it lands;
-- what was changed: nothing in the file itself. The game only wraps the picture round the sky as it draws.
+- what was changed: ESA's file saved as WebP, and nothing else. The game only wraps the picture round the sky as it draws.
 
 If the picture is ever edited (cropped, recoloured, or star-cleaned), the edited file is shared under the same licence.
 

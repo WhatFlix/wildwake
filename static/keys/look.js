@@ -1,6 +1,7 @@
 // No Man's Keys (working title; docs/NO_MANS_KEYS.md): the look. What makes the galaxy read as a place rather than a
 // diagram, kept apart from the scene so the scene stays about what's in it:
-// - a nebula sky of two great coloured clouds, wisps, crowded stars and faint constellations, drawn once on the GPU into a cube map when the page starts, so it costs
+// - the sky: ESA's Gaia map of the Milky Way (static/keys/scene.js, docs/CREDITS.md), and, when that picture can't be had,
+//   a nebula sky of two great coloured clouds, wisps, crowded stars and faint constellations, drawn once on the GPU into a cube map when the page starts, so it costs
 //   nothing each frame, and lent to every metal and glass surface as the light it reflects;
 // - bloom, so the stars, the lasers, the engines, the gates and the eye glow, with filmic tone mapping and a soft
 //   vignette over the whole frame;
@@ -104,8 +105,8 @@ export function constellations(r){
  }
  return out;
 }
-// Draw the sky once into a cube map. The seed turns the noise, places the two clouds and the constellations, so every
-// run's sky differs.
+// Draw the nebula sky once into a cube map: the sky a run has when the Milky Way's picture can't be had. The seed turns
+// the noise, places the two clouds and the constellations, so each such run's sky differs.
 export function bakeSky(renderer,size,seed=1){
  const r=n=>((Math.sin(seed*12.9898+n*78.233)*43758.5453)%1+1)%1;
  let k=10;const next=()=>r(k++);

@@ -87,7 +87,7 @@ function sectorsOf(snapshot,coins){
  return sectors;
 }
 
-function build(snapshot,seed){
+function build(snapshot,seed,{packed=false}={}){
  const rand=random(seed),coins=((snapshot&&snapshot.coins)||[]).filter(c=>c&&c.id&&Number(c.market_cap)>0)
   .slice().sort((a,b)=>(a.rank||1e9)-(b.rank||1e9)||String(a.id).localeCompare(String(b.id)));
  const sectors=sectorsOf(snapshot||{},coins);
@@ -112,8 +112,42 @@ function build(snapshot,seed){
    storm:st?{level:st.level,name:st.name}:null,uncharted:change===null,port,flavour:port?null:flavour(change),
    age,world:worldOf(own,age)};
  });
+ if(!packed)spread(systems);
  return {seed:seed>>>0,code:code(seed),at:(snapshot&&snapshot.fetched_at)||null,practice:!!(snapshot&&snapshot.practice),
   sectors:sectors.map(({from,width,...s})=>s),systems,lanes:lanes(systems,sectors.length)};
+}
+
+// Room for every system. Placed at random in its sector, two stars could sit almost on top of each other, and one
+// system's world inside the other's star or world, so their lights fought to be drawn in front and the view flashed.
+// So systems are pushed apart, along the disc, until every two stars are at least SPACING apart: room for a star's
+// corona, its world a fixed way out and the world's moons, clear of the next system's. The core stays where it is, and
+// the pushes are the same for the same galaxy, so a galaxy's code still makes the same galaxy. A galaxy built packed
+// (build's third argument) is left as placed, as every galaxy was before: the tests use it for crowded layouts.
+//
+// It holds for galaxies of up to about 200 systems, which is far more than the game flies. Past about 250 the disc is
+// full: the rounds run out with some stars still a little closer than SPACING, and every round compares every pair, so
+// it gets slow as well. A much bigger galaxy would want a bigger disc first.
+const SPACING=150;
+function spread(systems){
+ const rim=GALAXY.rim*1.35;
+ for(let round=0;round<200;round++){
+  let moved=false;
+  for(let i=0;i<systems.length;i++)for(let j=i+1;j<systems.length;j++){
+   const a=systems[i],b=systems[j];let dx=b.x-a.x,dz=b.z-a.z;const dy=b.y-a.y,d=Math.hypot(dx,dy,dz);
+   if(d>=SPACING)continue;
+   // Two at the same place part along the line from the core, the one further out going further.
+   if(Math.hypot(dx,dz)<1e-6){const k=(i*7+j*13)%360*Math.PI/180;dx=Math.cos(k);dz=Math.sin(k);}
+   const flat=Math.hypot(dx,dz),need=(SPACING-d)/2+.5,ux=dx/flat,uz=dz/flat;
+   if(a.core){b.x+=ux*need*2;b.z+=uz*need*2;}
+   else if(b.core){a.x-=ux*need*2;a.z-=uz*need*2;}
+   else{a.x-=ux*need;a.z-=uz*need;b.x+=ux*need;b.z+=uz*need;}
+   moved=true;
+  }
+  // None leaves the galaxy's edge by much, or comes inside the core's own room.
+  for(const s of systems){if(s.core)continue;const r=Math.hypot(s.x,s.z),to=Math.min(rim,Math.max(GALAXY.inner,r));if(r>0&&to!==r){s.x*=to/r;s.z*=to/r;}}
+  if(!moved)break;
+ }
+ for(const s of systems){s.x=Math.round(s.x*100)/100;s.z=Math.round(s.z*100)/100;}
 }
 
 // Jump lanes. In each sector, every system links to the nearest larger system there, so the lanes run inwards like
@@ -167,16 +201,16 @@ function usable(snapshot){
 }
 
 // A practice galaxy for when the market can't be read: made-up stars with made-up moves, and it says so.
-function practice(seed){
+function practice(seed,options){
  const rand=random(seed),first=["Ast","Bri","Cal","Dor","Eld","Fen","Gal","Hel","Ior","Jun","Kel","Lum","Mir","Nor","Ory","Pel"],
   last=["ara","eth","ion","ova","ume","ys","ant","ix"];
  const chains=[{id:"practice-a",name:"Practice sector A",supported:false},{id:"practice-b",name:"Practice sector B",supported:false}];
  const coins=Array.from({length:36},(_,i)=>({id:"practice-"+i,name:first[i%first.length]+last[Math.floor(rand()*last.length)],symbol:"",
   rank:i+1,market_cap:1e12/Math.pow(i+1,1.6),change_24h:(rand()-.5)*(i%7===0?50:12),labels:[],home:i===0?null:chains[i%2].id}));
- return build({coins,constellations:chains,fetched_at:null,practice:true},seed);
+ return build({coins,constellations:chains,fetched_at:null,practice:true},seed,options);
 }
 
-const api={build,shift,practice,usable,neighbours,worldAt,starRadius,storm,flavour,ageOf,random,hash,code,fromCode,STORMS,GALAXY,LAUNCHED};
+const api={SPACING,build,shift,practice,usable,neighbours,worldAt,starRadius,storm,flavour,ageOf,random,hash,code,fromCode,STORMS,GALAXY,LAUNCHED};
 if(typeof module!=="undefined")module.exports=api;
 root.SebKeysWorld=api;
 })(typeof window!=="undefined"?window:globalThis);
