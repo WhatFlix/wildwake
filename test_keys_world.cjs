@@ -1,4 +1,4 @@
-// No Man's Keys' galaxy (static/keys/world.js), without a browser: the same snapshot and seed give the same galaxy,
+// Wildwake's galaxy (static/keys/world.js), without a browser: the same snapshot and seed give the same galaxy,
 // storms come from the size of a move and never its direction, a move that can't be read is uncharted, every system
 // can be reached along the lanes, a market shift changes storms without moving anything, and older coins have older
 // worlds, by their exact id.
@@ -9,13 +9,13 @@ const coin=(id,rank,change,home,extra={})=>({id,name:id[0].toUpperCase()+id.slic
  market_cap:2e12/Math.pow(rank,1.8),change_24h:change,labels:[],home,...extra});
 // A labelled, made-up snapshot in the shape /api/market-orbit answers.
 function snapshot(changes={}){
- const coins=[coin('bitcoin',1,1.2,null),coin('ethereum',2,-2.5,'ethereum'),coin('tether',3,.01,'ethereum',{labels:['Stablecoin']}),
-  coin('solana',4,-6.4,'solana'),coin('usd-coin',5,0,'ethereum',{labels:['Stablecoin']}),coin('dogecoin',6,12,null),
-  coin('jupiter',7,-22,'solana'),coin('bonk',8,null,'solana'),coin('aerodrome',9,3,'base'),coin('degen',10,-1,'base'),
-  coin('pepe',11,30,'ethereum'),coin('arbitrum',12,4.4,'arbitrum-one')].map(c=>({...c,...(changes[c.id]||{})}));
+ const coins=[coin('corvane',1,1.2,null),coin('elthera',2,-2.5,'glass-verge'),coin('harbren',3,.01,'glass-verge',{labels:['Port']}),
+  coin('sunmere',4,-6.4,'starherd-reach'),coin('quayside',5,0,'glass-verge',{labels:['Port']}),coin('dapple',6,12,null),
+  coin('tamsin',7,-22,'starherd-reach'),coin('brindle',8,null,'starherd-reach'),coin('aerowen',9,3,'ember-drift'),coin('dellin',10,-1,'ember-drift'),
+  coin('pelham',11,30,'glass-verge'),coin('orrin',12,4.4,'far-shoal')].map(c=>({...c,...(changes[c.id]||{})}));
  return {ok:true,coins,fetched_at:'2026-10-24T12:00:00Z',constellations:[
-  {id:'ethereum',name:'Ethereum',supported:true},{id:'arbitrum-one',name:'Arbitrum One',supported:false},
-  {id:'solana',name:'Solana',supported:true},{id:'base',name:'Base',supported:true}]};
+  {id:'glass-verge',name:'Glass Verge',supported:true},{id:'far-shoal',name:'Far Shoal',supported:false},
+  {id:'starherd-reach',name:'Starherd Reach',supported:true},{id:'ember-drift',name:'Ember Drift',supported:true}]};
 }
 const flip=s=>({...s,coins:s.coins.map(c=>({...c,change_24h:typeof c.change_24h==='number'?-c.change_24h:c.change_24h}))});
 
@@ -38,8 +38,8 @@ test('storms come from the size of a 24-hour move, at the documented bands, whic
 
 test('a move that can\'t be read is uncharted, never calm',()=>{
  for(const bad of [null,undefined,NaN,Infinity,'3'])assert.equal(World.storm(bad),null);
- const g=World.build(snapshot(),7),bonk=g.systems.find(s=>s.id==='bonk');
- assert.equal(bonk.uncharted,true);assert.equal(bonk.storm,null);assert.equal(bonk.flavour,null);assert.equal(bonk.coin.change,null);
+ const g=World.build(snapshot(),7),brindle=g.systems.find(s=>s.id==='brindle');
+ assert.equal(brindle.uncharted,true);assert.equal(brindle.storm,null);assert.equal(brindle.flavour,null);assert.equal(brindle.coin.change,null);
 });
 
 test('size, not direction: flipping every move leaves storms, places, sizes and lanes alone and swaps only the flavour',()=>{
@@ -52,18 +52,18 @@ test('size, not direction: flipping every move leaves storms, places, sizes and 
 
 test('sectors: SEB\'s own networks first, then the rest, then deep space; the largest coin is the core',()=>{
  const g=World.build(snapshot(),3);
- assert.deepEqual(g.sectors.map(s=>s.name),['Ethereum','Solana','Base','Arbitrum One','Deep space']);
- const core=g.systems[0];assert.equal(core.id,'bitcoin');assert.equal(core.core,true);assert.deepEqual([core.x,core.y,core.z],[0,0,0]);
- assert.equal(g.sectors[g.systems.find(s=>s.id==='dogecoin').sector].name,'Deep space');
+ assert.deepEqual(g.sectors.map(s=>s.name),['Glass Verge','Starherd Reach','Ember Drift','Far Shoal','Deep space']);
+ const core=g.systems[0];assert.equal(core.id,'corvane');assert.equal(core.core,true);assert.deepEqual([core.x,core.y,core.z],[0,0,0]);
+ assert.equal(g.sectors[g.systems.find(s=>s.id==='dapple').sector].name,'Deep space');
  // Bigger coins have bigger stars and sit nearer the core.
- const sol=g.systems.find(s=>s.id==='solana'),pepe=g.systems.find(s=>s.id==='pepe');
- assert.ok(sol.star.size>pepe.star.size);assert.ok(Math.hypot(sol.x,sol.z)<Math.hypot(pepe.x,pepe.z));
+ const sol=g.systems.find(s=>s.id==='sunmere'),pelham=g.systems.find(s=>s.id==='pelham');
+ assert.ok(sol.star.size>pelham.star.size);assert.ok(Math.hypot(sol.x,sol.z)<Math.hypot(pelham.x,pelham.z));
 });
 
 test('dollar stablecoins are quiet ports, with no storm story',()=>{
  const g=World.build(snapshot(),3);
- for(const id of ['tether','usd-coin']){const s=g.systems.find(x=>x.id===id);assert.equal(s.port,true);assert.equal(s.flavour,null);}
- assert.equal(g.systems.find(s=>s.id==='ethereum').port,false);
+ for(const id of ['harbren','quayside']){const s=g.systems.find(x=>x.id===id);assert.equal(s.port,true);assert.equal(s.flavour,null);}
+ assert.equal(g.systems.find(s=>s.id==='elthera').port,false);
 });
 
 test('every system can be reached along the lanes from the core',()=>{
@@ -77,16 +77,16 @@ test('every system can be reached along the lanes from the core',()=>{
 
 test('a market shift changes storms where the coins are, moves nothing, and lists the storms that grew',()=>{
  const g=World.build(snapshot(),5);
- const next=snapshot({ethereum:{change_24h:-11},solana:{change_24h:1},bonk:{change_24h:6},pepe:{change_24h:null},tether:{change_24h:9}});
- next.coins.push(coin('newcoin',13,50,'base'));next.fetched_at='2026-10-24T12:05:00Z';
- // Dogecoin drops out of the new snapshot (it keeps only up to 300 coins with a price and a market value).
- next.coins=next.coins.filter(c=>c.id!=='dogecoin');
+ const next=snapshot({elthera:{change_24h:-11},sunmere:{change_24h:1},brindle:{change_24h:6},pelham:{change_24h:null},harbren:{change_24h:9}});
+ next.coins.push(coin('newcoin',13,50,'ember-drift'));next.fetched_at='2026-10-24T12:05:00Z';
+ // Dapple drops out of the new snapshot (it keeps only up to 300 coins with a price and a market value).
+ next.coins=next.coins.filter(c=>c.id!=='dapple');
  const {galaxy,rose}=World.shift(g,next);
- assert.deepEqual(rose.sort(),['bonk','ethereum']);
- assert.equal(galaxy.systems.find(s=>s.id==='ethereum').storm.name,'Severe');
- assert.equal(galaxy.systems.find(s=>s.id==='pepe').uncharted,true);
+ assert.deepEqual(rose.sort(),['brindle','elthera']);
+ assert.equal(galaxy.systems.find(s=>s.id==='elthera').storm.name,'Severe');
+ assert.equal(galaxy.systems.find(s=>s.id==='pelham').uncharted,true);
  // A coin the new snapshot doesn't have keeps its place but loses its old storm: missing evidence is uncharted.
- const doge=galaxy.systems.find(s=>s.id==='dogecoin'),was=g.systems.find(s=>s.id==='dogecoin');
+ const doge=galaxy.systems.find(s=>s.id==='dapple'),was=g.systems.find(s=>s.id==='dapple');
  assert.equal(was.storm.name,'Severe');
  assert.deepEqual({storm:doge.storm,uncharted:doge.uncharted,flavour:doge.flavour,change:doge.coin.change},{storm:null,uncharted:true,flavour:null,change:null});
  assert.deepEqual([doge.x,doge.y,doge.z],[was.x,was.y,was.z]);
@@ -107,25 +107,25 @@ test('the practice galaxy is made up, says so, and builds the same way each time
 
 test('older coins have older worlds: a moon for every five years, up to three, and rings like Saturn\'s from ten',()=>{
  const g=World.build(snapshot(),4),marks=id=>{const s=g.systems.find(x=>x.id===id);return {years:s.age&&s.age.years,rings:s.world.rings,moons:s.world.moons};};
- // On 24 October 2026. Bitcoin launched on 3 January 2009, Tether on 6 October 2014, Ethereum on 30 July 2015, USD Coin
- // on 26 September 2018 and Solana on 16 March 2020.
- assert.deepEqual(marks('bitcoin'),{years:17,rings:true,moons:3});
- assert.deepEqual(marks('tether'),{years:12,rings:true,moons:2});
- assert.deepEqual(marks('ethereum'),{years:11,rings:true,moons:2});
- assert.deepEqual(marks('usd-coin'),{years:8,rings:false,moons:1});
- assert.deepEqual(marks('solana'),{years:6,rings:false,moons:1});
- assert.equal(g.systems.find(s=>s.id==='bitcoin').age.launched,'2009-01-03');
+ // On 24 October 2026. Corvane launched on 3 January 2009, Harbren on 6 October 2014, Elthera on 30 July 2015, Quayside
+ // on 26 September 2018 and Sunmere on 16 March 2020.
+ assert.deepEqual(marks('corvane'),{years:17,rings:true,moons:3});
+ assert.deepEqual(marks('harbren'),{years:12,rings:true,moons:2});
+ assert.deepEqual(marks('elthera'),{years:11,rings:true,moons:2});
+ assert.deepEqual(marks('quayside'),{years:8,rings:false,moons:1});
+ assert.deepEqual(marks('sunmere'),{years:6,rings:false,moons:1});
+ assert.equal(g.systems.find(s=>s.id==='corvane').age.launched,'2009-01-03');
  // A coin whose launch isn't on record has neither, whatever its age.
- for(const id of ['jupiter','bonk','aerodrome','degen','pepe','arbitrum'])assert.deepEqual(marks(id),{years:null,rings:false,moons:0},id);
+ for(const id of ['tamsin','brindle','aerowen','dellin','pelham','orrin'])assert.deepEqual(marks(id),{years:null,rings:false,moons:0},id);
 });
 
 test('a coin is a year older on each anniversary of its launch, counted on the snapshot\'s date, and with no date it has no age',()=>{
- // Zcash launched on 28 October 2016.
- const zcash=at=>World.build({...snapshot(),coins:[coin('zcash',1,2,null)],fetched_at:at},1).systems[0];
- const before=zcash('2026-10-27T23:59:59Z'),on=zcash('2026-10-28T00:00:00Z');
+ // Zephra launched on 28 October 2016.
+ const zephra=at=>World.build({...snapshot(),coins:[coin('zephra',1,2,null)],fetched_at:at},1).systems[0];
+ const before=zephra('2026-10-27T23:59:59Z'),on=zephra('2026-10-28T00:00:00Z');
  assert.deepEqual([before.age.years,before.world.rings,before.world.moons],[9,false,1]);
  assert.deepEqual([on.age.years,on.world.rings,on.world.moons],[10,true,2]);
- for(const at of [null,undefined,'','not a date','2016-10-27T00:00:00Z']){const s=zcash(at);assert.deepEqual([s.age,s.world.rings,s.world.moons],[null,false,0],String(at));}
+ for(const at of [null,undefined,'','not a date','2016-10-27T00:00:00Z']){const s=zephra(at);assert.deepEqual([s.age,s.world.rings,s.world.moons],[null,false,0],String(at));}
  // Every launch date on record is a real day, under a lower-case CoinGecko id.
  for(const [id,day] of Object.entries(World.LAUNCHED)){
   assert.match(id,/^[a-z0-9]+(?:-[a-z0-9]+)*$/,id);assert.equal(new Date(day+'T00:00:00Z').toISOString().slice(0,10),day,id);
@@ -133,11 +133,11 @@ test('a coin is a year older on each anniversary of its launch, counted on the s
 });
 
 test('an age belongs to a coin\'s exact CoinGecko id, never to a coin with a similar name or symbol',()=>{
- const g=World.build({...snapshot(),coins:[coin('bitcoin-cash',1,1,null,{name:'Bitcoin Cash',symbol:'bch'}),coin('wrapped-bitcoin',2,1,'ethereum',{name:'Wrapped Bitcoin'}),
-  coin('bitcoin-on-base',3,1,'base',{name:'Bitcoin',symbol:'btc'}),coin('Bitcoin',4,1,null),coin('constructor',5,1,null),coin('__proto__',6,1,null)]},2);
+ const g=World.build({...snapshot(),coins:[coin('corvane-cash',1,1,null,{name:'Corvane Cash',symbol:'bch'}),coin('wrapped-corvane',2,1,'glass-verge',{name:'Wrapped Corvane'}),
+  coin('corvane-on-base',3,1,'ember-drift',{name:'Corvane',symbol:'btc'}),coin('Corvane',4,1,null),coin('constructor',5,1,null),coin('__proto__',6,1,null)]},2);
  const years=Object.fromEntries(g.systems.map(s=>[s.id,s.age&&s.age.years]));
- // Bitcoin Cash split off on 1 August 2017; Wrapped Bitcoin launched in January 2019.
- assert.deepEqual(years,{'bitcoin-cash':9,'wrapped-bitcoin':7,'bitcoin-on-base':null,Bitcoin:null,constructor:null,['__proto__']:null});
+ // Corvane Cash split off on 1 August 2017; Wrapped Corvane launched in January 2019.
+ assert.deepEqual(years,{'corvane-cash':9,'wrapped-corvane':7,'corvane-on-base':null,Corvane:null,constructor:null,['__proto__']:null});
 });
 
 test('a kept snapshot is used only if a galaxy can be built from it and it says when it was read',()=>{

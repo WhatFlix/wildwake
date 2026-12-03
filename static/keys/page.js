@@ -59,9 +59,6 @@ function placeTarget(){
 if(upright){placeTarget();if(upright.addEventListener)upright.addEventListener("change",placeTarget);}
 const when=v=>window.SebWhen?window.SebWhen.at(v):new Date(v).toLocaleString();
 
-// Nothing in the game is anyone's: no system is ringed as held, and the map's key for it stays hidden.
-const yours=()=>false;
-function showHeld(){el("keys-map-held").hidden=true;}
 let scene=null,run=null,galaxy=null,snapshot=null,practice=false,saved=false,paused=false,started=false,frame=0,last=0,lastRead=0,reading=null,asked=false;
 // What this device remembers: the view, whether the system's details are open, the sound switch, the best score, and
 // the game's progress (the hangar, home, story and the like, each kept by its own module). Nothing leaves the device.
@@ -369,7 +366,7 @@ function hud(){
  el("keys-run").textContent="Run "+galaxy.code+".";
  const t=g.jump?g.jump.to:g.target,jump=el("keys-jump");
  if(t===null||t===undefined){el("keys-target").textContent=phone?"Next system: tap Next, or a star a lane leads to.":"Next system: press T, or click a star a lane leads to.";jump.disabled=true;}
- else{const o=galaxy.systems[t];el("keys-target").textContent="Next: "+o.coin.name+(yours(o)?" · one of your coins":"")+" · "+(o.port?"Quiet port":o.uncharted?"Uncharted":o.storm.name);jump.disabled=!!g.jump;}
+ else{const o=galaxy.systems[t];el("keys-target").textContent="Next: "+o.coin.name+" · "+(o.port?"Quiet port":o.uncharted?"Uncharted":o.storm.name);jump.disabled=!!g.jump;}
  jump.textContent=g.jump?"Jumping…":"Jump";
  // Docked with the carrier, Jump launches instead, and the line says where the ship is.
  if(run.state.docked){jump.textContent="Launch";jump.disabled=false;el("keys-target").textContent=run.state.deck?"On your carrier's hangar deck.":"Docked with your carrier.";}
@@ -480,7 +477,7 @@ function placeLabels(){
  for(const i of near){
   let node=labels.get(i);if(!node){node=document.createElement("span");node.className="keys-label";node.textContent=galaxy.systems[i].coin.name;box.appendChild(node);labels.set(i,node);}
   const p=scene.project(i);node.hidden=!p||!p.visible;if(p&&p.visible){node.style.left=p.x+"px";node.style.top=p.y+"px";}
-  node.classList.toggle("is-target",g.target===i);node.classList.toggle("is-held",yours(galaxy.systems[i]));
+  node.classList.toggle("is-target",g.target===i);
  }
 }
 
@@ -527,7 +524,7 @@ function placeMarks(){
 // bear, a wreck's seam or a mothership's target, and a bracket closes round it. Neither shows mid-jump, at the end, or
 // with the map open.
 const AIM=60,sights={box:el("keys-sights"),aim:el("keys-aim"),lock:el("keys-lock"),locked:null,seam:null,target:null,cache:null};
-// The compass strip on foot (docs/NO_MANS_KEYS.md, "Finding your way"): the way to the ship, the outpost on this world
+// The compass strip on foot (docs/WILDWAKE.md, "Finding your way"): the way to the ship, the outpost on this world
 // if there is one, the nearest place not found yet and the waymark once seen (static/keys/places.js), across a half
 // circle from the pilot's left to their right. Each mark has its own shape and its distance; one further round than the
 // strip reaches sits at its end. For a screen reader, the same in words, said afresh only when it changes enough to
@@ -634,7 +631,7 @@ const story=createStory({kept,keep,still,ruins:()=>homes?homes.ruins():[],flying
  // The flight to URSA's heart follows the story mid-run: offered once it's due, gone once the choice is made.
  heart:due=>{if(run&&!run.state.over){run.setHeart(due);hud();}},closed:()=>{if(benchHeld){benchHeld=false;if(paused)pause(false);}},
  home:()=>{const v=homes?.view();return (practice?v?.practice:v?.home)?.name||null;},
- // The Long Haul is there to fly only with a home in a market galaxy, while it's still sealed; a beacon is lit once an
+ // The Long Haul is there to fly only with a home in the galaxy, while it's still sealed; a beacon is lit once an
  // outpost is built.
  flags:()=>{const h=galaxy&&homes?homes.haul(galaxy):null,v=homes?.view();return {haul:!!h&&!h.done,built:!!v&&Object.keys(v.outposts||{}).length>0};},
  progress:()=>{const v=homes?.view();return v?{seams:v.freighter.seams_open.length,freed:v.freighter.done,outposts:Object.keys(v.outposts||{}).length}:null;}});
@@ -671,7 +668,7 @@ const hangar=scene?createHangar({scene,still,kept,keep,run:()=>run,pause:()=>{if
   makes:()=>homes?homes.makes():{},resources:()=>homes?homes.resources():0,make:id=>homes?homes.make(id):{error:"unknown"}},
  sidearms:()=>homes?homes.sidearms():[],frames:()=>homes?homes.frames():[]}):null;
 // What the stations in the rooms off the deck say when used (static/keys/deck.js's ROOMS). What each does comes in the
-// next steps of "Wildwake, milestone 3: life aboard" (docs/NO_MANS_KEYS.md); until then each says so. The galley and the
+// next steps of "Wildwake, milestone 3: life aboard" (docs/WILDWAKE.md); until then each says so. The galley and the
 // bunk have their own lines (ate and slept).
 const ROOM_STATION_SAYS={
  scanner:"The suit scanner. Reading your suit isn't ready yet.",
@@ -699,7 +696,7 @@ function mapJump(){
 }
 function openMap(open){
  const was=mapOpen;mapOpen=!!open&&started&&!!run&&!run.state.over;el("keys-map").hidden=!mapOpen;last=0;
- if(mapOpen){release();galaxyMap.draw(run,yours);mapJump();el("keys-map-close").focus({preventScroll:true});
+ if(mapOpen){release();galaxyMap.draw(run);mapJump();el("keys-map-close").focus({preventScroll:true});
   if(!was)say("The galaxy map. "+(phone?"Tap":"Click")+" a star a lane leads to, to choose it.");}
  else if(was)canvas.focus({preventScroll:true});
  pauseCard();
@@ -772,7 +769,7 @@ function tell(events){
  const out=[];
  for(const e of events){
   const sys=e.system!==undefined?galaxy.systems[e.system]:null;
-  if(e.kind==="arrive")out.push("Arrived at "+sys.coin.name+(yours(sys)?", one of your coins":"")+". "+storyOf(sys)+".");
+  if(e.kind==="arrive")out.push("Arrived at "+sys.coin.name+". "+storyOf(sys)+".");
   else if(e.kind==="offers")out.push(offersLine(e.offers));
   else if(e.kind==="refused")out.push("No lane runs from here to "+sys.coin.name+".");
   else if(e.kind==="mission"){
@@ -956,7 +953,7 @@ function over(){
  el("keys-board").hidden=true;el("keys-missions").hidden=true;pauseCard();release();story?.settle();
  say("Run over. "+el("keys-over-text").textContent+(line?" "+line:""));el("keys-again").focus({preventScroll:true});
 }
-function size(){const r=canvas.getBoundingClientRect();scene.resize(Math.max(1,r.width),Math.max(1,r.height));radar.measure();if(mapOpen&&run)galaxyMap.draw(run,yours);}
+function size(){const r=canvas.getBoundingClientRect();scene.resize(Math.max(1,r.width),Math.max(1,r.height));radar.measure();if(mapOpen&&run)galaxyMap.draw(run);}
 const glass=el("keys-glass");let glassShown="0";
 function tick(time){
  frame=0;if(!started)return;
@@ -974,11 +971,11 @@ function tick(time){
  if(!el("keys-next").hidden)radarSeen=radar.draw(run,sights.locked);
  // From the cockpit, a hit on the ship shows as a rim of light round the screen, as the ship's shield does outside.
  const rim=view==="cockpit"&&run.state.safe>0?Math.min(.85,run.state.safe*.45).toFixed(2):"0";if(rim!==glassShown){glassShown=rim;glass.style.opacity=rim;}
- if(!held&&!document.hidden&&Date.now()-lastRead>SHIFT_MS&&!reading)shiftMarket();
+ if(!held&&!document.hidden&&Date.now()-lastRead>SHIFT_MS&&!reading)shiftWeather();
  frame=requestAnimationFrame(tick);
 }
 // New space weather: storms change where the stars are; nothing moves.
-async function shiftMarket(){
+async function shiftWeather(){
  reading=Promise.resolve(read());const next=await reading;reading=null;
  if(!next||!run||next.fetched_at===galaxy.at)return;
  snapshot=next;const out=World.shift(galaxy,next);galaxy=out.galaxy;run.setGalaxy(galaxy);scene.setGalaxy(galaxy);
@@ -1046,8 +1043,8 @@ function atHeart(){
  story.openHeart({chosen:()=>after(run.heartDone()),left:()=>after(run.heartLeave())});pauseCard();
 }
 function choose(){
- if(!run||run.state.over)return;const t=run.nextTarget();if(t!==null){sound.play("target");const o=galaxy.systems[t];say("Next system: "+o.coin.name+(yours(o)?", one of your coins":"")+". J jumps.");}hud();
- if(mapOpen){galaxyMap.draw(run,yours);mapJump();}
+ if(!run||run.state.over)return;const t=run.nextTarget();if(t!==null){sound.play("target");const o=galaxy.systems[t];say("Next system: "+o.coin.name+". J jumps.");}hud();
+ if(mapOpen){galaxyMap.draw(run);mapJump();}
 }
 // The hatch, docked with the carrier: Climb out onto the hangar deck, or Board back at the ship's hatch.
 function hatch(){
@@ -1092,7 +1089,7 @@ document.addEventListener("keydown",e=>{
   return;
  }
  if(!started||run.state.over||e.target.closest&&e.target.closest("a,input,select,textarea"))return;
- // The map holds the run still, so Tab stays inside it while it's open, as it does in SEB's sheets.
+ // The map holds the run still, so Tab stays inside it while it's open, as a sheet does.
  if(mapOpen&&e.key==="Tab"){
   const stops=[...el("keys-map").querySelectorAll("button:not([disabled])")],i=stops.indexOf(document.activeElement);e.preventDefault();
   if(stops.length)stops[e.shiftKey?(i<=0?stops.length-1:i-1):(i<0||i===stops.length-1?0:i+1)].focus({preventScroll:true});return;
@@ -1315,7 +1312,7 @@ el("keys-map-close").addEventListener("click",()=>openMap(false));
 el("keys-map-jump").addEventListener("click",jump);
 el("keys-galaxy").addEventListener("click",e=>{
  if(!mapOpen)return;const r=e.currentTarget.getBoundingClientRect(),hit=galaxyMap.pick(run,e.clientX-r.left,e.clientY-r.top);
- if(hit!==null&&run.target(hit)){sound.play("target");say("Next system: "+galaxy.systems[hit].coin.name+(yours(galaxy.systems[hit])?", one of your coins":"")+".");hud();galaxyMap.draw(run,yours);mapJump();}
+ if(hit!==null&&run.target(hit)){sound.play("target");say("Next system: "+galaxy.systems[hit].coin.name+".");hud();galaxyMap.draw(run);mapJump();}
 });
 for(const b of document.querySelectorAll(".keys-sound"))b.addEventListener("click",()=>soundSwitch(!sound.on));
 details(kept("details","closed")==="open");setView(view);if(scene){scene.setFootView(footView);scene.setDriveView(driveView);}soundSwitch(kept("sound","on")!=="off");
@@ -1345,7 +1342,7 @@ el("keys-swap-sticks").addEventListener("click",()=>controlSwitch("swap",!contro
 const PAD_REPEAT=320;
 const CARDS=["keys-conversation","keys-hangar","keys-home","keys-logbook","keys-map","keys-paused","keys-over","keys-intro"];
 const openCard=()=>{for(const id of CARDS){const c=el(id);if(c&&!c.hidden&&c.offsetParent!==null)return c;}return null;};
-// A card's buttons and links (the sign-in link a guest is offered among them).
+// A card's buttons and links.
 const stopsIn=card=>[...card.querySelectorAll("button:not([disabled]),a[href],summary,[tabindex='0'],select,input:not([type=hidden]):not([readonly])")].filter(n=>n.offsetParent!==null&&!n.disabled&&!n.closest("[hidden]"));
 function padMove(card,dir){
  const stops=stopsIn(card);if(!stops.length)return;const i=stops.indexOf(document.activeElement);
@@ -1442,7 +1439,7 @@ window.SebKeysView={conversation:()=>conversation?.view()||null,progress:()=>pro
  state(){
   if(!run)return {started,practice,best,scene:scene?scene.info():null,sound:sound.info()};
   const r=run.state,g=r.flight,sys=galaxy.systems[g.system],f=r.fight;
-  return {started,practice,saved,paused,still,held:galaxy.systems.filter(yours).length,code:galaxy.code,at:galaxy.at,view,mapOpen,radar:{...radarSeen},
+  return {started,practice,saved,paused,still,code:galaxy.code,at:galaxy.at,view,mapOpen,radar:{...radarSeen},
    sights:{shown:!el("keys-sights").hidden,aim:!el("keys-aim").hidden,locked:sights.locked,seam:sights.seam,target:sights.target,cache:sights.cache},
    docked:r.docked,carrier:!!r.dock,deck:r.deck?{x:+r.deck.x.toFixed(2),z:+r.deck.z.toFixed(2),yaw:+r.deck.yaw.toFixed(3),away:r.deck.away,facing:run.facing()?.id||null}:null,score:r.score,turned:r.turned,combo:r.combo,shields:r.shields,over:r.over,decided:{...r.decided},lasers:r.lasers.length,bulls:r.bulls.length,
    fight:f?{kind:f.kind,id:f.id,level:f.level,waves:f.waves,wave:f.wave,bears:f.bears.length,waiting:f.waiting,shield:f.shield,flavour:f.flavour,

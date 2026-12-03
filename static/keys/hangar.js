@@ -2,7 +2,7 @@
 "use strict";
 const A=typeof module!=="undefined"?require("./armoury.js"):root.SebKeysArmoury;
 const Kit=typeof module!=="undefined"?require("./kit.js"):root.SebKeysKit;
-// No Man's Keys (docs/NO_MANS_KEYS.md, "The hangar"): the shipwright. A ship is a design: a shape for each slot (hull,
+// Wildwake (docs/WILDWAKE.md, "The hangar"): the shipwright. A ship is a design: a shape for each slot (hull,
 // wings, engines, nose and fins), each shape tuned by its sliders, and its paint, any colour at all with a finish and
 // a pattern. That's thousands of shapes before a slider moves and millions of colours, so near enough endless.
 //

@@ -1,4 +1,4 @@
-// Landing in No Man's Keys (static/keys/ground.js, and the landing in static/keys/missions.js and static/keys/fight.js),
+// Landing in Wildwake (static/keys/ground.js, and the landing in static/keys/missions.js and static/keys/fight.js),
 // without a browser: a world's valley is its own coin's, the same in every run; the caches are laid out for the run,
 // system and try; the pilot walks, looks about, hops on the suit's jets and works the cutter, the same at any frame
 // rate; the ship and the big rocks are solid; and a landing goes down through the beacon, pays for what's found, and
@@ -10,12 +10,12 @@ const World=require('./static/keys/world.js'),Rules=require('./static/keys/rules
 const {WALK,CUT,PAD,VALLEY,CACHE,WEATHER,BURIED,PROWL,CELL,CELLS}=Ground;
 
 const coin=(id,rank,change,home,extra={})=>({id,name:id,rank,price:1,market_cap:1e12/Math.pow(rank,1.7),change_24h:change,labels:[],home,...extra});
-// A labelled, made-up snapshot: the core is stormy (7%), Ethereum breezy, Tether a quiet port, Solana a tempest, Bonk
-// uncharted, Degen calm and Arbitrum severe.
+// A labelled, made-up snapshot: the core is stormy (7%), Elthera breezy, Harbren a quiet port, Sunmere a tempest, Brindle
+// uncharted, Dellin calm and Orrin severe.
 function snapshot(sign=1){
- return {fetched_at:'2026-10-24T12:00:00Z',constellations:[{id:'ethereum',name:'Ethereum',supported:true},{id:'solana',name:'Solana',supported:true}],
-  coins:[coin('bitcoin',1,sign*7,null),coin('ethereum',2,sign*-3,'ethereum'),coin('tether',3,.01,'ethereum',{labels:['Stablecoin']}),
-   coin('solana',4,sign*-25,'solana'),coin('bonk',5,null,'solana'),coin('degen',6,sign*.5,'ethereum'),coin('arbitrum',7,sign*15,'ethereum')]};
+ return {fetched_at:'2026-10-24T12:00:00Z',constellations:[{id:'glass-verge',name:'Glass Verge',supported:true},{id:'starherd-reach',name:'Starherd Reach',supported:true}],
+  coins:[coin('corvane',1,sign*7,null),coin('elthera',2,sign*-3,'glass-verge'),coin('harbren',3,.01,'glass-verge',{labels:['Port']}),
+   coin('sunmere',4,sign*-25,'starherd-reach'),coin('brindle',5,null,'starherd-reach'),coin('dellin',6,sign*.5,'glass-verge'),coin('orrin',7,sign*15,'glass-verge')]};
 }
 const newRun=(sign=1,seed=77)=>Fight.createRun({galaxy:World.build(snapshot(sign),5),seed});
 const systemOf=id=>World.build(snapshot(),5).systems.find(s=>s.id===id);
@@ -59,7 +59,7 @@ function explorer(run,{leave=Infinity}={}){
 }
 
 test('a world\'s valley is its own coin\'s, the same in every run and whichever way the coin moved: a flat pad, a rolling floor and ridges round it',()=>{
- const sys=systemOf('degen'),v=Ground.valleyOf(sys),again=Ground.valleyOf(World.build(snapshot(-1),9).systems.find(s=>s.id==='degen'));
+ const sys=systemOf('dellin'),v=Ground.valleyOf(sys),again=Ground.valleyOf(World.build(snapshot(-1),9).systems.find(s=>s.id==='dellin'));
  for(const [x,z] of [[0,0],[30,-40],[120,60],[-200,10],[17,3]])assert.equal(Ground.height(v,x,z),Ground.height(again,x,z));
  assert.deepEqual(v.rocks,again.rocks);assert.deepEqual(v.features,again.features);
  // The pad is flat, and the ground eases into it.
@@ -73,11 +73,11 @@ test('a world\'s valley is its own coin\'s, the same in every run and whichever 
  assert.equal(v.rocks.length,VALLEY.rocks);assert.ok(v.rocks.every(k=>Math.hypot(k.x,k.z)>=VALLEY.clear));
  assert.ok(v.rocks.some(k=>k.solid)&&v.rocks.some(k=>!k.solid));assert.ok(v.rocks.every(k=>k.solid===(k.r>=Ground.ROCK.solid)));
  // Another coin's valley is another valley.
- const other=Ground.valleyOf(systemOf('ethereum'));assert.notEqual(Ground.height(other,60,60),Ground.height(v,60,60));
+ const other=Ground.valleyOf(systemOf('elthera'));assert.notEqual(Ground.height(other,60,60),Ground.height(v,60,60));
 });
 
 test('a world\'s pattern shapes its valley\'s floor: spots make craters and continents mesas too steep to walk up',()=>{
- const sys=systemOf('degen'),as=p=>Ground.valleyOf({...sys,id:'shape-'+p,world:{...sys.world,pattern:p}});
+ const sys=systemOf('dellin'),as=p=>Ground.valleyOf({...sys,id:'shape-'+p,world:{...sys.world,pattern:p}});
  const craters=as(1),mesas=as(3);
  assert.ok(craters.features.length>=5&&craters.features.length<=8);assert.ok(mesas.features.length>=3&&mesas.features.length<=4);
  assert.deepEqual(as(0).features,[]);assert.deepEqual(as(2).features,[]);
@@ -92,8 +92,8 @@ test('a world\'s pattern shapes its valley\'s floor: spots make craters and cont
 });
 
 test('the caches lie round the valley floor for this run, system and try: 3, 4 or 5 by the storm level, each in its own share of the way round, clear of the rocks and on gentle ground',()=>{
- for(const [id,level,count] of [['degen',0,3],['ethereum',1,4],['bitcoin',2,5]]){
-  const run=newRun();if(id!=='bitcoin')goTo(run,at(run,id));
+ for(const [id,level,count] of [['dellin',0,3],['elthera',1,4],['corvane',2,5]]){
+  const run=newRun();if(id!=='corvane')goTo(run,at(run,id));
   assert.ok(run.state.offers.includes('land'));assert.equal(run.take('land'),true);
   const f=run.state.fight,v=f.valley;assert.equal(f.level,level);assert.equal(f.caches.length,count);assert.equal(f.total,count);
   assert.deepEqual(run.state.events.find(e=>e.kind==='mission'),{kind:'mission',mission:'land',system:f.system,level,flavour:f.flavour,caches:count,waves:undefined,bears:undefined});
@@ -105,7 +105,7 @@ test('the caches lie round the valley floor for this run, system and try: 3, 4 o
    assert.equal(c.y,Ground.height(v,c.x,c.z));assert.ok(c.kind==='part'||c.kind==='paint');assert.equal(c.open,false);
   }
   // The same run and try lay them out the same; another try lays them out afresh.
-  const same=newRun();if(id!=='bitcoin')goTo(same,at(same,id));same.take('land');
+  const same=newRun();if(id!=='corvane')goTo(same,at(same,id));same.take('land');
   assert.deepEqual(same.state.fight.caches,f.caches);
   assert.equal(run.jump(),false,'no system chosen');run.target(World.neighbours(run.state.flight.galaxy,run.state.flight.system)[0]);
   assert.equal(run.jump(),true);for(let k=0;k<400&&run.state.flight.jump;k++)run.step(.016,{});
@@ -114,7 +114,7 @@ test('the caches lie round the valley floor for this run, system and try: 3, 4 o
 });
 
 test('the pilot walks at 6 metres a second and backs away at 3.5, turns and looks about, and walks the same at any frame rate',()=>{
- const v=Ground.valleyOf(systemOf('degen')),pad=Ground.padOf(v);
+ const v=Ground.valleyOf(systemOf('dellin')),pad=Ground.padOf(v);
  const walk=(dt,secs,input,turn=0)=>{const w=Ground.walker(pad);w.yaw+=turn;for(let t=0;t<secs-1e-9;t+=dt)Ground.walk(v,pad,w,input,dt);return w;};
  const start=Ground.walker(pad),a=walk(1/60,3,{thrust:true}),b=walk(1/20,3,{thrust:true}),c=walk(1/30,3,{thrust:true});
  const went=WALK.speed*3-WALK.speed*(1-Math.exp(-WALK.grip*3))/WALK.grip;
@@ -135,7 +135,7 @@ test('the pilot walks at 6 metres a second and backs away at 3.5, turns and look
 });
 
 test('the stick walks in any direction: a full push forward as Thrust does, half a push half as fast, sideways across where the pilot faces, back as Brake does, never faster than a full push, and the same at any frame rate',()=>{
- const v=Ground.valleyOf(systemOf('degen')),pad=Ground.padOf(v);
+ const v=Ground.valleyOf(systemOf('dellin')),pad=Ground.padOf(v);
  // Each walk starts 9 metres out on the flat pad, facing away from the ship, so the hull is well out of the way.
  const out=()=>{const w=Ground.walker(pad);w.x=Math.sin(w.yaw)*9;w.z=-Math.cos(w.yaw)*9;return w;};
  const walk=(dt,secs,input)=>{const w=out();for(let t=0;t<secs-1e-9;t+=dt)Ground.walk(v,pad,w,input,dt);return w;};
@@ -165,7 +165,7 @@ test('the stick walks in any direction: a full push forward as Thrust does, half
 });
 
 test('the suit\'s jets lift the pilot about 6 metres on 1.2 seconds of fuel, which comes back on the ground; a mesa\'s side is too steep to walk up, but the jets clear it',()=>{
- const v=Ground.valleyOf(systemOf('degen')),pad=Ground.padOf(v),w=Ground.walker(pad),events=[];let peak=0;
+ const v=Ground.valleyOf(systemOf('dellin')),pad=Ground.padOf(v),w=Ground.walker(pad),events=[];let peak=0;
  for(let t=0;t<4;t+=1/60){events.push(...Ground.walk(v,pad,w,{boost:true},1/60));peak=Math.max(peak,w.y-Ground.groundAt(v,w.x,w.z));}
  // Held all the while, the jets fire once: dry, they light again only when Boost is let go and pressed again.
  assert.ok(peak>5.5&&peak<6.8,'peak '+peak);assert.equal(events.filter(e=>e.kind==='jets').length,1);
@@ -173,7 +173,7 @@ test('the suit\'s jets lift the pilot about 6 metres on 1.2 seconds of fuel, whi
  Ground.walk(v,pad,w,{},1/60);assert.deepEqual(Ground.walk(v,pad,w,{boost:true},1/60),[{kind:'jets'}]);
  for(let t=0;t<4;t+=1/60)Ground.walk(v,pad,w,{},1/60);assert.equal(w.fuel,WALK.fuel,'fuel back');
  // A mesa: walked at, the pilot stays at its foot; on the jets, the pilot ends up on its top.
- const sys=systemOf('degen'),mv=Ground.valleyOf({...sys,id:'shape-3',world:{...sys.world,pattern:3}}),mp=Ground.padOf(mv),m=mv.features[0];
+ const sys=systemOf('dellin'),mv=Ground.valleyOf({...sys,id:'shape-3',world:{...sys.world,pattern:3}}),mp=Ground.padOf(mv),m=mv.features[0];
  const top=Ground.height(mv,m.x,m.z),foot=(boost)=>{
   const p=Ground.walker(mp);p.x=m.x+m.r*1.6;p.z=m.z;p.y=Ground.groundAt(mv,p.x,p.z);
   for(let t=0;t<6;t+=1/60){p.yaw=Math.atan2(m.x-p.x,-(m.z-p.z));Ground.walk(mv,mp,p,{thrust:true,boost:boost&&t<1.2},1/60);}
@@ -184,7 +184,7 @@ test('the suit\'s jets lift the pilot about 6 metres on 1.2 seconds of fuel, whi
 });
 
 test('the ship and the big rocks are solid; a big rock\'s top can be stood on',()=>{
- const v=Ground.valleyOf(systemOf('degen')),pad=Ground.padOf(v);
+ const v=Ground.valleyOf(systemOf('dellin')),pad=Ground.padOf(v);
  // Walked at from every side, the ship stops the pilot outside its hull, and a walk aimed past it slides round it.
  for(let a=0;a<6.28;a+=.4){
   const w=Ground.walker(pad);w.x=pad.x+Math.cos(a)*20;w.z=pad.z+Math.sin(a)*20;
@@ -219,7 +219,7 @@ test('held on a cache in reach and in front, the cutter opens it after a second,
 });
 
 test('back at the ship\'s hatch, once the pilot has been away from the ship, the pilot climbs aboard; walking past it anywhere else doesn\'t; one long step can\'t carry the pilot past the hatch',()=>{
- const v=Ground.valleyOf(systemOf('degen')),pad=Ground.padOf(v),w=Ground.walker(pad);
+ const v=Ground.valleyOf(systemOf('dellin')),pad=Ground.padOf(v),w=Ground.walker(pad);
  assert.equal(Ground.boards(pad,w,{x:w.x,z:w.z}),null,'not before going away');assert.equal(w.away,false);
  for(let t=0;t<3;t+=1/60)Ground.walk(v,pad,w,{thrust:true},1/60);assert.equal(w.away,true);
  // A step clean across the hatch still reaches it, where it first comes within reach.
@@ -294,7 +294,7 @@ test('defending a friend\'s outpost, its bears stay at the outpost when the pilo
  assert.ok(Math.hypot(bear.x-f.site.x,bear.z-f.site.z)<=near+1e-6,'bear '+Math.hypot(bear.x-f.site.x,bear.z-f.site.z).toFixed(0)+' from the outpost');
 });
 test('the step round the world\'s edge is the step it was: a footstep or so, not a world\'s worth',()=>{
- const v=Ground.valleyOf(systemOf('degen')),pad=Ground.padOf(v),H=Ground.OPEN.size/2;
+ const v=Ground.valleyOf(systemOf('dellin')),pad=Ground.padOf(v),H=Ground.OPEN.size/2;
  const w={...Ground.walker(pad),x:H-.2,z:0,y:Ground.groundAt(v,H-.2,0),yaw:Math.PI/2,vx:6};
  const events=Ground.walk(v,pad,w,{thrust:true},.05);
  assert.ok(events.some(e=>e.kind==='wrapped'));assert.ok(events.filter(e=>e.kind==='footstep').length<=1);
@@ -344,7 +344,7 @@ test('the weather goes by the storm\'s size: none on a calm world; gusts that sw
 });
 
 test('gusts push the pilot about: a little on the ground, and far more in the air on the jets',()=>{
- const v=Ground.valleyOf(systemOf('degen')),pad=Ground.padOf(v),wind={x:3,z:0};
+ const v=Ground.valleyOf(systemOf('dellin')),pad=Ground.padOf(v),wind={x:3,z:0};
  const drift=(airborne,blow)=>{
   const w=Ground.walker(pad);w.x=30;w.z=30;w.y=Ground.groundAt(v,30,30);
   if(airborne){w.ground=false;w.y+=40;}
@@ -360,7 +360,7 @@ test('gusts push the pilot about: a little on the ground, and far more in the ai
 });
 
 test('a calm world has no weather: no gusts and no lightning while the pilot is out',()=>{
- const run=outAt('degen'),r=run.state,f=r.fight,w=f.walker,from={x:w.x,z:w.z};
+ const run=outAt('dellin'),r=run.state,f=r.fight,w=f.walker,from={x:w.x,z:w.z};
  assert.equal(f.weather.level,0);const events=steps(run,40,{},.05);
  assert.equal(events.filter(e=>['warning','strike'].includes(e.kind)).length,0);assert.ok(Math.hypot(w.x-from.x,w.z-from.z)<1e-9);
 });
@@ -369,7 +369,7 @@ test('on a stormy world lightning strikes near the pilot: its ring glows 1.8 sec
  const S=WEATHER.strike;
  // Out on the ground, the first ring lights 8 seconds on, 1.8 before its strike.
  const ring=(dt=.05)=>{
-  const run=outAt('bitcoin'),r=run.state,f=r.fight;assert.equal(f.weather.lightning,true);
+  const run=outAt('corvane'),r=run.state,f=r.fight;assert.equal(f.weather.lightning,true);
   let t=0,lit=null;for(;t<S.first+1&&!f.strikes.length;t+=dt){run.step(dt,{});if(f.strikes.length)lit=r.events.find(e=>e.kind==='warning');}
   assert.ok(lit&&lit.first===true);const s=f.strikes[0];
   assert.ok(Math.abs(s.at-(r.time+S.warn))<dt+1e-9,'lit 1.8 seconds before it falls');assert.equal(s.r,S.r);
@@ -393,12 +393,12 @@ test('on a stormy world lightning strikes near the pilot: its ring glows 1.8 sec
   assert.ok(fell>=at-1e-9&&fell<at+dt+1e-9);assert.equal(r.shields,2);}
  // Strikes keep coming, about every 10 seconds, while the pilot is out. The bears are kept away, as it's the strikes
  // being counted.
- {const run=outAt('bitcoin'),r=run.state,f=r.fight;f.pack.next=Infinity;const e=steps(run,60,()=>({thrust:true,left:true}),.05);
+ {const run=outAt('corvane'),r=run.state,f=r.fight;f.pack.next=Infinity;const e=steps(run,60,()=>({thrust:true,left:true}),.05);
   const n=e.filter(x=>x.kind==='warning').length;assert.ok(n>=4&&n<=7,'rings: '+n);}
 });
 
 test('a ring that falls once the pilot is back aboard does nothing, and boarding clears the rings',()=>{
- const S=WEATHER.strike,run=outAt('bitcoin'),r=run.state,f=r.fight;
+ const S=WEATHER.strike,run=outAt('corvane'),r=run.state,f=r.fight;
  for(let i=0;i<400&&!f.strikes.length;i++)run.step(.05,{});const s=f.strikes[0];
  // Put the pilot, away from the ship, a step from the hatch, with the ring on them, and step aboard before it falls.
  const w=f.walker,h=f.pad.hatch,o={x:h.x-f.pad.x,z:h.z-f.pad.z},n=Math.hypot(o.x,o.z),side={x:o.x/n,z:o.z/n};
@@ -411,7 +411,7 @@ test('a strike that takes the last shield ends the landing where it falls: a cac
  // Out on a stormy world with one shield left: a strike due on the pilot, and a cache due to open or the scanner due to
  // find the buried cache a moment before or after it. Flown in one step of 0.05 seconds, or five of 0.01.
  const play=(what,strikeIn,thenIn,dts)=>{
-  const run=outAt('bitcoin'),r=run.state,f=r.fight,w=f.walker,b=f.buried;
+  const run=outAt('corvane'),r=run.state,f=r.fight,w=f.walker,b=f.buried;
   for(let i=0;i<400&&!f.strikes.length;i++)run.step(.05,{});const s=f.strikes[0],c=f.caches.find(k=>!k.open);
   r.shields=1;let input;
   if(what==='cut'){
@@ -478,7 +478,7 @@ function landed(id,seed=77){
 const outQuiet=(id,seed)=>landed(id,seed).run;
 
 test('bears on foot go by the storm\'s size: 2, 4 or 6 come in all, 1, 2 or 3 about at once, 6 seconds after the pilot is out and then every 10, 8 or 6 seconds, each from 30 metres or more away inside the valley\'s floor',()=>{
- for(const [id,k] of [['degen',0],['ethereum',1],['bitcoin',2]]){
+ for(const [id,k] of [['dellin',0],['elthera',1],['corvane',2]]){
   const {run,out}=landed(id),r=run.state,f=r.fight;assert.equal(f.level,k);const w=f.walker,came=[];let most=0;
   for(let i=0;i<60*120&&!r.over;i++){
    run.step(1/60,guard(run)());most=Math.max(most,f.pack.bears.length);
@@ -497,7 +497,7 @@ test('bears on foot go by the storm\'s size: 2, 4 or 6 come in all, 1, 2 or 3 ab
 
 test('a bear on foot bounds at the pilot slower than the pilot walks; one that reaches a pilot near the ground swipes: a shield gone, the bear thrown back and dazed, and the pilot safe for two seconds; with the last shield the run is over',()=>{
  // Standing still, the first bear comes on at its speed and swipes.
- {const run=outQuiet('bitcoin'),r=run.state,f=r.fight,w=f.walker;const e=[];let first=null;
+ {const run=outQuiet('corvane'),r=run.state,f=r.fight,w=f.walker;const e=[];let first=null;
   for(let i=0;i<60*40&&!r.over;i++){run.step(1/60,{});e.push(...r.events.map(x=>({...x,at:r.time})));
    if(!first&&f.pack.bears.length)first={at:r.time,d:flat(f.pack.bears[0],w)};}
   const swipes=e.filter(x=>x.kind==='swipe'),hits=e.filter(x=>x.kind==='hit');
@@ -508,14 +508,14 @@ test('a bear on foot bounds at the pilot slower than the pilot walks; one that r
   // Swipes are at least the safe two seconds apart.
   for(let i=1;i<hits.length;i++)assert.ok(hits[i].at-hits[i-1].at>=2-1e-9);}
  // Thrown 6 metres back from where it swiped, and dazed: it comes on again only once the daze is over.
- {const run=outQuiet('bitcoin'),r=run.state,f=r.fight,w=f.walker;
+ {const run=outQuiet('corvane'),r=run.state,f=r.fight,w=f.walker;
   for(let i=0;i<60*40&&!r.events.some(x=>x.kind==='swipe');i++)run.step(1/60,{});
   const b=f.pack.bears.find(x=>x.dazed>0);assert.ok(b);assert.ok(Math.abs(b.dazed-PROWL.daze)<1/60+1e-9);
   steps(run,1.5,{},1/60);assert.ok(Math.abs(flat(b,w)-(PROWL.reach+PROWL.back))<1,'thrown back: '+flat(b,w));
   const d=flat(b,w);steps(run,.5,{},1/60);assert.ok(Math.abs(flat(b,w)-d)<.2,'still dazed');
   steps(run,1,{},1/60);assert.ok(flat(b,w)<d-1,'coming on again');}
  // Walking away, the pilot keeps ahead of it.
- {const run=outQuiet('bitcoin'),r=run.state,f=r.fight,w=f.walker;
+ {const run=outQuiet('corvane'),r=run.state,f=r.fight,w=f.walker;
   for(let i=0;i<60*20&&!f.pack.bears.length;i++)run.step(1/60,{});
   const b=f.pack.bears[0];steps(run,4,{},1/60);w.yaw=Math.atan2(w.x-b.x,-(w.z-b.z));const d=flat(b,w);
   steps(run,3,{thrust:true},1/60);assert.ok(flat(b,w)>d,'the gap grows');assert.equal(r.shields,3);}
@@ -534,7 +534,7 @@ test('the cutter\'s beam reaches a bear 12 metres off and round in front, before
  assert.equal(turns(PROWL.beam+PROWL.r+.5,.05),'cache','out of the beam\'s reach, the cutter works on the cache');
  assert.equal(turns(10,.05,PROWL.cone+.05),'cache','round from where the pilot faces');
  // In the run: turned, 50 points, a bull running off away from the pilot, and the beam free again.
- {const run=outQuiet('bitcoin'),r=run.state,f=r.fight,w=f.walker;for(let i=0;i<60*20&&!f.pack.bears.length;i++)run.step(1/60,{});
+ {const run=outQuiet('corvane'),r=run.state,f=r.fight,w=f.walker;for(let i=0;i<60*20&&!f.pack.bears.length;i++)run.step(1/60,{});
   const b=f.pack.bears[0];let e=[];for(let i=0;i<60*15&&!r.turned;i++){run.step(1/60,guard(run)());e.push(...r.events);}
   assert.deepEqual(e.filter(x=>x.kind==='bull'),[{kind:'bull',ground:true,score:50,points:50,combo:1,long:false,left:PROWL.all[2]-1+run.state.fight.wild.length}]);  // the wild bears still lying out count as still to turn
   assert.equal(b.turned,true);assert.ok(!f.pack.bears.includes(b));assert.equal(f.pack.bulls.length,1);const u=f.pack.bulls[0],d=flat(u,w);
@@ -543,19 +543,19 @@ test('the cutter\'s beam reaches a bear 12 metres off and round in front, before
 
 test('a pilot up on the jets, or on a big rock\'s top, is out of a bear\'s reach; a bear turned in the same step it would swipe doesn\'t; and back aboard, the bears are gone',()=>{
  const stood=(rise)=>{
-  const run=outQuiet('bitcoin'),r=run.state,f=r.fight,w=f.walker;for(let i=0;i<60*20&&!f.pack.bears.length;i++)run.step(1/60,{});
+  const run=outQuiet('corvane'),r=run.state,f=r.fight,w=f.walker;for(let i=0;i<60*20&&!f.pack.bears.length;i++)run.step(1/60,{});
   const b=f.pack.bears[0],a=Math.atan2(b.x-w.x,-(b.z-w.z));Object.assign(b,{x:w.x+Math.sin(a)*(PROWL.reach+.1),z:w.z-Math.cos(a)*(PROWL.reach+.1)});
   b.y=Ground.height(f.valley,b.x,b.z);w.y=b.y+rise;w.ground=rise===0;w.vy=0;
   run.step(.05,{boost:rise>0});return r.events.filter(x=>x.kind==='swipe').length;
  };
  assert.equal(stood(0),1);assert.equal(stood(PROWL.high+.5),0);
  // Turned the moment before it would have swiped: no swipe, and no shield gone.
- {const run=outQuiet('bitcoin'),r=run.state,f=r.fight,w=f.walker;for(let i=0;i<60*20&&!f.pack.bears.length;i++)run.step(1/60,{});
+ {const run=outQuiet('corvane'),r=run.state,f=r.fight,w=f.walker;for(let i=0;i<60*20&&!f.pack.bears.length;i++)run.step(1/60,{});
   const b=f.pack.bears[0],a=Math.atan2(b.x-w.x,-(b.z-w.z));Object.assign(b,{x:w.x+Math.sin(a)*(PROWL.reach+.1),z:w.z-Math.cos(a)*(PROWL.reach+.1)});
   b.y=Ground.height(f.valley,b.x,b.z);w.yaw=a;w.cut={id:b.id,held:PROWL.hold-.001};run.step(.05,{fire:true});
   assert.deepEqual(r.events.filter(x=>['bull','swipe','hit'].includes(x.kind)).map(x=>x.kind),['bull']);assert.equal(r.shields,3);}
  // Back aboard, the bears are gone and none swipes.
- {const run=outQuiet('bitcoin'),r=run.state,f=r.fight,w=f.walker;for(let i=0;i<60*20&&!f.pack.bears.length;i++)run.step(1/60,{});
+ {const run=outQuiet('corvane'),r=run.state,f=r.fight,w=f.walker;for(let i=0;i<60*20&&!f.pack.bears.length;i++)run.step(1/60,{});
   const h=f.pad.hatch;Object.assign(w,{x:h.x+.5,z:h.z,away:true});const b=f.pack.bears[0];Object.assign(b,{x:w.x+PROWL.reach+.2,z:w.z});
   run.step(.05,{});assert.equal(f.phase,'up');assert.deepEqual(f.pack.bears,[]);assert.equal(r.events.filter(x=>x.kind==='swipe').length,0);}
 });
@@ -616,7 +616,7 @@ function pickUp(run,kind,dt=1/60){
  assert.equal(c.taken,true,kind+' picked up');return e;
 }
 // A run on the ground with a cell of the kind in its valley, the weather and the bears kept off till wanted.
-function landedWith(kind,id='bitcoin'){
+function landedWith(kind,id='corvane'){
  for(let seed=77;seed<140;seed++){const {run}=landed(id,seed),f=run.state.fight;if(cellOf(f,kind)){f.pack.next=Infinity;return run;}}
  assert.fail('no valley with a '+kind+' cell');
 }
@@ -628,7 +628,7 @@ function bearNear(run,d,round=0){
 }
 
 test('cells lie about the valley for the run, system and try: 3, 4 or 5 by the storm level, each of a different kind, clear of the rocks, the caches and one another, floating just off the ground; the same whichever way every coin moved',()=>{
- for(const [id,k] of [['degen',0],['ethereum',1],['bitcoin',2]])for(const seed of [77,78,79,80]){
+ for(const [id,k] of [['dellin',0],['elthera',1],['corvane',2]])for(const seed of [77,78,79,80]){
   const run=newRun(1,seed);goTo(run,at(run,id));run.take('land');const f=run.state.fight,cells=f.cells;
   assert.equal(cells.length,CELL.count[k],id+': cells by the storm level');
   assert.equal(new Set(cells.map(c=>c.kind)).size,cells.length,'each of a different kind');assert.ok(cells.every(c=>CELLS.includes(c.kind)));

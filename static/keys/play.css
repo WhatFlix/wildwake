@@ -1,9 +1,9 @@
-/* No Man's Keys (templates/play.html). The research pages' bar, as Market in orbit has it, over a full-height stage. Once
+/* Wildwake (index.html). A bar over a full-height stage. Once
    a run starts the bar steps aside and the 3D galaxy has the whole screen, its middle kept clear for flying: the system
-   you're in at the top left, with its storm and when the market was read, and more behind More; the points, the
+   you're in at the top left, with its storm and when the weather was read, and more behind More; the points, the
    shields, the view, Pause and Leave at the top right; the mission under way at the top; the missions on offer at the side, which can be closed; and the
    radar, the next system and the jump at the bottom left. On a touch screen each thumb has its own buttons: Fire, a big
-   circle directly above the map on the left, centred on it, and Boost and Thrust at the bottom right, with Jump and Next beside them. Storms are written in words; their halo is cyan whichever way a coin moved, so nothing here wears
+   circle directly above the map on the left, centred on it, and Boost and Thrust at the bottom right, with Jump and Next beside them. Storms are written in words; their halo is cyan whichever way the wind blows, so nothing here wears
    the gain or loss colours. A bull's points are the house's gold, as in Bearfall, and the crosshair takes the laser's
    green when a shot would lock on. */
 *{box-sizing:border-box}html,body{height:100%}
@@ -114,8 +114,6 @@ button.keys-more::before,.keys-actions button::before,.keys-actions .keys-leave:
 .keys-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .keys-label{position:absolute;transform:translate(10px,-50%);font-size:12px;font-weight:600;color:var(--text-2);white-space:nowrap;text-shadow:0 1px 3px #000,0 0 8px #000}
 .keys-label.is-target{color:#bff6ff}
-/* A coin the account holds: a small gold ring before its name, a shape and not only a colour, as round its star. */
-.keys-label.is-held::before{content:"";display:inline-block;width:7px;height:7px;margin-right:5px;border:1.5px solid var(--gold-strong);border-radius:50%;vertical-align:1px}
 
 /* A bull's points where it was hit, and marks at the edge for bears out of sight. */
 .keys-pops,.keys-marks{position:absolute;inset:0;pointer-events:none;overflow:hidden}

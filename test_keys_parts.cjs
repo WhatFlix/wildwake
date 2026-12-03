@@ -77,7 +77,7 @@ test('the module snapshots the trusted baseline rather than sharing a mutable FL
 });
 
 // Every component, alone: within 0.7 to 1.4 of the standard Taurus (air brakes' 40% stronger braking is the most, from
-// docs/NO_MANS_KEYS.md, "Building, at the fabricator"; it was 1.3 before the fabricator's attachments).
+// docs/WILDWAKE.md, "Building, at the fabricator"; it was 1.3 before the fabricator's attachments).
 test('all legal fittings are finite, keep every flight key and stay within the agreed multiplier bounds',()=>{
  for(const list of [[],...Object.keys(P.PARTS).map(id=>[id])]){
   const f=P.flight(list);

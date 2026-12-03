@@ -1,11 +1,11 @@
 'use strict';
-// The places to find on a world (static/keys/places.js; docs/NO_MANS_KEYS.md, "Wildwake, milestone 2: a world to walk"),
+// The places to find on a world (static/keys/places.js; docs/WILDWAKE.md, "Wildwake, milestone 2: a world to walk"),
 // and how the home record keeps the ones found (static/keys/home.js). Made-up worlds only.
 const test=require('node:test'),assert=require('node:assert/strict');
 const P=require('./static/keys/places.js'),G=require('./static/keys/ground.js'),H=require('./static/keys/home.js');
 const sys=(id,pattern=0)=>({id,world:{pattern,hue:.4,rings:0,moons:0,clouds:0,tilt:0}});
 const valley=(id,pattern)=>G.valleyOf(sys(id,pattern));
-const WORLDS=['bitcoin','ethereum','solana','dogecoin','jupiter','tether','pump-fun','x','a.b_c-d'];
+const WORLDS=['corvane','elthera','sunmere','dapple','tamsin','harbren','pump-fun','x','a.b_c-d'];
 const NOW=Date.parse('2026-11-11T12:00:00Z');
 const market={systems:[]},practice={practice:true,systems:[]};
 
@@ -20,7 +20,7 @@ test('a world\'s places come from its coin id alone: the same every time, each k
  }
  // Different worlds, different places.
  const at=id=>P.placesOf(valley(id,0)).find(p=>p.id==='waymark');
- assert.notDeepEqual(at('bitcoin'),at('solana'));
+ assert.notDeepEqual(at('corvane'),at('sunmere'));
 });
 
 test('places lie out in the open country, well apart the shortest way round the wrap, on ground level enough to stand on',()=>{
@@ -77,18 +77,18 @@ test('the compass points the way to the ship, the outpost, the nearest place not
 });
 
 test('places found are kept by world and place, the first time kept, and the waymark found is seen',()=>{
- let r=H.findPlace(H.fresh(),market,'solana','vein1',NOW);
- r=H.findPlace(r,market,'solana','vein1',NOW+60e3);
- r=H.findPlace(r,market,'solana','waymark',NOW+120e3);
+ let r=H.findPlace(H.fresh(),market,'sunmere','vein1',NOW);
+ r=H.findPlace(r,market,'sunmere','vein1',NOW+60e3);
+ r=H.findPlace(r,market,'sunmere','waymark',NOW+120e3);
  r=H.read(H.write(r));
- assert.deepEqual(r.places.solana,{found:{waymark:'2026-11-11T12:02:00.000Z',vein1:'2026-11-11T12:00:00.000Z'},seen:'2026-11-11T12:02:00.000Z'});
- assert.deepEqual(H.placesOn(r,market,'solana'),{found:['waymark','vein1'],seen:['waymark'],dug:{},cut:{}});
- assert.deepEqual(H.placesOn(r,market,'bitcoin'),{found:[],seen:[],dug:{},cut:{}});
+ assert.deepEqual(r.places.sunmere,{found:{waymark:'2026-11-11T12:02:00.000Z',vein1:'2026-11-11T12:00:00.000Z'},seen:'2026-11-11T12:02:00.000Z'});
+ assert.deepEqual(H.placesOn(r,market,'sunmere'),{found:['waymark','vein1'],seen:['waymark'],dug:{},cut:{}});
+ assert.deepEqual(H.placesOn(r,market,'corvane'),{found:[],seen:[],dug:{},cut:{}});
  // Seen from afar, the waymark is kept as seen, not found.
- r=H.seeWaymark(r,market,'bitcoin',NOW);
- assert.deepEqual(H.placesOn(r,market,'bitcoin'),{found:[],seen:['waymark'],dug:{},cut:{}});
+ r=H.seeWaymark(r,market,'corvane',NOW);
+ assert.deepEqual(H.placesOn(r,market,'corvane'),{found:[],seen:['waymark'],dug:{},cut:{}});
  // Never a place a world can't have, a world by anything but its id, or a name every object inherits.
- for(const [world,id] of [['solana','vein4'],['solana','city'],['solana','constructor'],['Solana!','vein1'],['','vein1'],['constructor','__proto__']]){
+ for(const [world,id] of [['sunmere','vein4'],['sunmere','city'],['sunmere','constructor'],['Sunmere!','vein1'],['','vein1'],['constructor','__proto__']]){
   assert.deepEqual(H.findPlace(H.fresh(),market,world,id,NOW).places,{},world+' '+id);
  }
  // A world id that's a name objects inherit is still its own world, kept as one.
@@ -97,10 +97,10 @@ test('places found are kept by world and place, the first time kept, and the way
 });
 
 test('a practice galaxy\'s worlds keep their places apart from the market\'s',()=>{
- let r=H.findPlace(H.fresh(),practice,'solana','ruin',NOW);
- assert.deepEqual(r.places,{});assert.deepEqual(Object.keys(r.practice_places),['solana']);
- assert.deepEqual(H.placesOn(r,market,'solana').found,[]);
- assert.deepEqual(H.placesOn(r,practice,'solana').found,['ruin']);
+ let r=H.findPlace(H.fresh(),practice,'sunmere','ruin',NOW);
+ assert.deepEqual(r.places,{});assert.deepEqual(Object.keys(r.practice_places),['sunmere']);
+ assert.deepEqual(H.placesOn(r,market,'sunmere').found,[]);
+ assert.deepEqual(H.placesOn(r,practice,'sunmere').found,['ruin']);
 });
 
 test('the record keeps places for at most 64 worlds, letting the one visited longest ago go first, and cleans what it reads',()=>{
@@ -131,10 +131,10 @@ test('the record keeps places for at most 64 worlds, letting the one visited lon
  assert.ok(H.write(full).length<80*1024,'record '+H.write(full).length);
  // An edited record reads as the nearest whole one: only known places, readable times, digs on veins and cuts on wrecks.
  const edited=H.read(JSON.stringify({places:{
-  solana:{found:{vein1:'2026-11-10T10:00:00Z',vein9:'2026-11-10T10:00:00Z',ruin:'not a time',wreck1:5},seen:'nope',
+  sunmere:{found:{vein1:'2026-11-10T10:00:00Z',vein9:'2026-11-10T10:00:00Z',ruin:'not a time',wreck1:5},seen:'nope',
    dug:{vein1:'2026-11-10T11:00:00Z',wreck1:'2026-11-10T11:00:00Z'},cut:{wreck2:'2026-11-10T12:00:00Z',vein2:'2026-11-10T12:00:00Z'}},
   empty:{found:{}},broken:'yes',list:[1,2],'Bad Id!':{found:{ruin:'2026-11-10T10:00:00Z'}}},practice_places:[]}));
- assert.deepEqual(edited.places,{solana:{found:{vein1:'2026-11-10T10:00:00.000Z'},dug:{vein1:'2026-11-10T11:00:00.000Z'},cut:{wreck2:'2026-11-10T12:00:00.000Z'}}});
+ assert.deepEqual(edited.places,{sunmere:{found:{vein1:'2026-11-10T10:00:00.000Z'},dug:{vein1:'2026-11-10T11:00:00.000Z'},cut:{wreck2:'2026-11-10T12:00:00.000Z'}}});
  assert.deepEqual(edited.practice_places,{});
  // A record from before places were kept reads with none.
  assert.deepEqual(H.read(JSON.stringify({version:1,home:null})).places,{});

@@ -7,7 +7,7 @@
 //
 // It stands beyond the ridges' crest, so the valley's ground, its rocks, caches, cells and bears are just as they were.
 // Where the world's passes come up onto the ridges (static/keys/ground.js), it leaves a street clear: no tower, no
-// landmark, no pylon and no bridge stands in one, so a pass leads out through the city (docs/NO_MANS_KEYS.md,
+// landmark, no pylon and no bridge stands in one, so a pass leads out through the city (docs/WILDWAKE.md,
 // "Wildwake, milestone 2").
 const World=typeof module!=="undefined"?require("./world.js"):root.SebKeysWorld;
 const Ground=typeof module!=="undefined"?require("./ground.js"):root.SebKeysGround;

@@ -1,4 +1,4 @@
-// How the Taurus moves about its flight path in No Man's Keys (static/keys/sway.js), for the eye alone, without a
+// How the Taurus moves about its flight path in Wildwake (static/keys/sway.js), for the eye alone, without a
 // browser: with reduced motion it sits exactly on its path; otherwise it floats, banks into turns and rolls level after,
 // leads a climb with its nose, lifts it speeding up and dips it slowing, trembles under boost, rocks when hit, and its
 // engines flicker brighter the harder they burn. A jump or a new run turning the ship at once doesn't throw it over, the
@@ -7,8 +7,8 @@ const test=require('node:test');const assert=require('node:assert/strict');
 const World=require('./static/keys/world.js'),Rules=require('./static/keys/rules.js'),{createSway,turned,SWAY}=require('./static/keys/sway.js');
 
 const coin=(id,rank,home)=>({id,name:id,rank,price:1,market_cap:1e12/Math.pow(rank,1.7),change_24h:rank%3-1,labels:[],home});
-const snapshot={coins:Array.from({length:12},(_,i)=>coin('coin-'+i,i+1,i===0?null:['ethereum','solana','base'][i%3])),
- constellations:[{id:'ethereum',name:'Ethereum',supported:true},{id:'solana',name:'Solana',supported:true},{id:'base',name:'Base',supported:true}],
+const snapshot={coins:Array.from({length:12},(_,i)=>coin('coin-'+i,i+1,i===0?null:['glass-verge','starherd-reach','ember-drift'][i%3])),
+ constellations:[{id:'glass-verge',name:'Glass Verge',supported:true},{id:'starherd-reach',name:'Starherd Reach',supported:true},{id:'ember-drift',name:'Ember Drift',supported:true}],
  fetched_at:'2026-10-24T12:00:00Z'};
 const DT=1/60;
 // A flight far out in empty space, so nothing it meets changes how it flies.

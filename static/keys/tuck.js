@@ -1,4 +1,4 @@
-// No Man's Keys (docs/NO_MANS_KEYS.md, "The screen"): panels the pilot can put away. Each has a close box (×); a panel
+// Wildwake (docs/WILDWAKE.md, "The screen"): panels the pilot can put away. Each has a close box (×); a panel
 // put away leaves a small tab under the top row with its name, and the tab brings it back. H puts them all away, and H
 // again brings them all back. Which are away is kept on this device, so the screen stays as the pilot left it.
 //

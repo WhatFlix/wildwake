@@ -1,13 +1,13 @@
-// The crew aboard (docs/NO_MANS_KEYS.md, "Wildwake, milestone 3: life aboard", "The crew, and talking to them";
+// The crew aboard (docs/WILDWAKE.md, "Wildwake, milestone 3: life aboard", "The crew, and talking to them";
 // static/keys/crew.js): who's aboard by the story's chapters, where by the rooms built, solid on the deck, and Fire
 // talks to one faced in reach, a line at a time by what the pilot has done. Pure, with made-up snapshots only.
 const test=require('node:test');const assert=require('node:assert/strict');
 const World=require('./static/keys/world.js'),Fight=require('./static/keys/fight.js'),Deck=require('./static/keys/deck.js'),Ground=require('./static/keys/ground.js'),
  Crew=require('./static/keys/crew.js'),Story=require('./static/keys/story.js');
 const coin=(id,rank,change,home,extra={})=>({id,name:id,rank,price:1,market_cap:1e12/Math.pow(rank,1.7),change_24h:change,labels:[],home,...extra});
-const snapshot=()=>({fetched_at:'2026-11-11T12:00:00Z',constellations:[{id:'ethereum',name:'Ethereum',supported:true},{id:'solana',name:'Solana',supported:true}],
- coins:[coin('bitcoin',1,7,null),coin('ethereum',2,-3,'ethereum'),coin('tether',3,.01,'ethereum',{labels:['Stablecoin']}),coin('solana',4,-25,'solana'),
-  coin('bonk',5,null,'solana'),coin('degen',6,.5,'ethereum'),coin('arbitrum',7,15,'ethereum')]});
+const snapshot=()=>({fetched_at:'2026-11-11T12:00:00Z',constellations:[{id:'glass-verge',name:'Glass Verge',supported:true},{id:'starherd-reach',name:'Starherd Reach',supported:true}],
+ coins:[coin('corvane',1,7,null),coin('elthera',2,-3,'glass-verge'),coin('harbren',3,.01,'glass-verge',{labels:['Port']}),coin('sunmere',4,-25,'starherd-reach'),
+  coin('brindle',5,null,'starherd-reach'),coin('dellin',6,.5,'glass-verge'),coin('orrin',7,15,'glass-verge')]});
 const STEP=1/60,ALL=Deck.ROOMS.map(m=>m.id),CHAPTERS=['cold','ground','parts','beacon'];
 
 test('every crew member and rescued person has real topic choices and a named favour',()=>{
@@ -21,7 +21,7 @@ test('every crew member and rescued person has real topic choices and a named fa
 });
 const face=(w,x,z)=>{w.yaw=Math.atan2(x-w.x,-(z-w.z));};
 function docked(){
- const galaxy=World.build(snapshot(),5),at=galaxy.systems.findIndex(s=>s.id==='degen'),run=Fight.createRun({galaxy,seed:77,at,carrier:'degen'}),r=run.state;
+ const galaxy=World.build(snapshot(),5),at=galaxy.systems.findIndex(s=>s.id==='dellin'),run=Fight.createRun({galaxy,seed:77,at,carrier:'dellin'}),r=run.state;
  const d=r.dock.bay,s=r.flight.ship;Object.assign(s,{x:d.x+d.nx*6,y:d.y+d.ny*6,z:d.z+d.nz*6,vx:-d.nx*40,vy:-d.ny*40,vz:-d.nz*40});
  for(let i=0;i<30&&!r.docked;i++)run.step(.016,{fire:true});assert.equal(r.docked,true);return run;
 }
@@ -127,13 +127,13 @@ test('what the pilot has done, for the crew\'s lines, counts every landing, and 
  assert.deepEqual(Crew.progressOf(),{unlocked:[],rooms:[],landings:0,outposts:0,ruins:0,rescued:0});
  // Landings come from the story's count, so a landing with nothing found still counts.
  const p=Crew.progressOf({unlocked:['cold'],counts:{landed:3,whale:2},rooms:['garden'],
-  home:{outposts:{bitcoin:{},solana:{}},places:{bitcoin:{found:{ruin:'2026-11-11T12:00:00Z'}},degen:{found:{vein1:'2026-11-11T12:00:00Z'}}},ruins:{bitcoin:{at:'x'},ethereum:{at:'y'}}}});
+  home:{outposts:{corvane:{},sunmere:{}},places:{corvane:{found:{ruin:'2026-11-11T12:00:00Z'}},dellin:{found:{vein1:'2026-11-11T12:00:00Z'}}},ruins:{corvane:{at:'x'},elthera:{at:'y'}}}});
  assert.deepEqual(p,{unlocked:['cold'],rooms:['garden'],landings:3,outposts:2,ruins:2,rescued:2});
  assert.equal(Crew.talk('tam',{...p,unlocked:['cold']},['tam1','tam2']).key,'tam3');
  assert.deepEqual(Crew.progressOf({counts:{landed:-4,whale:'x'},home:{places:null}}),Crew.progressOf());
 });
 
-// The people brought home (docs/NO_MANS_KEYS.md, "The people brought home"): out of the Whales, aboard by the count kept,
+// The people brought home (docs/WILDWAKE.md, "The people brought home"): out of the Whales, aboard by the count kept,
 // up to six, each with a first name of the game's own and a word or two.
 test('the people brought home come aboard one by one as the count grows, up to six, each with their own name and words',()=>{
  const Home=require('./static/keys/home.js');
@@ -159,7 +159,7 @@ test('the people brought home come aboard one by one as the count grows, up to s
  assert.equal(Home.read(JSON.stringify({brought:1e9})).brought,Home.MOST_BROUGHT);
 });
 
-// The logbook's "Aboard" (docs/NO_MANS_KEYS.md, life aboard step 3): a line already said, looked up by its key, with who
+// The logbook's "Aboard" (docs/WILDWAKE.md, life aboard step 3): a line already said, looked up by its key, with who
 // said it and the pilot's name in; a key no one has is nothing.
 test('a line already said is found by its key for the logbook, with who said it and the pilot\'s name in',()=>{
  assert.deepEqual(Crew.said('isa1','Ash'),{key:'isa1',who:'isa',name:'Captain Isa Ferro',folk:false,

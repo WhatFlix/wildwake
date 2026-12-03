@@ -1,4 +1,4 @@
-// No Man's Keys (docs/NO_MANS_KEYS.md, "Seeing yourself on foot" and "Your pilot's suit"): the pilot, drawn for the
+// Wildwake (docs/WILDWAKE.md, "Seeing yourself on foot" and "Your pilot's suit"): the pilot, drawn for the
 // view from behind on a world. A suited figure about 1.8 metres tall, in the suit the pilot chose in the logbook
 // (static/keys/suit.js): its colour and trim, the visor's glow, the helmet and the pack. Its arms and legs swing with
 // each step and its head turns up and down with the look. For the eye only: nothing here changes where the pilot walks,

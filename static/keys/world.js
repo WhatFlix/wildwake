@@ -10,12 +10,12 @@
 (function(root){
 "use strict";
 const TAU=Math.PI*2;
-// Storm levels by the size of the 24-hour move, in percent.
+// Storm levels by the wind's force.
 const STORMS=[{level:0,name:"Calm",below:2},{level:1,name:"Breezy",below:5},{level:2,name:"Stormy",below:10},
  {level:3,name:"Severe",below:20},{level:4,name:"Tempest",below:Infinity}];
-// The galaxy's size, in the game's units: the largest coins near the core, the smallest out at the rim.
+// The galaxy's size, in the game's units: the greatest stars near the core, the least out at the rim.
 const GALAXY={core:0,inner:140,rim:1100,depth:70};
-// Star colours run from warm to cool white; worlds take blues, violets and sands. Neither uses the gain or loss colours.
+// Star colours run from warm to cool white; worlds take blues, violets and sands. Neither uses a warning colour.
 const STARS=["#fff4e0","#ffe9c4","#fff9f0","#e6eeff","#d6e4ff"];
 const WORLD_HUES=[200,215,230,250,265,280,35,42];
 const DEEP={id:"deep-space",name:"Deep space",supported:false};
@@ -27,7 +27,7 @@ function random(seed){let s=(seed>>>0)||1;return ()=>{s=(Math.imul(s,1664525)+10
 // A run code is the seed in base 36: short enough to read out, and the same code builds the same galaxy.
 const code=seed=>(seed>>>0).toString(36).toUpperCase().padStart(7,"0");
 const fromCode=text=>{const t=String(text||"").trim();if(!/^[0-9A-Za-z]{1,7}$/.test(t))return null;const n=parseInt(t,36);return n>0&&n<=0xffffffff?n>>>0:null;};
-// A number from text, so a coin's own look doesn't move when the run's seed changes.
+// A number from text, so a star's own look doesn't move when the run's seed changes.
 function hash(text){let h=2166136261;for(const ch of String(text)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
 
 function storm(change){
@@ -49,17 +49,16 @@ function ageOf(founded,at){
  const years=to.getUTCFullYear()-y-(month<m||(month===m&&day<d)?1:0);
  return years>=0?{launched:founded,years}:null;
 }
-// A world's look, from its coin's own seed, with its rings and moons from its coin's age: a moon for every five years,
-// up to three, and rings like Saturn's from ten. Age only: it says nothing about safety or value, and changes nothing
-// in a run.
+// A world's look, from its star's own seed, with its rings and moons from its age: a moon for every five years, up to
+// three, and rings like Saturn's from ten. Age changes nothing in a run.
 function worldOf(own,age){
  const years=age?age.years:0;
  return {radius:2+own()*2.5,hue:WORLD_HUES[Math.floor(own()*WORLD_HUES.length)],rings:years>=10,moons:Math.min(3,Math.floor(years/5)),
   clouds:own()<.6,pattern:Math.floor(own()*4),tilt:(own()-.5)*.8};
 }
 
-// Sectors: SEB's own networks first, then the other chains by market value, then deep space for coins with a chain of
-// their own or none known. The largest coin of all sits at the core.
+// Sectors: the galaxy's own first, then any others, then deep space for stars with no sector known. The greatest star
+// of all sits at the core.
 function sectorsOf(snapshot,coins){
  const listed=(snapshot.constellations||[]).filter(c=>c&&c.id&&coins.some(coin=>coin.home===c.id));
  const order=[...listed.filter(c=>c.supported),...listed.filter(c=>!c.supported)];
@@ -121,9 +120,9 @@ function worldAt(sys){
  return {x:sys.x+Math.cos(angle)*d,y:sys.y,z:sys.z-Math.sin(angle)*d,r};
 }
 
-// A new snapshot while a run is going: storms change where the coins are, and nothing moves. Systems whose storm grew
-// are listed (for bonus missions, later); coins new to the snapshot wait for the next run. A coin the new snapshot
-// doesn't have keeps its place but not its old storm: with no fresh reading it is uncharted.
+// New weather while a run is going: storms change where the stars are, and nothing moves. Systems whose storm grew
+// are listed (for bonus missions); stars new to the reading wait for the next run. A star the new reading doesn't
+// have keeps its place but not its old storm: with no fresh reading it is uncharted.
 function shift(galaxy,snapshot){
  const byId=new Map(((snapshot&&snapshot.coins)||[]).filter(c=>c&&c.id).map(c=>[String(c.id),c]));
  const rose=[];
@@ -139,8 +138,7 @@ function shift(galaxy,snapshot){
  return {galaxy:{...galaxy,systems,at:(snapshot&&snapshot.fetched_at)||galaxy.at},rose};
 }
 
-// A snapshot kept from an earlier read is used only if a galaxy can be built from it and it says when it was read, so
-// the galaxy can say how old it is (rule 6). Anything else is null.
+// A weather reading is used only if a galaxy can be built from it and it says when it was read. Anything else is null.
 function usable(snapshot){
  const s=snapshot,at=s&&typeof s.fetched_at==="string"?new Date(s.fetched_at).getTime():NaN;
  return s&&typeof s==="object"&&s.ok===true&&Array.isArray(s.coins)&&s.coins.some(c=>c&&c.id&&Number(c.market_cap)>0)&&
@@ -178,7 +176,7 @@ function own(time){
  return {ok:true,own:true,fetched_at:new Date(window*WEATHER_MS).toISOString(),coins,constellations:SECTORS.map(s=>({...s,supported:true}))};
 }
 
-// A practice galaxy for when the market can't be read: made-up stars with made-up moves, and it says so.
+// A practice galaxy: other made-up stars with made-up winds, and it says so.
 function practice(seed){
  const rand=random(seed),first=["Ast","Bri","Cal","Dor","Eld","Fen","Gal","Hel","Ior","Jun","Kel","Lum","Mir","Nor","Ory","Pel"],
   last=["ara","eth","ion","ova","ume","ys","ant","ix"];

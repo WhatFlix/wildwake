@@ -1,4 +1,4 @@
-// The first Whale encounter (docs/NO_MANS_KEYS.md, "The story", "The Whale"): one world in each run is visited by a
+// The first Whale encounter (docs/WILDWAKE.md, "The story", "The Whale"): one world in each run is visited by a
 // Whale, one of URSA's harvesting ships. Its harvesters hold escape pods of people: shoot a harvester open and catch
 // its pods before the bear drones take them, and before the Whale moves on, taking everyone left. The Whale is never
 // destroyed. Pure: the layout and offer (static/keys/missions.js) and the run (static/keys/fight.js); the story's chapter
@@ -8,9 +8,9 @@ const World=require('./static/keys/world.js'),Rules=require('./static/keys/rules
  Missions=require('./static/keys/missions.js'),Story=require('./static/keys/story.js');
 const coin=(id,rank,change,home,extra={})=>({id,name:id,rank,price:1,market_cap:1e12/Math.pow(rank,1.7),change_24h:change,labels:[],home,...extra});
 // A labelled, made-up snapshot, as in test_keys_haul.cjs.
-const snapshot=()=>({fetched_at:'2026-10-24T12:00:00Z',constellations:[{id:'ethereum',name:'Ethereum',supported:true},{id:'solana',name:'Solana',supported:true}],
- coins:[coin('bitcoin',1,7,null),coin('ethereum',2,-3,'ethereum'),coin('tether',3,.01,'ethereum',{labels:['Stablecoin']}),coin('solana',4,-25,'solana'),
-  coin('bonk',5,null,'solana'),coin('degen',6,.5,'ethereum'),coin('arbitrum',7,15,'ethereum')]});
+const snapshot=()=>({fetched_at:'2026-10-24T12:00:00Z',constellations:[{id:'glass-verge',name:'Glass Verge',supported:true},{id:'starherd-reach',name:'Starherd Reach',supported:true}],
+ coins:[coin('corvane',1,7,null),coin('elthera',2,-3,'glass-verge'),coin('harbren',3,.01,'glass-verge',{labels:['Port']}),coin('sunmere',4,-25,'starherd-reach'),
+  coin('brindle',5,null,'starherd-reach'),coin('dellin',6,.5,'glass-verge'),coin('orrin',7,15,'glass-verge')]});
 const flip=s=>({...s,coins:s.coins.map(c=>c.change_24h===null?c:{...c,change_24h:-c.change_24h})});
 const galaxyOf=(seed,snap=snapshot())=>World.build(snap,seed);
 const along=(p,d,k)=>({x:p.x+d.x*k,y:p.y+d.y*k,z:p.z+d.z*k});
@@ -153,11 +153,11 @@ for(const practice of [false,true])test(practice?'a practice galaxy\'s Whale bri
  const f=run.state.fight,events=crack(run,f.seams[0]);catchAll(run,events);
  const caught=events.filter(e=>e.kind==='pod'&&e.item==='people').length;assert.ok(caught>0,'pods caught');
  // Another tab chose a home meanwhile: hearing a pod reads the record afresh first, so that isn't lost.
- const H=globalThis.SebKeysHome,other=H.read(JSON.stringify({version:1,home:{id:'bitcoin',name:'Bitcoin',chosen_at:'2026-11-07T10:00:00Z'}}));
+ const H=globalThis.SebKeysHome,other=H.read(JSON.stringify({version:1,home:{id:'corvane',name:'Corvane',chosen_at:'2026-11-07T10:00:00Z'}}));
  store.set('home',H.write(other));
  home.hear(events);
  assert.equal(home.brought(),practice?0:caught);
- assert.equal(JSON.parse(store.get('home')).home.id,'bitcoin','another tab\'s newer record is kept');
+ assert.equal(JSON.parse(store.get('home')).home.id,'corvane','another tab\'s newer record is kept');
  assert.equal(JSON.parse(store.get('home')||'{}').brought||0,practice?0:caught,'kept on the device');
  home.hear([]);assert.equal(home.brought(),practice?0:caught,'nothing heard twice');
 });

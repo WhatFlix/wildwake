@@ -1,4 +1,4 @@
-// Wildwake sidearms, PR 2 (docs/NO_MANS_KEYS.md, "Sidearms: weapons on foot"): firing on foot and the sidearm crate.
+// Wildwake sidearms, PR 2 (docs/WILDWAKE.md, "Sidearms: weapons on foot"): firing on foot and the sidearm crate.
 // Pure: the bolts a landing's pilot fires, what they hit (static/keys/fight.js), the crate in the valley
 // (static/keys/ground.js) and the frames kept on the device (static/keys/home.js). What a sidearm fires is
 // static/keys/kit.js's.
@@ -7,9 +7,9 @@ const World=require('./static/keys/world.js'),Rules=require('./static/keys/rules
  Ground=require('./static/keys/ground.js'),Home=require('./static/keys/home.js'),Kit=require('./static/keys/kit.js'),Missions=require('./static/keys/missions.js');
 const coin=(id,rank,change,home,extra={})=>({id,name:id,rank,price:1,market_cap:1e12/Math.pow(rank,1.7),change_24h:change,labels:[],home,...extra});
 // A labelled, made-up snapshot, as in test_keys_outpost.cjs.
-const snapshot=()=>({fetched_at:'2026-10-24T12:00:00Z',constellations:[{id:'ethereum',name:'Ethereum',supported:true},{id:'solana',name:'Solana',supported:true}],
- coins:[coin('bitcoin',1,7,null),coin('ethereum',2,-3,'ethereum'),coin('tether',3,.01,'ethereum',{labels:['Stablecoin']}),coin('solana',4,-25,'solana'),
-  coin('bonk',5,null,'solana'),coin('degen',6,.5,'ethereum'),coin('arbitrum',7,15,'ethereum')]});
+const snapshot=()=>({fetched_at:'2026-10-24T12:00:00Z',constellations:[{id:'glass-verge',name:'Glass Verge',supported:true},{id:'starherd-reach',name:'Starherd Reach',supported:true}],
+ coins:[coin('corvane',1,7,null),coin('elthera',2,-3,'glass-verge'),coin('harbren',3,.01,'glass-verge',{labels:['Port']}),coin('sunmere',4,-25,'starherd-reach'),
+  coin('brindle',5,null,'starherd-reach'),coin('dellin',6,.5,'glass-verge'),coin('orrin',7,15,'glass-verge')]});
 const galaxyOf=seed=>World.build(snapshot(),seed);
 const indexOf=(g,id)=>g.systems.findIndex(s=>s.id===id);
 const steps=(run,seconds,input={},dt=.016)=>{const events=[];for(let t=0;t<seconds-1e-9;t+=dt){run.step(dt,typeof input==='function'?input():input);events.push(...run.state.events);}return events;};
@@ -37,7 +37,7 @@ const fire={fire:true};
 
 test('custom forge pattern is carried, fired with both aim axes and keeps its delayed bolts after release',()=>{
  const d=Kit.decode(Kit.encode({name:'Orchard',forge:{bolts:[{yaw:-12,pitch:15,delay:0},{yaw:12,pitch:10,delay:150}]}}));
- const {run,r,f}=landAt('degen',{sidearm:d});faceBear(f,33);f.walker.yaw=.3;f.walker.pitch=.1;
+ const {run,r,f}=landAt('dellin',{sidearm:d});faceBear(f,33);f.walker.yaw=.3;f.walker.pitch=.1;
  assert.deepEqual(r.kit.carried,d);run.step(.016,fire);assert.equal(f.gun.bolts.length,1);
  const first=f.gun.bolts[0],expected=Ground.forward(.3-12*Math.PI/180,.1+15*Math.PI/180);
  for(const [axis,value] of Object.entries(expected))assert.ok(Math.abs(first['d'+axis]-value)<1e-9,axis);
@@ -49,14 +49,14 @@ test('custom forge pattern is carried, fired with both aim axes and keeps its de
 test('custom forge fire stays bounded and deterministic at both simulation rates',()=>{
  for(const dt of [.01,.05]){
   const d={speed:28,forge:{bolts:Array.from({length:6},(_,i)=>({yaw:i-3,pitch:12,delay:i*40}))}};
-  const {run,f}=landAt('degen',{sidearm:d});faceBear(f,33);let most=0,queued=0;
+  const {run,f}=landAt('dellin',{sidearm:d});faceBear(f,33);let most=0,queued=0;
   const events=steps(run,6,()=>{most=Math.max(most,f.gun.bolts.length);queued=Math.max(queued,f.gun.queue.length);return fire;},dt);
   assert.equal(events.filter(e=>e.kind==='shot').length,4);assert.ok(most<=12);assert.ok(queued<=6);
  }
 });
 
 test('Fire with nothing in the cutter\'s reach shoots the sidearm: two pistol bolts turn a bear 20 metres off, for the beam\'s 50 points',()=>{
- const {run,r,f}=landAt('degen'),b=faceBear(f,20),before=r.score;
+ const {run,r,f}=landAt('dellin'),b=faceBear(f,20),before=r.score;
  const events=steps(run,1.2,fire);
  const shots=events.filter(e=>e.kind==='shot');assert.ok(shots.length>=2,'shots: '+shots.length);
  assert.ok(shots.every(e=>e.frame==='pistol'&&e.bolts===1));
@@ -67,7 +67,7 @@ test('Fire with nothing in the cutter\'s reach shoots the sidearm: two pistol bo
 });
 
 test('one hit doesn\'t turn a bear; it waits for the second, however long after',()=>{
- const {run,f}=landAt('degen'),b=faceBear(f,20);
+ const {run,f}=landAt('dellin'),b=faceBear(f,20);
  steps(run,.05,fire);steps(run,2,{});
  assert.equal(b.hits,1);assert.equal(b.turned,false);
  assert.equal(steps(run,.05,fire).length>=0,true);steps(run,1,{});
@@ -75,7 +75,7 @@ test('one hit doesn\'t turn a bear; it waits for the second, however long after'
 });
 
 test('a bolt reaches 30 metres and no further: a bear 33 metres off is never hit',()=>{
- const {run,f}=landAt('degen'),b=faceBear(f,33);
+ const {run,f}=landAt('dellin'),b=faceBear(f,33);
  const events=steps(run,3,fire);
  assert.ok(events.some(e=>e.kind==='shot'));assert.equal(events.filter(e=>e.kind==='tagged').length,0);assert.equal(b.turned,false);
  // Bolts in flight go when their life is up.
@@ -83,7 +83,7 @@ test('a bolt reaches 30 metres and no further: a bear 33 metres off is never hit
 });
 
 test('with a cache in the cutter\'s reach, Fire cuts it open as before and fires nothing',()=>{
- const {run,f}=landAt('degen'),w=f.walker,c=f.caches[0];
+ const {run,f}=landAt('dellin'),w=f.walker,c=f.caches[0];
  Object.assign(w,{x:c.x+2,z:c.z,y:c.y,vx:0,vy:0,vz:0});w.yaw=Math.atan2(c.x-w.x,-(c.z-w.z));
  const events=steps(run,1.2,fire),cut=events.findIndex(e=>e.kind==='cache');
  assert.ok(cut>=0);assert.equal(events.slice(0,cut).filter(e=>e.kind==='shot').length,0);
@@ -92,7 +92,7 @@ test('with a cache in the cutter\'s reach, Fire cuts it open as before and fires
 });
 
 test('a bear in the beam\'s reach is turned by the beam, not shot at',()=>{
- const {run,f}=landAt('degen'),b=faceBear(f,8);
+ const {run,f}=landAt('dellin'),b=faceBear(f,8);
  const events=steps(run,1,fire),bull=events.findIndex(e=>e.kind==='bull');
  assert.ok(bull>=0);assert.equal(events.slice(0,bull).filter(e=>e.kind==='shot').length,0);assert.equal(b.turned,true);
  assert.equal(events[bull].by,undefined);
@@ -100,7 +100,7 @@ test('a bear in the beam\'s reach is turned by the beam, not shot at',()=>{
 
 test('every frame, however tuned, fires the same bolts a second; a volley of three comes a third as often',()=>{
  for(const frame of Kit.ORDER)for(const tune of [{},{speed:28,spread:1,gap:.1,size:.6},{speed:56,spread:0,gap:.04,size:1.6}]){
-  const {run,f}=landAt('degen',{sidearm:{frame,...tune},found:Kit.FOUND});faceBear(f,33);
+  const {run,f}=landAt('dellin',{sidearm:{frame,...tune},found:Kit.FOUND});faceBear(f,33);
   const events=steps(run,6,fire),n=events.filter(e=>e.kind==='shot').reduce((a,e)=>a+e.bolts,0);
   const volleys=events.filter(e=>e.kind==='shot').length,each=Kit.FRAMES[frame].bolts;
   assert.ok(Math.abs(n/6-1/Kit.BASE.cooldown)<each/6+.01,frame+': '+n/6+' bolts a second');
@@ -110,34 +110,34 @@ test('every frame, however tuned, fires the same bolts a second; a volley of thr
 });
 
 test('the same shots land at the same moments at any frame rate',()=>{
- const when=dt=>{const {run,r,f}=landAt('degen'),b=faceBear(f,22);let t=null;
+ const when=dt=>{const {run,r,f}=landAt('dellin'),b=faceBear(f,22);let t=null;
   for(let i=0;i<Math.round(1.5/dt)&&t===null;i++){run.step(dt,fire);if(b.turned)t=r.time;}return t;};
  const a=when(.008),b=when(.05);assert.ok(a!==null&&b!==null);assert.ok(Math.abs(a-b)<.06,a+' '+b);
 });
 
 test('a repeater\'s burst leaves its three bolts a gap apart, and the burst goes on if Fire is let go',()=>{
- const {run,f}=landAt('degen',{sidearm:{frame:'repeater',gap:.1},found:['repeater']});faceBear(f,33);
+ const {run,f}=landAt('dellin',{sidearm:{frame:'repeater',gap:.1},found:['repeater']});faceBear(f,33);
  run.step(.016,fire);assert.equal(f.gun.bolts.length,1);
  steps(run,.25,{});assert.equal(f.gun.bolts.length,3);
 });
 
 test('a scatter\'s fan leaves together, spread about the aim',()=>{
- const {run,f}=landAt('degen',{sidearm:{frame:'scatter',spread:1},found:['scatter']});faceBear(f,33);
+ const {run,f}=landAt('dellin',{sidearm:{frame:'scatter',spread:1},found:['scatter']});faceBear(f,33);
  run.step(.016,fire);const yaws=f.gun.bolts.map(b=>Math.atan2(b.dx,-b.dz));
  assert.equal(yaws.length,3);assert.ok(yaws[0]<yaws[1]&&yaws[1]<yaws[2]);
 });
 
 test('a frame not found can\'t be carried down: it\'s the pistol instead',()=>{
- const {r}=landAt('degen',{sidearm:{frame:'lance'},found:['scatter','nonsense',7]});
+ const {r}=landAt('dellin',{sidearm:{frame:'lance'},found:['scatter','nonsense',7]});
  assert.deepEqual(r.kit.found,['scatter']);assert.equal(r.kit.carried.frame,'pistol');
- assert.equal(landAt('degen',{sidearm:{frame:'lance'},found:['lance']}).r.kit.carried.frame,'lance');
+ assert.equal(landAt('dellin',{sidearm:{frame:'lance'},found:['lance']}).r.kit.carried.frame,'lance');
 });
 
 test('a valley has a sidearm crate one landing in two, laid out from the run: clear of the rocks, the caches and the cells',()=>{
  let crates=0;const n=60;
  for(let seed=1;seed<=n;seed++){
-  const galaxy=galaxyOf(5),run=Fight.createRun({galaxy,seed,at:indexOf(galaxy,'degen')});run.take('land');const f=run.state.fight;
-  const again=Fight.createRun({galaxy,seed,at:indexOf(galaxy,'degen')});again.take('land');
+  const galaxy=galaxyOf(5),run=Fight.createRun({galaxy,seed,at:indexOf(galaxy,'dellin')});run.take('land');const f=run.state.fight;
+  const again=Fight.createRun({galaxy,seed,at:indexOf(galaxy,'dellin')});again.take('land');
   assert.deepEqual(again.state.fight.crate,f.crate,'the same run, the same crate');
   if(!f.crate)continue;crates++;
   assert.ok(Kit.FOUND.includes(f.crate.frame));assert.equal(f.crate.taken,false);
@@ -154,7 +154,7 @@ function crateLanding(id,opts={}){
  throw new Error('no crate');
 }
 test('walking into the crate arms the pilot with its frame, kept from then on; Swap goes between it and the one carried down',()=>{
- const {run,r,f}=crateLanding('degen'),c=f.crate,w=f.walker;
+ const {run,r,f}=crateLanding('dellin'),c=f.crate,w=f.walker;
  assert.equal(run.swap(),false,'nothing to swap to yet');assert.equal(f.arms.using,'carried');
  Object.assign(w,{x:c.x+3,z:c.z,y:Ground.height(f.valley,c.x+3,c.z),vx:0,vy:0,vz:0});w.yaw=-Math.PI/2;
  const events=steps(run,1.5,{thrust:true});
@@ -167,8 +167,8 @@ test('walking into the crate arms the pilot with its frame, kept from then on; S
 });
 
 test('a crate of a frame already found arms the pilot all the same, and says it was had before',()=>{
- const first=crateLanding('degen'),frame=first.f.crate.frame;
- const {run,f}=crateLanding('degen',{found:[frame]}),c=f.crate,w=f.walker;
+ const first=crateLanding('dellin'),frame=first.f.crate.frame;
+ const {run,f}=crateLanding('dellin',{found:[frame]}),c=f.crate,w=f.walker;
  Object.assign(w,{x:c.x+3,z:c.z,y:Ground.height(f.valley,c.x+3,c.z),vx:0,vy:0,vz:0});w.yaw=-Math.PI/2;
  const armed=steps(run,1.5,{thrust:true}).find(e=>e.kind==='armed');assert.equal(armed.first,c.frame!==frame);
 });
@@ -182,12 +182,12 @@ test('the home record keeps the frames found, each once, in the frames\' order; 
 });
 
 test('bolts stop where they meet the ground',()=>{
- const {run,f}=landAt('degen'),w=f.walker;faceBear(f,33);w.pitch=-.6;
+ const {run,f}=landAt('dellin'),w=f.walker;faceBear(f,33);w.pitch=-.6;
  run.step(.016,fire);assert.equal(f.gun.bolts.length,1);steps(run,.3,{});assert.equal(f.gun.bolts.length,0);
 });
 
 test('aboard, the sidearm is put away: no bolts are left in flight',()=>{
- const {run,f}=landAt('degen');faceBear(f,33);run.step(.016,fire);assert.equal(f.gun.bolts.length,1);
+ const {run,f}=landAt('dellin');faceBear(f,33);run.step(.016,fire);assert.equal(f.gun.bolts.length,1);
  const w=f.walker;Object.assign(w,{x:f.pad.hatch.x+.5,z:f.pad.hatch.z,y:Ground.height(f.valley,f.pad.hatch.x+.5,f.pad.hatch.z),away:true});
  steps(run,.1,{});assert.equal(f.phase,'up');assert.equal(f.gun.bolts.length,0);
 });
@@ -200,7 +200,7 @@ function boltAt(f,b,short){
  f.gun.bolts.push({id:++f.gun.ids,x:e.x+u.x*k,y:e.y+u.y*k,z:e.z+u.z*k,dx:u.x,dy:u.y,dz:u.z,speed:40,left:.5,from:-Infinity,size:1,colour:'#ffffff',frame:'pistol'});
 }
 test('a bear a bolt turns while the beam is about to turn it is turned once: one bull, 50 points, and no other bear goes',()=>{
- const {run,r,f}=landAt('degen'),b=faceBear(f,8);b.hits=1;
+ const {run,r,f}=landAt('dellin'),b=faceBear(f,8);b.hits=1;
  const other={...b,id:'bearO',x:b.x+40,z:b.z+40,hits:0};other.y=Ground.height(f.valley,other.x,other.z);f.pack.bears.push(other);
  f.walker.cut={id:b.id,held:Ground.BEAM.hold-.03};boltAt(f,b,.9+.4);
  const before=r.score;run.step(.05,fire);
@@ -208,14 +208,14 @@ test('a bear a bolt turns while the beam is about to turn it is turned once: one
  assert.deepEqual(f.pack.bears.map(x=>x.id),['bearO']);assert.equal(f.pack.bulls.length,1);
 });
 test('a bolt behind one that turns a bear flies on past it to the bear behind, at any frame rate',()=>{
- const rear=dt=>{const {run,f}=landAt('degen'),front=faceBear(f,20);front.hits=1;
+ const rear=dt=>{const {run,f}=landAt('dellin'),front=faceBear(f,20);front.hits=1;
   const back={...front,id:'bearB',x:front.x,z:front.z-1.6,hits:0};back.y=front.y;f.pack.bears.push(back);
   boltAt(f,front,1.1);boltAt(f,front,1.6);
   for(let t=0;t<.3-1e-9;t+=dt)run.step(dt,{});return back.hits||0;};
  assert.equal(rear(.005),rear(.05));assert.equal(rear(.05),1);
 });
 test('bolts in flight hit nothing once the pilot is aboard',()=>{
- const {run,r,f}=landAt('degen'),w=f.walker,h=f.pad.hatch,b=faceBear(f,20);b.hits=1;
+ const {run,r,f}=landAt('dellin'),w=f.walker,h=f.pad.hatch,b=faceBear(f,20);b.hits=1;
  Object.assign(w,{x:h.x+.5,z:h.z,y:Ground.height(f.valley,h.x+.5,h.z),away:true});
  boltAt(f,b,1.6);const before=r.score;run.step(.05,{});
  const kinds=r.events.map(e=>e.kind);assert.ok(kinds.includes('aboard'));

@@ -1,12 +1,12 @@
-// Flying the Taurus in No Man's Keys (static/keys/rules.js), without a browser: it turns, climbs within its limits,
+// Flying the Taurus in Wildwake (static/keys/rules.js), without a browser: it turns, climbs within its limits,
 // thrusts, boosts, brakes and keeps under its top speed; it can choose only a system a lane leads to, a jump takes it
 // there and arrives, flying close to a star arrives too, and a run replays exactly.
 const test=require('node:test');const assert=require('node:assert/strict');
 const World=require('./static/keys/world.js'),Rules=require('./static/keys/rules.js');
 
 const coin=(id,rank,change,home)=>({id,name:id,rank,price:1,market_cap:1e12/Math.pow(rank,1.7),change_24h:change,labels:[],home});
-const snapshot={coins:Array.from({length:30},(_,i)=>coin('coin-'+i,i+1,(i%9)-4,i===0?null:['ethereum','solana','base'][i%3])),
- constellations:[{id:'ethereum',name:'Ethereum',supported:true},{id:'solana',name:'Solana',supported:true},{id:'base',name:'Base',supported:true}],
+const snapshot={coins:Array.from({length:30},(_,i)=>coin('coin-'+i,i+1,(i%9)-4,i===0?null:['glass-verge','starherd-reach','ember-drift'][i%3])),
+ constellations:[{id:'glass-verge',name:'Glass Verge',supported:true},{id:'starherd-reach',name:'Starherd Reach',supported:true},{id:'ember-drift',name:'Ember Drift',supported:true}],
  fetched_at:'2026-10-24T12:00:00Z'};
 const fly=(seed=4)=>Rules.createFlight({galaxy:World.build(snapshot,seed)});
 const run=(f,seconds,input={})=>{for(let t=0;t<seconds;t+=.016)f.step(.016,input);};
@@ -122,7 +122,7 @@ test('a market shift swaps in new storms mid-flight without moving the ship',()=
 
 // A run starts the ship a little way off its first star, and a jump ends a little way off the star it reached. Where
 // another star was close by, that place could sit inside the other's arrival distance, so the ship "arrived" there at once
-// (seen as a flaky browser test: "Arrived at Aerodrome" on a run started at home, Degen). Both places now keep clear of
+// (seen as a flaky browser test: "Arrived at Aerowen" on a run started at home, Dellin). Both places now keep clear of
 // every other star.
 test('a run starts, and a jump ends, clear of every other star, so the ship never arrives somewhere else at once',()=>{
  let starts=0,ends=0;

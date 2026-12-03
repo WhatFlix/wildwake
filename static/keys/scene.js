@@ -1,9 +1,9 @@
-// No Man's Keys (working title; docs/NO_MANS_KEYS.md): drawing the galaxy in 3D with three.js, kept in SEB's own files.
+// Wildwake (docs/WILDWAKE.md): drawing the galaxy in 3D with three.js, kept in the game's own files.
 //
-// Every star system is one point of light, sized by its coin's market value. Storms show as a cyan halo that grows with
-// the storm level, whichever way the coin moved. Uncharted systems have a faint grey-violet halo of their own, so a move
+// Every star system is one point of light, sized by its star's greatness. Storms show as a cyan halo that grows with
+// the storm level, whichever way the wind blows. Uncharted systems have a faint grey-violet halo of their own, so weather
 // that couldn't be read never looks calm. The system the ship is in is drawn up close: its star, its world (a pattern
-// made from the coin's own seed), and the lanes out of it. The ship is the Taurus, built from a few shapes until Seb's
+// made from the star's own seed), and the lanes out of it. The ship is the Taurus, built from a few shapes until Seb's
 // model comes in.
 //
 // A fight (static/keys/fight.js) is drawn round the world: bears with round brown heads in glass space helmets, gold
@@ -57,7 +57,7 @@ import {buildShip} from "./shipwright.js";
 
 const World=window.SebKeysWorld,Sway=window.SebKeysSway,Missions=window.SebKeysMissions,LAND=Missions.MISSIONS.land;
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
-const CYAN=new THREE.Color("#7debe8"),UNCHARTED=new THREE.Color("#9a94b8"),HELD=new THREE.Color("#e0cb9c");
+const CYAN=new THREE.Color("#7debe8"),UNCHARTED=new THREE.Color("#9a94b8");
 // The laser's own green, as in Bearfall; sparks from a hit on the ship are warm, and a bear reaching the world kicks up dust.
 const SPARK={laser:new THREE.Color("#5dff9a"),hit:new THREE.Color("#ffc89a"),land:new THREE.Color("#c9a585")};
 // A wave has at most 12 bears (static/keys/fight.js, BEAR.most), and each Panda among them that's turned leaves two cubs
@@ -83,11 +83,6 @@ function worldTexture(sys){
   else{x.beginPath();x.moveTo(r()*256,r()*128);for(let k=0;k<6;k++)x.lineTo(r()*256,r()*128);x.closePath();x.fill();}
  }
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=THREE.RepeatWrapping;return t;
-}
-// A thin ring, for the coins the account holds (setHeld): a shape round the star, not only a colour.
-function ringTexture(){
- const c=document.createElement("canvas");c.width=c.height=128;const x=c.getContext("2d");
- x.strokeStyle="#ffffff";x.lineWidth=7;x.beginPath();x.arc(64,64,52,0,Math.PI*2);x.stroke();return new THREE.CanvasTexture(c);
 }
 function glowTexture(){
  const c=document.createElement("canvas");c.width=c.height=128;const x=c.getContext("2d"),g=x.createRadialGradient(64,64,0,64,64,64);
@@ -325,7 +320,7 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
    laneLines=new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:CYAN,transparent:true,opacity:.1,depthWrite:false}));scene.add(laneLines);
    localIndex=-1;laneKey="";
   }
-  // Halos follow the storms, one size a storm level, so a market shift redraws only these. Uncharted systems have
+  // Halos follow the storms, one size a storm level, so a change in the weather redraws only these. Uncharted systems have
   // their own faint grey-violet halo.
   drop(haloGroup);haloGroup=new THREE.Group();haloCount=0;
   for(let level=1;level<=4;level++){
@@ -335,20 +330,6 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
   const lost=galaxy.systems.filter(s=>!s.port&&s.uncharted);
   if(lost.length){const p=points(lost,24,.4,()=>UNCHARTED);p.userData={level:0,size:24};haloGroup.add(p);haloCount+=lost.length;}
   scene.add(haloGroup);
-  setHeld(heldIds);
- }
- // The coins the account holds, as Market in orbit rings them: a thin gold ring round each one's star, by exact
- // CoinGecko id. It says only that a coin is held, never how much, and it changes nothing in the game.
- const ringMap=ringTexture(),heldSize=22*renderer.getPixelRatio();let heldIds=[],heldGroup=null,heldCount=0;
- function setHeld(ids){
-  heldIds=Array.isArray(ids)?ids.filter(id=>typeof id==="string"):[];
-  if(heldGroup){scene.remove(heldGroup);heldGroup.geometry.dispose();heldGroup.material.dispose();heldGroup=null;}heldCount=0;
-  if(!galaxy||galaxy.practice)return heldCount;
-  const want=new Set(heldIds),list=galaxy.systems.filter(s=>s&&s.coin&&want.has(s.coin.id));if(!list.length)return heldCount;
-  // The same size on screen near and far, so a held star far off still shows its ring; in its own system the ring sits
-  // inside the star and the line says it instead.
-  heldGroup=points(list,heldSize,.9,()=>HELD);Object.assign(heldGroup.material,{map:ringMap,blending:THREE.NormalBlending,sizeAttenuation:false});
-  scene.add(heldGroup);heldCount=list.length;return heldCount;
  }
 
  // The system the ship is in, up close: its star, and its world turning on its own axis, with rings and moons for the
@@ -697,7 +678,7 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
  const eyeRings=[0,1,2].map(i=>{const ring=new THREE.Mesh(new THREE.TorusGeometry(1,.03,8,72),new THREE.MeshBasicMaterial({color:"#dff4ff",transparent:true,
   opacity:.55-.12*i,depthWrite:false,blending:THREE.AdditiveBlending}));ring.scale.setScalar(1-.22*i);ring.rotation.x=Math.PI/2+.25*i;eye.add(ring);return ring;});
  eye.visible=false;scene.add(eye);
- // URSA's heart, beyond the core (docs/NO_MANS_KEYS.md, "The story"): a vast dark sphere, the deep blue of URSA's own
+ // URSA's heart, beyond the core (docs/WILDWAKE.md, "The story"): a vast dark sphere, the deep blue of URSA's own
  // portrait, with a pale light at its heart that breathes slowly, and two slow rings of its stars round it. It's only
  // drawn while the flight to it is under way. With reduced motion it holds still.
  const heart=new THREE.Group();
@@ -783,7 +764,7 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
  let wreckOf=null,wreckTime=0;
  // A sealed hatch glows brighter the more hits it has taken, and flashes for a moment at each one; with reduced motion
  // it only grows brighter, hit by hit.
- // A Whale's arrival (docs/NO_MANS_KEYS.md, "The Whale"): the dark falls as it comes, the system's star and the light
+ // A Whale's arrival (docs/WILDWAKE.md, "The Whale"): the dark falls as it comes, the system's star and the light
  // round it dimming over a few seconds while it's there and coming back once it's gone, and its harvesters' lamps wake
  // one after another. Nothing moves that could be shot at: it's only light. With reduced motion the light is dimmed at
  // once and the lamps are all lit.
@@ -1008,7 +989,7 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
  }
  function info(){return {quality,bloom:!!post,heart:heart.visible,sky:!!sky,ground:onGround?surface.info():null,look:{yaw:+lookAt.yaw.toFixed(3),pitch:+lookAt.pitch.toFixed(3)},deck:onDeck?deckView.info():null,berth:onBerth,carrierPaint:carrierMade?carrierMade.paint:"starherd",carrierHull:"#"+carrierHull.color.getHexString(),air:veil.visible?+veil.material.opacity.toFixed(2):0,trail:trails[0].size,trailLit:trails[0].lit,motes:motesShown,spikes:spikeCount,
   systems:galaxy?galaxy.systems.length:0,lanes:galaxy?galaxy.lanes.length:0,local:localIndex,streaks:streaking,
-  halos:haloCount,held:heldCount,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,fov:Math.round(camera.fov),...counts,worldShield:worldShield.visible,shipShield:shipShield.visible,
+  halos:haloCount,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,fov:Math.round(camera.fov),...counts,worldShield:worldShield.visible,shipShield:shipShield.visible,
   dust:!!(local&&local.userData.dust),rings:!!(local&&local.userData.rings),moons:local?local.userData.moons.length:0,
   view,cockpit:view==="cockpit"?{...cockpit.info(),mask:cockpit.maskOnce(camera)}:null,ship:ship.visible,design:body.userData.design,fitted:[...(body.userData.fitted||[])],engines:body.userData.nozzles.length,
   sway:{x:body.position.x,y:body.position.y,z:body.position.z,roll:body.rotation.z,pitch:body.rotation.x,yaw:body.rotation.y,
@@ -1018,6 +999,6 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
  const setFootView=v=>surface.setFootView(v),setDriveView=v=>surface.setDriveView(v);
  // The pilot's suit on foot (static/keys/suit.js's look()).
  const setSuit=look=>surface.setSuit(look);
- return {setGalaxy,setHeld,render,resize,project,screen,reach,pick,setView,setFootView,setDriveView,setSuit,setShip,setFitted,setLook,setCarrier,setCrew,info,
+ return {setGalaxy,render,resize,project,screen,reach,pick,setView,setFootView,setDriveView,setSuit,setShip,setFitted,setLook,setCarrier,setCrew,info,
   lights:{toggle:switchLights,flash:flashLights}};
 }

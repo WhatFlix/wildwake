@@ -1,4 +1,4 @@
-// No Man's Keys (working title; docs/NO_MANS_KEYS.md): flying the Taurus through the market's galaxy, one step of time
+// Wildwake (docs/WILDWAKE.md): flying the Taurus through the galaxy, one step of time
 // at a time, with no drawing. The ship turns, climbs and dives, thrusts, boosts (a harder thrust) and brakes, and keeps
 // under its top speed. It turns at a steady rate while a key is held, or by the angle a drag on the screen asks for.
 // Systems are joined by jump lanes: choose a system a lane leads to and jump, and the ship crosses in a moment. Flying
@@ -132,7 +132,7 @@ function createFlight({galaxy,at,fly}={}){
   }
   return g;
  }
- // A market shift swaps in the same galaxy with new storms; where everything is stays the same.
+ // A change in the weather swaps in the same galaxy with new storms; where everything is stays the same.
  function setGalaxy(next){g.galaxy=next;}
  return {state:g,step,target,nextTarget,jump,setGalaxy};
 }

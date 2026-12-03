@@ -1,6 +1,6 @@
 (function(root){
 "use strict";
-// No Man's Keys (docs/NO_MANS_KEYS.md, "A controller"): a game controller, read the way the browser reports one with
+// Wildwake (docs/WILDWAKE.md, "A controller"): a game controller, read the way the browser reports one with
 // the standard layout, as a PS4 controller is over USB or Bluetooth. Pure: what a controller's sticks and buttons are
 // doing, what was pressed since the last look, and what that asks of the ship, the pilot on foot or a card. The page
 // (static/keys/page.js) looks at the controller each frame. Nothing is installed, and nothing is sent anywhere.

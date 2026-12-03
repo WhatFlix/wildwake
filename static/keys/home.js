@@ -5,16 +5,16 @@ const Parts=typeof module!=="undefined"?require("./parts.js"):root.SebKeysParts;
 const Mine=typeof module!=="undefined"?require("./mine.js"):root.SebKeysMine;
 const Post=typeof module!=="undefined"?require("./postcode.js"):root.SebKeysPostcode;
 const Places=typeof module!=="undefined"?require("./places.js"):root.SebKeysPlaces;
-// Wildwake (docs/NO_MANS_KEYS.md, "Wildwake, milestone 1: the home sector"): the home sector, kept on this device. Pure:
+// Wildwake (docs/WILDWAKE.md, "Wildwake, milestone 1: the home sector"): the home sector, kept on this device. Pure:
 // the record, its checks, which worlds can be a home and where a run starts; static/keys/home_page.js shows it and
 // static/keys/page.js keeps it.
 //
-// A home is a world, kept by its coin's exact id (rule 6). It's chosen from the market snapshot's worlds, never from
-// the account's coins (nothing here reads a holding), and it's worth nothing anywhere: it's only where runs start, and
+// A home is a world, kept by its star's exact id. It's chosen from the galaxy's worlds, and it's worth nothing
+// anywhere: it's only where runs start, and
 // where the home sector's freighter, outposts and mine will be. A practice galaxy's made-up worlds have a home of their
 // own, kept apart.
 const VERSION=1;
-// Which worlds can be a home: calm ones among the market's largest coins (a galaxy's first systems, in order of size),
+// Which worlds can be a home: calm ones among the galaxy's greatest stars (its first systems, in order of size),
 // so the choice is the same whatever a run's seed lays out, and a home is near the core. With none calm, breezy ones.
 const AMONG=16,MOST=6;
 const ID=/^[a-z0-9][a-z0-9._-]{0,79}$/i;
@@ -58,7 +58,7 @@ function cleanResources(v){
  for(const [id,n] of Object.entries(v))if(ID.test(id)&&typeof n==="number"&&Number.isFinite(n)&&n>=1)out[id]=Math.min(Mine.MOST_HELD,Math.floor(n));
  return out;
 }
-// Friends' outposts opened from their codes (static/keys/postcode.js, docs/NO_MANS_KEYS.md, "Showing a friend"), by
+// Friends' outposts opened from their codes (static/keys/postcode.js, docs/WILDWAKE.md, "Showing a friend"), by
 // world id: what's built there, whose it is and when it was opened. Up to 8, the oldest going first. A visit is only
 // seen: nothing in this game can change a friend's outpost.
 const MOST_VISITS=8;
@@ -70,7 +70,7 @@ function cleanVisits(v){
  for(const [id,x] of list.slice(0,MOST_VISITS))out[id]=x;
  return out;
 }
-// The places found on worlds (static/keys/places.js, docs/NO_MANS_KEYS.md, "Wildwake, milestone 2"), by world (its coin's
+// The places found on worlds (static/keys/places.js, docs/WILDWAKE.md, "Wildwake, milestone 2"), by world (its coin's
 // exact id, rule 6): when each place was found, when the waymark was seen, for the veins and wrecks when one was last
 // dug or cut, and when the world was last landed on. Only a world's own place ids, each with a time that can be read; a
 // world with nothing found, seen, dug or cut is none, whenever it was landed on. At most this many worlds, the one
@@ -141,7 +141,7 @@ function tidy(r){
 function read(text){try{return tidy(JSON.parse(String(text||"")));}catch(_){return tidy(null);}}
 const write=r=>JSON.stringify(tidy(r));
 const fresh=()=>tidy(null);
-// One more person brought home, out of a Whale in the market's galaxy (a practice galaxy's are made up, so never).
+// One more person brought home, out of a Whale in the galaxy (a practice galaxy's are made up, so never).
 const MOST_BROUGHT=9999;
 function bringHome(r,n=1){const d=tidy(r),k=Number.isSafeInteger(n)&&n>0?n:0;return tidy({...d,brought:d.brought+k});}
 
@@ -171,7 +171,7 @@ function startAt(r,galaxy){
  return sys?{index:sys.index,home,missing:false}:{index:0,home,missing:true};
 }
 const needs=(r,galaxy)=>!tidy(r)[which(galaxy)];
-// Home's freighter for a run in this galaxy: at the market's home, found by its exact id, never in a practice galaxy
+// Home's freighter for a run in this galaxy: at the pilot's home, found by its exact id, never in a practice galaxy
 // (its made-up worlds free nothing), and none with no home or one this galaxy hasn't got.
 function haulFor(r,galaxy){
  if(isPractice(galaxy))return null;
@@ -223,7 +223,7 @@ function collect(r,sys,now=Date.now()){
  const record=tidy({...d,mines:{...d.mines,[id]:mine},resources:{...d.resources,[id]:(own(d.resources,id)||0)+got}});
  return {record,got,resource,mine:record.mines[id]};
 }
-// What resources build (docs/NO_MANS_KEYS.md, "What resources build"): components made from what the mines have dug,
+// What resources build (docs/WILDWAKE.md, "What resources build"): components made from what the mines have dug,
 // from any worlds. Trim vanes take 16. The heat shield is freed by the Long Haul, never made.
 // What each component takes, in resources the mines and veins have dug, from any worlds (the heat shield is freed by
 // the Long Haul, never made). The ones built at the workshop's fabricator cost more, as they do more.

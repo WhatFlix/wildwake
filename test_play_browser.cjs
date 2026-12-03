@@ -1,4 +1,4 @@
-// No Man's Keys (index.html, static/keys/) in a real browser, drawing with WebGL: the first card, the galaxy
+// Wildwake (index.html, static/keys/) in a real browser, drawing with WebGL: the first card, the galaxy
 // built from the market snapshot, flying, choosing a system and jumping there, the last galaxy this device read or a
 // practice galaxy when the market can't be read, a market shift that changes storms and moves nothing, touch, pausing,
 // fighting the bears round a stormy world, the end of a run, the best score kept on the device and the same galaxy
@@ -15,11 +15,11 @@ const coin=(id,name,rank,change,home,extra={})=>({id,name,symbol:id.slice(0,4),r
 // A labelled, made-up snapshot in the shape /api/market-orbit answers.
 function snapshot(changes={}){
  return {ok:true,fetched_at:new Date(2026,9,21,15,52).toISOString(),available:true,
-  coins:[coin('bitcoin','Bitcoin',1,1.2,null),coin('ethereum','Ethereum',2,-2.5,'ethereum'),coin('tether','Tether',3,.01,'ethereum',{labels:['Stablecoin']}),
-   coin('solana','Solana',4,-6.4,'solana'),coin('dogecoin','Dogecoin',5,12,null),coin('jupiter','Jupiter',6,-22,'solana'),
-   coin('bonk','Bonk',7,null,'solana'),coin('aerodrome','Aerodrome',8,3,'base'),coin('degen','Degen',9,-1,'base'),coin('pepe','Pepe',10,30,'ethereum')]
+  coins:[coin('corvane','Corvane',1,1.2,null),coin('elthera','Elthera',2,-2.5,'glass-verge'),coin('harbren','Harbren',3,.01,'glass-verge',{labels:['Port']}),
+   coin('sunmere','Sunmere',4,-6.4,'starherd-reach'),coin('dapple','Dapple',5,12,null),coin('tamsin','Tamsin',6,-22,'starherd-reach'),
+   coin('brindle','Brindle',7,null,'starherd-reach'),coin('aerowen','Aerowen',8,3,'ember-drift'),coin('dellin','Dellin',9,-1,'ember-drift'),coin('pelham','Pelham',10,30,'glass-verge')]
    .map(c=>({...c,...(changes[c.id]||{})})),
-  constellations:[{id:'ethereum',name:'Ethereum',supported:true},{id:'solana',name:'Solana',supported:true},{id:'base',name:'Base',supported:true}]};
+  constellations:[{id:'glass-verge',name:'Glass Verge',supported:true},{id:'starherd-reach',name:'Starherd Reach',supported:true},{id:'ember-drift',name:'Ember Drift',supported:true}]};
 }
 // What the page asked for, besides itself and its files, is in asked. Its one read of the holdings (/api/portfolios,
 // for the gold rings) is counted apart, in holdings, and answered with none unless a test gives some. The pause card's
@@ -80,14 +80,14 @@ test('Wildwake starts on a card that says it\'s only a game, then builds the gal
  await begin(page);
  await expect(card).toBeHidden();await expect(page.locator('#keys-hud')).toBeVisible();
  const now=await view(page);
- expect(now).toMatchObject({started:true,practice:false,system:{id:'bitcoin',name:'Bitcoin',core:true,storm:'Calm'},galaxy:{systems:10}});
- expect(now.galaxy.sectors).toEqual(['Ethereum','Solana','Base','Deep space']);
+ expect(now).toMatchObject({started:true,practice:false,system:{id:'corvane',name:'Corvane',core:true,storm:'Calm'},galaxy:{systems:10}});
+ expect(now.galaxy.sectors).toEqual(['Glass Verge','Starherd Reach','Ember Drift','Deep space']);
  expect(now.storms).toEqual({Calm:2,Breezy:2,Stormy:1,Severe:1,Tempest:2,port:1,uncharted:1});
  // It draws: stars, lanes, the system up close and the ship. Storm halos for every stormy or uncharted system.
  expect(now.scene.calls).toBeGreaterThan(4);expect(now.scene.halos).toBe(7);expect(now.scene.local).toBe(0);
- await expect(page.locator('#keys-system')).toHaveText('Bitcoin');await expect(page.locator('#keys-sector')).toHaveText('The core · Deep space');
+ await expect(page.locator('#keys-system')).toHaveText('Corvane');await expect(page.locator('#keys-sector')).toHaveText('The core · Deep space');
  await expect(page.locator('#keys-storm')).toHaveText('Calm · moved 1.2% in 24 hours');
- // Bitcoin launched in January 2009, so on the snapshot's day its world has rings and three moons, and says why.
+ // Corvane launched in January 2009, so on the snapshot's day its world has rings and three moons, and says why.
  await expect(page.locator('#keys-age')).toHaveText('Launched in 2009 · 17 years: rings and 3 moons');
  expect(now.scene).toMatchObject({rings:true,moons:3});
  // Where the stars came from and when they were read is always on screen; the run's code is behind More.
@@ -127,8 +127,8 @@ test('with motion on, a jump streaks and widens the view',async({page})=>{
 test('storms are written in words: a bear siege, a stampede, a quiet port and an uncharted system, each with its coin\'s age where it is on record',async({page})=>{
  allow(90000);
  const {errors}=await open(page);await begin(page);
- // The snapshot's order is the galaxy's: Solana is index 3, Tether 2, Aerodrome 7 and Bonk 6. Solana launched in 2020
- // and Tether in 2014; Aerodrome and Bonk have no launch on record, so no age and no rings or moons.
+ // The snapshot's order is the galaxy's: Sunmere is index 3, Harbren 2, Aerowen 7 and Brindle 6. Sunmere launched in 2020
+ // and Harbren in 2014; Aerowen and Brindle have no launch on record, so no age and no rings or moons.
  const say=async(index,text,age,marks)=>{
   const at=await goTo(page,index);expect(at.system.index).toBe(index);await expect(page.locator('#keys-storm')).toHaveText(text);
   if(age)await expect(page.locator('#keys-age')).toHaveText(age);else await expect(page.locator('#keys-age')).toBeHidden();
@@ -168,14 +168,14 @@ test('when the market can\'t be read, the last galaxy this device read is offere
  // A later visit can't read the market at first. It says so, with the saved galaxy's time, and offers it or a practice
  // galaxy; the market comes back four minutes after the first read.
  const later=await page.context().newPage();
- const second=await open(later,n=>n?{...snapshot({bitcoin:{change_24h:8}}),fetched_at:new Date(2026,9,21,16,4).toISOString()}:503);
+ const second=await open(later,n=>n?{...snapshot({corvane:{change_24h:8}}),fetched_at:new Date(2026,9,21,16,4).toISOString()}:503);
  await later.locator('#keys-start').click();
  await expect(later.locator('#keys-offline')).toBeVisible();await expect(later.locator('#keys-intro')).toBeHidden();
  await expect(later.locator('#keys-offline-text')).toHaveText('This device kept the last galaxy it read, from today at 3:52 PM. Its storms are the market as it was then, not now. A practice galaxy has made-up stars.');
  await expect(later.locator('#keys-saved')).toBeFocused();
  await later.locator('#keys-saved').click();await skipHome(later);await later.waitForFunction(()=>window.SebKeysView.state().started);await later.clock.runFor(100);
  let now=await view(later);
- expect(now).toMatchObject({practice:false,saved:true,system:{id:'bitcoin',storm:'Calm'}});expect(now.galaxy).toEqual(built.galaxy);
+ expect(now).toMatchObject({practice:false,saved:true,system:{id:'corvane',storm:'Calm'}});expect(now.galaxy).toEqual(built.galaxy);
  await expect(later.locator('#keys-offline')).toBeHidden();
  await expect(later.locator('#keys-source')).toHaveText('Saved market data, read today at 3:52 PM.');
  await expect(later.locator('#keys-say')).toHaveText(/^The market couldn't be read, so this is the last galaxy this device read, from today at 3:52 PM\./);
@@ -204,7 +204,7 @@ test('when the market can\'t be read, the last galaxy this device read is offere
 });
 
 test('five minutes on, the market is read again: storms change and nothing moves',async({page})=>{
- const {errors,asked}=await open(page,n=>n?snapshot({ethereum:{change_24h:-14},bitcoin:{change_24h:8}}):snapshot());await begin(page);
+ const {errors,asked}=await open(page,n=>n?snapshot({elthera:{change_24h:-14},corvane:{change_24h:8}}):snapshot());await begin(page);
  const before=await view(page);expect(before.system.storm).toBe('Calm');
  await page.clock.fastForward(5*60*1000+1000);await page.clock.runFor(200);
  await expect(page.locator('#keys-say')).toHaveText('The market shifted: 2 systems\' storms grew, and each offers a bonus defence.');
@@ -456,7 +456,7 @@ test('each system lists its missions: a salvage cracks open a wreck for pods for
  allow(90000);
  const {errors,asked}=await open(page);await begin(page);
  // The core is calm, so it offers a salvage, a recon or a landing. A tap or click on a button takes it.
- await expect(page.locator('#keys-say')).toHaveText(/^Arrived at the core: Bitcoin\. 3 missions here: Salvage, scan the anomalies or land and explore\. (Press 1, 2 or 3 to take one|Tap one below to take it)\.$/);
+ await expect(page.locator('#keys-say')).toHaveText(/^Arrived at the core: Corvane\. 3 missions here: Salvage, scan the anomalies or land and explore\. (Press 1, 2 or 3 to take one|Tap one below to take it)\.$/);
  await expect(page.locator('#keys-offers .keys-offer-name')).toHaveText(['Salvage','Scan the anomalies','Land and explore']);
  await expect(page.locator('#keys-offers .keys-offer-detail')).toHaveText(['3 seams to crack · 6 pods for the hangar','3 anomalies to scan in 75 seconds · 150 for all of them','3 caches to find · 150 for finding them all']);
  await page.locator('#keys-offers .keys-offer').first().click();
@@ -475,7 +475,7 @@ test('each system lists its missions: a salvage cracks open a wreck for pods for
  await expect(page.locator('#keys-fight')).toHaveText('Salvage · 1 of 3 seams cracked · 1 of 6 pods');
  await expect(page.locator('#keys-hold')).toHaveText(item==='part'?'Hold: 1 part · 0 paint pots':'Hold: 0 parts · 1 paint pot');
  expect((await view(page)).score).toBe(40);
- // Dogecoin is severe: a defence, a storm run, a raid or an escort. 2 takes the storm run.
+ // Dapple is severe: a defence, a storm run, a raid or an escort. 2 takes the storm run.
  now=await goTo(page,4);expect(now.offers).toEqual(['defend','storm','raid','escort']);
  await expect(page.locator('#keys-offers .keys-offer-name')).toHaveText(['Defend the world','Storm run','Raid the mothership','Escort the convoy']);
  await expect(page.locator('#keys-offers .keys-offer-detail')).toHaveText(['4 waves · 750 for defending','5 gates in 45 seconds','4 generators · 3 turrets · 900 for the core','4 freighters to see through · 4 raids · 750 for all of them']);
@@ -561,7 +561,7 @@ const targetsOf=(page,kind)=>page.evaluate(kind=>window.SebKeysView.run.state.fi
 
 test('a raid\'s mothership: its generators lock the sights and go down, the core\'s shield holds till the last, a turret\'s bolt costs a shield, the bay shuts, and the mothership blows as the ship gets clear',async({page})=>{
  allow(120000);
- const {errors,asked}=await open(page,()=>snapshot({bitcoin:{change_24h:7.2}}));await begin(page);
+ const {errors,asked}=await open(page,()=>snapshot({corvane:{change_24h:7.2}}));await begin(page);
  // The core is stormy: a defence, a raid, an escort or a landing. 2 takes the raid.
  await expect(page.locator('#keys-offers .keys-offer-name')).toHaveText(['Defend the world','Raid the mothership','Escort the convoy','Land and explore']);
  await expect(page.locator('#keys-offers .keys-offer-detail')).toHaveText(['3 waves · 500 for defending','3 generators · 2 turrets · 600 for the core',
@@ -633,7 +633,7 @@ const landingAt=(page,k)=>page.evaluate(k=>{const r=window.SebKeysView.run.state
 // anomalies to scan. Each says what it asks on the board and when it's taken, keeps an objective line, marks where to
 // go, draws what it's about and pays in points when it's done.
 test('an escort: the convoy and its jump ring are drawn and marked, raids come at it, a dent is said, and seeing it through pays its share',async({page})=>{
- const {errors,asked}=await open(page,()=>snapshot({bitcoin:{change_24h:7.2}}));await begin(page);
+ const {errors,asked}=await open(page,()=>snapshot({corvane:{change_24h:7.2}}));await begin(page);
  await expect(page.locator('#keys-offers .keys-offer-name')).toHaveText(['Defend the world','Raid the mothership','Escort the convoy','Land and explore']);
  await page.keyboard.press('3');let now=await view(page);
  expect(now.fight).toMatchObject({kind:'escort',ships:3,through:0,lost:0,raid:0,raids:3,hulls:[3,3,3]});
@@ -891,11 +891,11 @@ async function landOut(page){
  await page.evaluate(()=>{const r=window.SebKeysView.run.state,f=r.fight;f.phase='down';f.since=r.time;});
  await landingAt(page,LAND_OUT);return until(page,s=>s.fight.phase==='ground');
 }
-// Walking out (docs/NO_MANS_KEYS.md, "Wildwake, milestone 2", step 3): up a pass and through the city's street into the
+// Walking out (docs/WILDWAKE.md, "Wildwake, milestone 2", step 3): up a pass and through the city's street into the
 // open country, where the world is drawn in tiles round the pilot, inside the valley's frame budget.
 test('a pilot walks out up a pass and through the city into the open country, drawn in tiles round them, inside the frame budget',async({page})=>{
  allow(150000);
- const {errors}=await open(page,()=>snapshot({bitcoin:{change_24h:-3}}));await begin(page);
+ const {errors}=await open(page,()=>snapshot({corvane:{change_24h:-3}}));await begin(page);
  const offers=(await view(page)).offers;await page.keyboard.press(String(offers.indexOf('land')+1));await page.clock.runFor(100);
  let now=await landOut(page);
  // In the valley, below the ridges' top, nothing past them shows: no tiles are drawn, and the valley's ground is its own.
@@ -922,7 +922,7 @@ test('a pilot walks out up a pass and through the city into the open country, dr
 
 test('walking past the world\'s edge comes round to the other side, the ground already drawn going round with the pilot',async({page})=>{
  allow(150000);
- const {errors}=await open(page,()=>snapshot({bitcoin:{change_24h:-3}}));await begin(page);
+ const {errors}=await open(page,()=>snapshot({corvane:{change_24h:-3}}));await begin(page);
  const offers=(await view(page)).offers;await page.keyboard.press(String(offers.indexOf('land')+1));await page.clock.runFor(100);
  await landOut(page);
  const H=1200,where=()=>page.evaluate(()=>{const w=window.SebKeysView.run.state.fight.walker;return {x:w.x,z:w.z};});
@@ -942,12 +942,12 @@ test('walking past the world\'s edge comes round to the other side, the ground a
  expect(errors).toEqual([]);
 });
 
-// Places to find (docs/NO_MANS_KEYS.md, "Wildwake, milestone 2", step 4): each world's places drawn out in the open
+// Places to find (docs/WILDWAKE.md, "Wildwake, milestone 2", step 4): each world's places drawn out in the open
 // country, the compass strip on foot pointing the way, a place walked up to found and kept on the device, and the
 // waymark seen from within the haze, then on the compass too.
 test('out in the open country the compass points the way to the ship and the nearest place, a place walked up to is found and kept, the waymark once seen is on the compass, and the cutter digs a vein and cuts a wreck',async({page})=>{
  allow(150000);
- const {errors}=await open(page,()=>snapshot({bitcoin:{change_24h:-3}}));await begin(page);
+ const {errors}=await open(page,()=>snapshot({corvane:{change_24h:-3}}));await begin(page);
  // In flight, there's no compass: it's for finding the way on foot.
  await expect(page.locator('#keys-compass')).toBeHidden();
  const offers=(await view(page)).offers;await page.keyboard.press(String(offers.indexOf('land')+1));await page.clock.runFor(100);
@@ -960,7 +960,7 @@ test('out in the open country the compass points the way to the ship and the nea
  // The waymark is seen from the pad if it's within the haze's reach of it.
  const way=places.find(p=>p.kind==='waymark'),seenAtPad=Math.hypot(way.x,way.z)<=700;
  const kept=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('seb-keys-home')||'{}'));
- let home=await kept();expect(!!(home.places&&home.places.bitcoin&&home.places.bitcoin.seen)).toBe(seenAtPad);
+ let home=await kept();expect(!!(home.places&&home.places.corvane&&home.places.corvane.seen)).toBe(seenAtPad);
  const kinds=async()=>(await marks()).map(m=>m.kind);
  let now=await marks();expect(now.slice(0,2).map(m=>m.kind)).toEqual(['ship','next']);expect(now.every(m=>/^\d[\d.,]* (m|km)$/.test(m.d))).toBe(true);expect(now.every(m=>m.shape)).toBe(true);
  await expect(compass).toHaveAttribute('aria-label',/^Compass: The ship, \d+ metres [a-z ,]+; The nearest place not found, [\d.]+ (metres|kilometres) [a-z ,]+(; The waymark, [\d.]+ (metres|kilometres) [a-z ,]+)?\.$/);
@@ -973,7 +973,7 @@ test('out in the open country the compass points the way to the ship and the nea
    [way0.x-Math.sin(a0)*706,way0.z+Math.cos(a0)*706,a0]);
   await page.keyboard.down('w');for(let i=0;i<20&&!(await page.evaluate(()=>window.SebKeysView.run.state.fight.waymarkSeen));i++)await page.clock.runFor(100);await page.keyboard.up('w');
   await expect(page.locator('#keys-say')).toContainText("The waymark's in sight: a standing ring of the Starherd's. It's on your compass now.");
-  expect((await kept()).places.bitcoin.seen).toBeTruthy();}
+  expect((await kept()).places.corvane.seen).toBeTruthy();}
  // All the world's places are drawn; from the far side of the world from the waymark, only its ring, above the haze.
  let ground=(await view(page)).scene.ground;expect(ground.places.drawn).toBe(places.length);
  const setAt=(x,z,yaw)=>page.evaluate(([x,z,yaw])=>{const f=window.SebKeysView.run.state.fight,w=f.walker;w.x=x;w.z=z;w.y=window.SebKeysGround.groundAt(f.valley,x,z);w.yaw=yaw;w.pitch=-.1;w.vx=w.vz=w.vy=0;w.away=true;},[x,z,yaw]);
@@ -995,12 +995,12 @@ test('out in the open country the compass points the way to the ship and the nea
  const found=id=>page.evaluate(id=>window.SebKeysView.run.state.fight.placesFound.has(id),id);
  await page.keyboard.down('w');for(let i=0;i<40&&!(await found(near.id));i++)await page.clock.runFor(250);await page.keyboard.up('w');
  await expect(page.locator('#keys-say')).toContainText(/Found\. 1 of \d places found on this world\./);
- home=await kept();expect(Object.keys(home.places.bitcoin.found)).toEqual([near.id]);
+ home=await kept();expect(Object.keys(home.places.corvane.found)).toEqual([near.id]);
  expect((await kinds()).slice(0,2)).toEqual(['ship','next']);
  // Walked up to, the waymark is found, and seen; it's on the compass from then on, as its own mark, and drawn whole.
  const b=Math.atan2(way.x,-way.z);await setAt(way.x-Math.sin(b)*25,way.z+Math.cos(b)*25,b);
  await page.keyboard.down('w');for(let i=0;i<40&&!(await found('waymark'));i++)await page.clock.runFor(250);await page.keyboard.up('w');
- home=await kept();expect(home.places.bitcoin.found.waymark).toBeTruthy();expect(home.places.bitcoin.seen).toBeTruthy();
+ home=await kept();expect(home.places.corvane.found.waymark).toBeTruthy();expect(home.places.corvane.seen).toBeTruthy();
  expect(await kinds()).toEqual(['ship','next','waymark']);
  ground=(await view(page)).scene.ground;expect(ground.places.waymark).toMatchObject({above:false});expect(ground.places.near).toContain('waymark');
  // The cutter held a second on a vein digs 4 of the world's own resource, kept on the device; on a wreck, it cuts it
@@ -1011,12 +1011,12 @@ test('out in the open country the compass points the way to the ship and the nea
   const parts=await page.evaluate(()=>window.SebKeysView.run.state.salvage.parts);
   await page.keyboard.down(' ');await page.clock.runFor(1400);await page.keyboard.up(' ');
   if(kind==='vein'){await expect(page.locator('#keys-say')).toContainText(/^Dug 4 [a-z ]+ from the vein\./);
-   home=await kept();expect(home.resources.bitcoin).toBe(4);expect(home.places.bitcoin.dug[p.id]).toBeTruthy();}
+   home=await kept();expect(home.resources.corvane).toBe(4);expect(home.places.corvane.dug[p.id]).toBeTruthy();}
   else{await expect(page.locator('#keys-say')).toContainText('Cut open: 2 parts for the hangar.');
-   expect(await page.evaluate(()=>window.SebKeysView.run.state.salvage.parts)).toBe(parts+2);home=await kept();expect(home.places.bitcoin.cut[p.id]).toBeTruthy();}
+   expect(await page.evaluate(()=>window.SebKeysView.run.state.salvage.parts)).toBe(parts+2);home=await kept();expect(home.places.corvane.cut[p.id]).toBeTruthy();}
  }
  // The next run knows what was found here.
- const next=await page.evaluate(()=>{window.SebKeysView.again();return window.SebKeysView.run.state.places.bitcoin;});
+ const next=await page.evaluate(()=>{window.SebKeysView.again();return window.SebKeysView.run.state.places.corvane;});
  expect(next.found).toEqual(expect.arrayContaining([near.id,'waymark']));expect(next.seen).toBe(true);
  expect(errors).toEqual([]);
 });
@@ -1025,7 +1025,7 @@ test('out in the open country the compass points the way to the ship and the nea
 // shown beside the hold; driven back by the ship, the load is banked on the device.
 test('a vein dug beside the parked rover loads its bed, shown by the hold, and driving it back to the ship banks the load',async({page})=>{
  allow(150000);
- const {errors}=await open(page,()=>snapshot({bitcoin:{change_24h:-3}}));await begin(page);
+ const {errors}=await open(page,()=>snapshot({corvane:{change_24h:-3}}));await begin(page);
  const offers=(await view(page)).offers;await page.keyboard.press(String(offers.indexOf('land')+1));await page.clock.runFor(100);
  await landOut(page);await page.evaluate(()=>{const f=window.SebKeysView.run.state.fight;f.pack.next=Infinity;f.nextStrike=null;f.weather.push=0;});
  const kept=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('seb-keys-home')||'{}'));
@@ -1041,21 +1041,21 @@ test('a vein dug beside the parked rover loads its bed, shown by the hold, and d
  await expect(page.locator('#keys-bed')).toBeVisible();await expect(page.locator('#keys-bed')).toHaveText("Rover's bed: 4 to bank");
  // On its own line in the score card, it doesn't squeeze the system card beside it (on a phone, both share the top).
  expect(await hereWide()).toBeGreaterThanOrEqual(wide-1);
- expect((await kept()).resources.bitcoin).toBe(4);
+ expect((await kept()).resources.corvane).toBe(4);
  if(process.env.SHOTS)await page.screenshot({path:`${process.env.SHOTS}/${test.info().project.name}-rover-bed.png`});
  // Back at the foot of the ramp, the load is unloaded and banked.
  await page.evaluate(()=>{const f=window.SebKeysView.run.state.fight,foot=window.SebKeysRover.foot(f.valley,f.pad);Object.assign(f.rover,{x:foot.x,z:foot.z,y:foot.y});});
  await page.clock.runFor(200);
  await expect(page.locator('#keys-say')).toContainText(/^The rover's bed is unloaded at the ship: 4 more [a-z ]+ kept on this device\.$/);
- expect((await kept()).resources.bitcoin).toBe(8);await expect(page.locator('#keys-bed')).toBeHidden();
+ expect((await kept()).resources.corvane).toBe(8);await expect(page.locator('#keys-bed')).toBeHidden();
  expect(errors).toEqual([]);
 });
 
-// Calling the ship (docs/NO_MANS_KEYS.md, "Wildwake, milestone 2", step 7): on the pause card on foot, far from the
+// Calling the ship (docs/WILDWAKE.md, "Wildwake, milestone 2", step 7): on the pause card on foot, far from the
 // ship; it comes down near the pilot, the compass says how close, and it's boarded there.
 test('far out on foot, Call the ship on the pause card brings the Taurus down near the pilot, and it\'s boarded there',async({page})=>{
  allow(150000);
- const {errors}=await open(page,()=>snapshot({bitcoin:{change_24h:-3}}));await begin(page);
+ const {errors}=await open(page,()=>snapshot({corvane:{change_24h:-3}}));await begin(page);
  const offers=(await view(page)).offers;await page.keyboard.press(String(offers.indexOf('land')+1));await page.clock.runFor(100);
  await landOut(page);await page.evaluate(()=>{const f=window.SebKeysView.run.state.fight;f.pack.next=Infinity;f.nextStrike=null;f.weather.push=0;});
  // Close to the ship it isn't offered.
@@ -1085,11 +1085,11 @@ test('far out on foot, Call the ship on the pause card brings the Taurus down ne
  expect(errors).toEqual([]);
 });
 
-// Bears in the open country (docs/NO_MANS_KEYS.md, "Wildwake, milestone 2", step 8): drawn ambling where they lie, and
+// Bears in the open country (docs/WILDWAKE.md, "Wildwake, milestone 2", step 8): drawn ambling where they lie, and
 // one that sees the pilot comes for them, said.
 test('a bear ambling in the open country is drawn where it lies, and one that sees the pilot comes for them',async({page})=>{
  allow(150000);
- const {errors}=await open(page,()=>snapshot({bitcoin:{change_24h:-3}}));await begin(page);
+ const {errors}=await open(page,()=>snapshot({corvane:{change_24h:-3}}));await begin(page);
  const offers=(await view(page)).offers;await page.keyboard.press(String(offers.indexOf('land')+1));await page.clock.runFor(100);
  await landOut(page);await page.evaluate(()=>{const f=window.SebKeysView.run.state.fight;f.pack.next=Infinity;f.nextStrike=null;f.weather.push=0;});
  const at=d=>page.evaluate(d=>{const f=window.SebKeysView.run.state.fight,b=f.wild[0],w=f.walker,G=window.SebKeysGround;
@@ -1105,7 +1105,7 @@ test('a bear ambling in the open country is drawn where it lies, and one that se
 // With motion on (the review of #504): the call says it's coming and how far, then that it's down, and it's boarded then.
 test('with motion on, a called ship says it\'s coming down and how far, then that it\'s down',async({page})=>{
  allow(180000);await page.emulateMedia({reducedMotion:'no-preference'});
- const {errors}=await open(page,()=>snapshot({bitcoin:{change_24h:-3}}));await begin(page);
+ const {errors}=await open(page,()=>snapshot({corvane:{change_24h:-3}}));await begin(page);
  const offers=(await view(page)).offers;await page.keyboard.press(String(offers.indexOf('land')+1));await page.clock.runFor(100);
  await landOut(page);await page.evaluate(()=>{const f=window.SebKeysView.run.state.fight;f.pack.next=Infinity;f.nextStrike=null;f.weather.push=0;f.wild=[];});
  await page.evaluate(()=>{const f=window.SebKeysView.run.state.fight,w=f.walker,G=window.SebKeysGround;
@@ -1119,7 +1119,7 @@ test('with motion on, a called ship says it\'s coming down and how far, then tha
 
 test('on the high look, out past the city the tiles round the pilot and the valley\'s ground drawn coarser stay inside the frame budget',async({page})=>{
  allow(180000);
- const {errors}=await open(page,()=>snapshot({bitcoin:{change_24h:-3}}),'?quality=high');await begin(page);
+ const {errors}=await open(page,()=>snapshot({corvane:{change_24h:-3}}),'?quality=high');await begin(page);
  const offers=(await view(page)).offers;await page.keyboard.press(String(offers.indexOf('land')+1));await page.clock.runFor(100);
  await landOut(page);
  // Just past the city, and further out: the valley's ground is drawn coarser, with the near tiles and both rings in view.
@@ -1178,7 +1178,7 @@ test('on foot the view button changes to behind the pilot, who is drawn walking 
  expect(errors).toEqual([]);
 });
 
-// Ruins (docs/NO_MANS_KEYS.md, "Wildwake, milestone 2", step 6): the logbook's "Worlds" page has Captain Isa's line about
+// Ruins (docs/WILDWAKE.md, "Wildwake, milestone 2", step 6): the logbook's "Worlds" page has Captain Isa's line about
 // each world whose ruin was reached, kept in the home record, the first reached first; a practice world's says so.
 test('the logbook\'s Worlds page has Captain Isa\'s line about each world whose ruin was reached, and says how to find one when none is',async({page})=>{
  allow(90000);
@@ -1187,8 +1187,8 @@ test('the logbook\'s Worlds page has Captain Isa\'s line about each world whose 
  await page.locator('[data-open-logbook]').first().click();
  await expect(worlds).toContainText("Reach one and Captain Isa will tell you about that world here.");
  await page.locator('#keys-logbook-close').click();
- await page.evaluate(()=>{localStorage.setItem('seb-keys-home',JSON.stringify({version:1,places:{solana:{found:{ruin:'2026-11-11T12:05:00Z'},name:'Solana'},
-  bitcoin:{found:{ruin:'2026-11-11T12:00:00Z',vein1:'2026-11-11T11:00:00Z'},name:'Bitcoin'},ethereum:{found:{vein1:'2026-11-11T12:00:00Z'},name:'Ethereum'},
+ await page.evaluate(()=>{localStorage.setItem('seb-keys-home',JSON.stringify({version:1,places:{sunmere:{found:{ruin:'2026-11-11T12:05:00Z'},name:'Sunmere'},
+  corvane:{found:{ruin:'2026-11-11T12:00:00Z',vein1:'2026-11-11T11:00:00Z'},name:'Corvane'},elthera:{found:{vein1:'2026-11-11T12:00:00Z'},name:'Elthera'},
   odd:{found:{ruin:'2026-11-11T14:00:00Z'},name:'<img src=x onerror="window.hacked=1">'}},
   practice_places:{'made-up':{found:{ruin:'2026-11-11T13:00:00Z'},name:'Kestrel'}}}));});
  await page.locator('[data-open-logbook]').first().click();
@@ -1201,7 +1201,7 @@ test('the logbook\'s Worlds page has Captain Isa\'s line about each world whose 
  expect(errors).toEqual([]);
 });
 
-// The logbook's "Aboard" (docs/NO_MANS_KEYS.md, life aboard step 3): what the crew and the people brought home have said on
+// The logbook's "Aboard" (docs/WILDWAKE.md, life aboard step 3): what the crew and the people brought home have said on
 // the hangar deck, in the order it was said, from the story record; says how to hear some when nothing has been.
 test('the logbook\'s Aboard page has what the crew and the people brought home have said, in the order said, with the pilot\'s name in',async({page})=>{
  allow(90000);
@@ -1220,7 +1220,7 @@ test('the logbook\'s Aboard page has what the crew and the people brought home h
  expect(errors).toEqual([]);
 });
 
-// Your pilot's suit (docs/NO_MANS_KEYS.md, "Your pilot's suit"): chosen in the logbook beside the pilot's name, free,
+// Your pilot's suit (docs/WILDWAKE.md, "Your pilot's suit"): chosen in the logbook beside the pilot's name, free,
 // kept on the device, and worn by the figure seen from behind on a world.
 test('the logbook chooses the pilot\'s suit, visor, helmet and pack, drawn from behind beside the choices; kept on the device and worn on a world',async({page})=>{
  allow(150000);
@@ -1347,7 +1347,7 @@ const nearBuried=(page,off)=>page.evaluate(off=>{const f=window.SebKeysView.run.
 test('on a stormy stampede world, with motion on and the phone\'s look, a herd of bulls runs along the ridges raising dust, and the gusts blow the dust along; within the frame budget',async({page})=>{
  allow(120000);
  await page.emulateMedia({reducedMotion:'no-preference'});
- const {errors}=await open(page,()=>snapshot({bitcoin:{change_24h:7}}),'?quality=phone');await begin(page);
+ const {errors}=await open(page,()=>snapshot({corvane:{change_24h:7}}),'?quality=phone');await begin(page);
  // The core is stormy now: 3 takes the landing, with 5 caches and one buried.
  await pressLand(page);await page.clock.runFor(100);
  let now=await view(page);expect(now.fight).toMatchObject({kind:'land',total:5,weather:2,rings:0,buried:{seen:false,open:false}});
@@ -1382,7 +1382,7 @@ test('on a stormy stampede world, with motion on and the phone\'s look, a herd o
 test('on a stormy world lightning lights a ring where it will strike, and a pilot who walks out of it is clear when the bolt comes down; the scanner finds a buried cache that rises out of the ground and cuts free for 2 parts and 100 points',async({page})=>{
  allow(120000);
  await page.emulateMedia({reducedMotion:'no-preference'});
- const {errors}=await open(page,()=>snapshot({bitcoin:{change_24h:7}}));await begin(page);
+ const {errors}=await open(page,()=>snapshot({corvane:{change_24h:7}}));await begin(page);
  await pressLand(page);await page.clock.runFor(100);
  let now=await landOut(page);await bearsIn(page,999);
  // A ring lights on the ground where lightning will strike, on the radar too. Walked out of it, the pilot is clear when
@@ -1481,7 +1481,7 @@ test('on the ground cells lie about the valley, drawn and on the radar; walking 
 
 test('with reduced motion a stampede\'s herd stands still on the ridges and raises no dust, and the sky doesn\'t flash when lightning strikes',async({page})=>{
  allow(120000);
- const {errors}=await open(page,()=>snapshot({bitcoin:{change_24h:7}}));await begin(page);
+ const {errors}=await open(page,()=>snapshot({corvane:{change_24h:7}}));await begin(page);
  await pressLand(page);await page.clock.runFor(100);
  let now=await landOut(page);
  const g=now.scene.ground;expect(g).toMatchObject({herd:8,kicked:false});
@@ -1493,7 +1493,7 @@ test('with reduced motion a stampede\'s herd stands still on the ridges and rais
 
 test('on a breezy world under a bear siege the wind gusts and no lightning comes, and a bears\' lander lies crashed on the ridges\' crest; with reduced motion no smoke rises from it',async({page})=>{
  allow(120000);
- const {errors}=await open(page,()=>snapshot({bitcoin:{change_24h:-3}}),'?quality=phone');await begin(page);
+ const {errors}=await open(page,()=>snapshot({corvane:{change_24h:-3}}),'?quality=phone');await begin(page);
  // The core is breezy: take the landing from whatever's offered.
  const offers=(await view(page)).offers;await page.keyboard.press(String(offers.indexOf('land')+1));await page.clock.runFor(100);
  let now=await view(page);expect(now.fight).toMatchObject({kind:'land',total:4,weather:1});
@@ -1524,13 +1524,13 @@ test('a stormy world has bears; Space fires a green laser that turns one into a 
  expect((await view(page)).fight).toBeNull();await expect(page.locator('#keys-fight')).toBeHidden();
  await expect(page.locator('#keys-points')).toHaveText('0 points');await expect(page.locator('#keys-shields')).toHaveText('Shields 3 of 3');
  let now=await goTo(page,3);
- // Solana offers a defence, a raid, an escort or a landing, and nothing starts until one is taken.
- await expect(page.locator('#keys-say')).toHaveText(/^Arrived at Solana\. Stormy · Bear siege · moved 6\.4% in 24 hours\. 4 missions here: Defend the world, raid the mothership, escort the convoy or land and explore\. (Press 1, 2, 3 or 4 to take one|Tap one below to take it)\.$/);
+ // Sunmere offers a defence, a raid, an escort or a landing, and nothing starts until one is taken.
+ await expect(page.locator('#keys-say')).toHaveText(/^Arrived at Sunmere\. Stormy · Bear siege · moved 6\.4% in 24 hours\. 4 missions here: Defend the world, raid the mothership, escort the convoy or land and explore\. (Press 1, 2, 3 or 4 to take one|Tap one below to take it)\.$/);
  expect(now.fight).toBeNull();expect(now.offers).toEqual(['defend','raid','escort','land']);
  await expect(page.locator('#keys-offers .keys-offer')).toHaveText(['1Defend the world3 waves · 500 for defending','2Raid the mothership3 generators · 2 turrets · 600 for the core',
   '3Escort the convoy3 freighters to see through · 3 raids · 600 for all of them','4Land and explore5 caches to find · 350 for finding them all']);
  await page.keyboard.press('1');now=await view(page);
- expect(now.fight).toMatchObject({kind:'defend',id:'solana',level:2,waves:3,wave:0,shield:5,flavour:'siege'});
+ expect(now.fight).toMatchObject({kind:'defend',id:'sunmere',level:2,waves:3,wave:0,shield:5,flavour:'siege'});
  await expect(page.locator('#keys-board')).toBeHidden();
  await expect(page.locator('#keys-say')).toHaveText('Bears are gathering round this world: 3 waves.');
  await expect(page.locator('#keys-fight')).toHaveText('Bear siege · bears are coming · world shield 5 of 5');
@@ -1574,11 +1574,11 @@ test('clearing the last wave defends the world, with a bonus and a shield back; 
  // The defence isn't offered again, but the bears' mothership is still here, so the raid is.
  await expect(page.locator('#keys-fight')).toHaveText("World defended. The bears' mothership is still here.");
  await expect(page.locator('#keys-points')).toHaveText('500 points');await expect(page.locator('#keys-shields')).toHaveText('Shields 2 of 3');
- expect((await view(page)).decided).toEqual({solana:'defended'});
+ expect((await view(page)).decided).toEqual({sunmere:'defended'});
  await expect(page.locator('#keys-board .keys-offer-name')).toHaveText(['Raid the mothership','Escort the convoy','Land and explore']);
- // Tether, a dollar stablecoin, is a quiet port.
+ // Harbren, a dollar stablecoin, is a quiet port.
  await goTo(page,2);
- await expect(page.locator('#keys-say')).toHaveText('Arrived at Tether. Quiet port: a dollar stablecoin, which barely moves by design. The quiet port repaired your shields: 3 of 3.');
+ await expect(page.locator('#keys-say')).toHaveText('Arrived at Harbren. Quiet port: a dollar stablecoin, which barely moves by design. The quiet port repaired your shields: 3 of 3.');
  await expect(page.locator('#keys-shields')).toHaveText('Shields 3 of 3');await expect(page.locator('#keys-fight')).toBeHidden();
  expect(errors).toEqual([]);
 });
@@ -1607,7 +1607,7 @@ test('the touch Fire button fires, and the last shield ends the run: the card sa
  await page.locator('#keys-again').click();
  await expect(card).toBeHidden();await expect(page.locator('#keys-next')).toBeVisible();await expect(page.locator('#keys-target')).toBeVisible();
  const again=await view(page);
- expect(again).toMatchObject({over:false,score:0,shields:3,system:{id:'bitcoin'}});expect(again.code).not.toBe(first.code);
+ expect(again).toMatchObject({over:false,score:0,shields:3,system:{id:'corvane'}});expect(again.code).not.toBe(first.code);
  await expect(page.locator('#keys-points')).toHaveText('0 points');
  // Another run on the same snapshot: the market isn't read again.
  expect(asked).toEqual(['/api/market-orbit']);expect(errors).toEqual([]);
@@ -1770,7 +1770,7 @@ test('the galaxy is drawn richly where the device can: a nebula sky, bloom and t
  const {errors}=await open(rich,()=>snapshot(),'?quality=high');await begin(rich);
  const now=(await view(rich)).scene;
  expect(now).toMatchObject({quality:'high',bloom:true,sky:true});expect(now.calls).toBeGreaterThan(20);expect(now.calls).toBeLessThan(200);
- // The core is Bitcoin's, so its world is drawn with lit rings that shadow it, and cratered moons.
+ // The core is Corvane's, so its world is drawn with lit rings that shadow it, and cratered moons.
  expect(now).toMatchObject({rings:true,moons:3});
  // Taking a mission and firing still draws without an error.
  await rich.keyboard.press('1');await rich.keyboard.down(' ');await rich.clock.runFor(150);await rich.keyboard.up(' ');
@@ -2078,7 +2078,7 @@ test('a mission line of one sentence wraps inside its pill, even on the smallest
   f.bears.push({id:999,x:w.x,y:w.y,z:w.z,fx:w.x,fy:w.y,fz:w.z,vx:0,vy:0,vz:0,r:2,speed:0,axis:{x:0,y:1,z:0},wobble:0});});
  await page.clock.runFor(100);
  await expect(page.locator('#keys-fight')).toHaveText('The bears hold this world for the rest of this run.');
- expect((await view(page)).decided).toEqual({solana:'overrun'});
+ expect((await view(page)).decided).toEqual({sunmere:'overrun'});
  for(const [width,height] of [[280,653],[320,568],[360,740],[390,844]]){
   await page.setViewportSize({width,height});await page.keyboard.press('t');await page.clock.runFor(60);
   // The sentence wraps inside its pill, and it doesn't widen the top row: Leave stays on the screen with the rest.
@@ -2579,7 +2579,7 @@ test('parts banked while the device couldn\'t keep them are banked once it can, 
  expect(errors).toEqual([]);
 });
 
-// Sidearms, step 3 (docs/NO_MANS_KEYS.md, "Sidearms"): the hangar's Sidearm tab chooses the sidearm carried down, from
+// Sidearms, step 3 (docs/WILDWAKE.md, "Sidearms"): the hangar's Sidearm tab chooses the sidearm carried down, from
 // the frames found on the ground, tuned, coloured and named; a code opens one but never makes it the pilot's; and the run
 // carries it down. Kept on the device only once the device keeps it.
 test('the Sidearm tab carries a found frame down, tuned and named; one not found can be looked at but not carried, even from a code',async({page})=>{
@@ -2759,7 +2759,7 @@ test('the armoury: the Weapon tab fits a twin, tuned and coloured, that fires tw
  expect(await page.evaluate(()=>window.SebKeysView.run.state.weapon)).toMatchObject({frame:'twin',colour:'#ff8800',name:'Twin Stars'});
  expect(errors).toEqual([]);
 });
-// The fabricator's frames (docs/NO_MANS_KEYS.md, "Building, at the fabricator", step 6 part one): a weapon code with
+// The fabricator's frames (docs/WILDWAKE.md, "Building, at the fabricator", step 6 part one): a weapon code with
 // one opens in the Weapon tab, drawn from behind, and fits; until the frame is built it fires as the Single frame.
 test('a pasted Ring weapon code opens drawn from behind, says it fires as the single frame while its frame isn\'t built, fits, and does',async({page})=>{
  allow(60000);
@@ -2785,7 +2785,7 @@ test('a pasted Ring weapon code opens drawn from behind, says it fires as the si
 test('the Weapon tab builds the ring frame from what\'s dug; built, it\'s a choice there, and fitted the next run fires all six bolts',async({page})=>{
  allow(90000);
  await page.addInitScript(()=>{try{if(!sessionStorage.getItem('seeded')){sessionStorage.setItem('seeded','1');
-  localStorage.setItem('seb-keys-home',JSON.stringify({version:1,home:{id:'bitcoin',name:'Bitcoin',chosen_at:'2026-11-07T10:00:00Z'},resources:{bitcoin:40}}));}}catch(_){}});
+  localStorage.setItem('seb-keys-home',JSON.stringify({version:1,home:{id:'corvane',name:'Corvane',chosen_at:'2026-11-07T10:00:00Z'},resources:{corvane:40}}));}}catch(_){}});
  const {errors}=await open(page);
  await page.locator('#keys-intro [data-open-hangar]').click();await page.locator('#keys-hangar-tab-weapon').click();
  // Not built: no choice yet, and what building it takes.
@@ -2813,7 +2813,7 @@ test('the Weapon tab builds the ring frame from what\'s dug; built, it\'s a choi
 test('the attachments fitted are drawn on the Taurus: chosen with no run under way at once, and during a run from the next launch, as they fly',async({page})=>{
  allow(120000);
  await page.addInitScript(()=>{try{if(!sessionStorage.getItem('seeded')){sessionStorage.setItem('seeded','1');
-  localStorage.setItem('seb-keys-home',JSON.stringify({version:1,home:{id:'bitcoin',name:'Bitcoin',chosen_at:'2026-11-07T10:00:00Z'},components:['air_brakes','tractor_beam','afterburner'],fitted:['tractor_beam']}));}}catch(_){}});
+  localStorage.setItem('seb-keys-home',JSON.stringify({version:1,home:{id:'corvane',name:'Corvane',chosen_at:'2026-11-07T10:00:00Z'},components:['air_brakes','tractor_beam','afterburner'],fitted:['tractor_beam']}));}}catch(_){}});
  const {errors}=await open(page);
  // No run under way: what's chosen is drawn at once.
  await page.locator('#keys-intro [data-open-hangar]').click();await page.locator('#keys-hangar-tab-fitting').click();
@@ -2891,7 +2891,7 @@ test('the story counts what the pilot has done: chapters due are said one after 
 });
 
 test('a raid finished by jumping clear of the breaking mothership counts for the story, once',async({page})=>{
- const {errors}=await open(page,()=>snapshot({bitcoin:{change_24h:7.2}}));await begin(page);
+ const {errors}=await open(page,()=>snapshot({corvane:{change_24h:7.2}}));await begin(page);
  await page.keyboard.press('2');await page.clock.runFor(100);expect((await view(page)).fight.kind).toBe('raid');
  // The core down and the mothership breaking up; a jump gets the ship clear, and the raid is done.
  await page.evaluate(()=>{const r=window.SebKeysView.run.state;r.fight.escape={at:r.time,until:r.time+60};});
@@ -2943,7 +2943,7 @@ test('the ending: under the argument the logbook offers three choices for URSA, 
 });
 
 test('a jump just after a raid is done by getting clear doesn\'t claim the raid again, or say it blew up behind the ship',async({page})=>{
- const {errors}=await open(page,()=>snapshot({bitcoin:{change_24h:7.2}}));await begin(page);
+ const {errors}=await open(page,()=>snapshot({corvane:{change_24h:7.2}}));await begin(page);
  await page.keyboard.press('2');await page.clock.runFor(100);
  // In one go, with no frame between: the ship out past the breaking mothership's reach, a step that finishes the
  // raid there, then a jump. The step's own events are still on the run when the jump comes.
@@ -3040,18 +3040,18 @@ async function landAt(page,id,motion=false){
  const out=await open(page,()=>lead(snapshot()));await begin(page);
  await page.evaluate(()=>window.SebKeysView.take('land'));await page.clock.runFor(100);await landOut(page);return out;
 }
-test('each world has its coin\'s city on the ridges: Bitcoin\'s vault and its monolith, Ethereum\'s lattice, Solana\'s rail, and a smaller one for a token; never inside the valley',async({page})=>{
+test('each world has its coin\'s city on the ridges: Corvane\'s vault and its monolith, Elthera\'s lattice, Sunmere\'s rail, and a smaller one for a token; never inside the valley',async({page})=>{
  allow(120000);
  // Every tower its plan has: 72 for a grand city and 40 for a town, less those left out of the streets at the passes.
  const City=require('./static/keys/city.js'),towers=(id,home=null)=>City.cityOf({id,coin:{home}}).towers.length;
- const {errors}=await landAt(page,'bitcoin');
+ const {errors}=await landAt(page,'corvane');
  let now=await view(page);
- expect(now.scene.ground.city).toEqual({style:'vault',grand:true,towers:towers('bitcoin'),landmark:'monolith',pod:null,textures:1});
- expect(towers('bitcoin')).toBeGreaterThan(54);
+ expect(now.scene.ground.city).toEqual({style:'vault',grand:true,towers:towers('corvane'),landmark:'monolith',pod:null,textures:1});
+ expect(towers('corvane')).toBeGreaterThan(54);
  // The valley is as it was: its rocks, caches and stones.
  expect(now.scene.ground).toMatchObject({rocks:84,caches:3});
  expect(errors).toEqual([]);
- for(const [id,city] of [['ethereum',{style:'lattice',grand:true,towers:towers('ethereum'),landmark:'platforms'}],['jupiter',{style:'rail',grand:false,towers:towers('jupiter','solana'),landmark:'loop'}]]){
+ for(const [id,city] of [['elthera',{style:'lattice',grand:true,towers:towers('elthera'),landmark:'platforms'}],['tamsin',{style:'rail',grand:false,towers:towers('tamsin','sunmere'),landmark:'loop'}]]){
   const other=await page.context().newPage();const o=await landAt(other,id);
   expect((await view(other)).scene.ground.city).toMatchObject(city);expect(o.errors).toEqual([]);await other.close();
  }
@@ -3059,18 +3059,18 @@ test('each world has its coin\'s city on the ridges: Bitcoin\'s vault and its mo
 
 test('with motion on, the rail\'s pod runs round its loop; with reduced motion it waits at its station',async({page})=>{
  allow(90000);
- const {errors}=await landAt(page,'solana',true);
+ const {errors}=await landAt(page,'sunmere',true);
  const a=(await view(page)).scene.ground.city.pod;await page.clock.runFor(1500);const b=(await view(page)).scene.ground.city.pod;
  expect(a).not.toBeNull();expect(b).not.toBe(a);
  const still=await page.context().newPage();await still.emulateMedia({reducedMotion:'reduce'});
- const s=await landAt(still,'solana');const c=(await view(still)).scene.ground.city.pod;await still.clock.runFor(1500);
+ const s=await landAt(still,'sunmere');const c=(await view(still)).scene.ground.city.pod;await still.clock.runFor(1500);
  expect((await view(still)).scene.ground.city.pod).toBe(c);
  expect(errors).toEqual([]);expect(s.errors).toEqual([]);
 });
 
 test('a city built afresh lets the last one\'s window texture go, so landings don\'t pile textures up',async({page})=>{
  allow(90000);
- const {errors}=await landAt(page,'bitcoin');
+ const {errors}=await landAt(page,'corvane');
  expect((await view(page)).scene.ground.city.textures).toBe(1);
  // The valley built again, as for a landing on another world: the old city goes, and its texture with it.
  for(let i=0;i<3;i++){await page.evaluate(()=>{window.SebKeysView.run.state.fight.valley.seed^=0x1f;});await page.clock.runFor(200);}
@@ -3078,7 +3078,7 @@ test('a city built afresh lets the last one\'s window texture go, so landings do
  expect(errors).toEqual([]);
 });
 
-// Wildwake's home sector, step 2 (docs/NO_MANS_KEYS.md, "Wildwake, milestone 1: the home sector"): the first run asks
+// Wildwake's home sector, step 2 (docs/WILDWAKE.md, "Wildwake, milestone 1: the home sector"): the first run asks
 // for a home, a calm world among the largest; every run starts there; it's kept on this device by the coin's id.
 test('the first run asks for a home among the calm worlds, every run then starts there, and it\'s kept on this device',async({page})=>{
  allow(90000);
@@ -3086,30 +3086,30 @@ test('the first run asks for a home among the calm worlds, every run then starts
  await page.locator('#keys-start').click();
  const card=page.locator('#keys-home');await expect(card).toBeVisible();await expect(page.locator('#keys-home-title')).toHaveText('Choose your home');
  // The calm worlds among the market's largest coins, the core marked, and nothing about what anyone holds.
- await expect(page.locator('.keys-home-pick')).toHaveText(['Bitcoin · the core','Tether · quiet port','Degen']);
+ await expect(page.locator('.keys-home-pick')).toHaveText(['Corvane · the core','Harbren · quiet port','Dellin']);
  await expect(page.locator('.keys-home-pick').first()).toBeFocused();
  await expect(card).not.toContainText('$');
- await page.locator('.keys-home-pick',{hasText:'Tether'}).click();
+ await page.locator('.keys-home-pick',{hasText:'Harbren'}).click();
  await page.waitForFunction(()=>window.SebKeysView.state().started);await page.clock.runFor(100);
  await expect(card).toBeHidden();
- expect((await view(page)).system.id).toBe('tether');
- await expect(page.locator('#keys-say')).toHaveText(/^Home: Tether\./);
- expect(JSON.parse(await page.evaluate(()=>localStorage.getItem('seb-keys-home'))).home).toMatchObject({id:'tether',name:'Tether'});
+ expect((await view(page)).system.id).toBe('harbren');
+ await expect(page.locator('#keys-say')).toHaveText(/^Home: Harbren\./);
+ expect(JSON.parse(await page.evaluate(()=>localStorage.getItem('seb-keys-home'))).home).toMatchObject({id:'harbren',name:'Harbren'});
  // A new galaxy starts at home too, whatever its seed, without asking.
  await page.evaluate(()=>window.SebKeysView.again());await page.clock.runFor(100);
- await expect(card).toBeHidden();expect((await view(page)).system.id).toBe('tether');
+ await expect(card).toBeHidden();expect((await view(page)).system.id).toBe('harbren');
  // A new visit starts there as well.
  await page.reload();await page.waitForFunction(()=>window.SebKeysView);
  await page.locator('#keys-start').click();await page.waitForFunction(()=>window.SebKeysView.state().started);await page.clock.runFor(100);
- await expect(page.locator('#keys-home')).toBeHidden();expect((await view(page)).system.id).toBe('tether');
+ await expect(page.locator('#keys-home')).toBeHidden();expect((await view(page)).system.id).toBe('harbren');
  // Paused, Home changes it for the next run.
  await page.keyboard.press('p');await page.locator('#keys-paused [data-open-home]').click();
  await expect(page.locator('#keys-home-title')).toHaveText('Change your home');
- await expect(page.locator('.keys-home-pick[aria-current]')).toHaveText('Tether · quiet port · home now');
- await page.locator('.keys-home-pick',{hasText:'Bitcoin'}).click();await expect(page.locator('#keys-home')).toBeHidden();
- expect((await view(page)).system.id).toBe('tether');
+ await expect(page.locator('.keys-home-pick[aria-current]')).toHaveText('Harbren · quiet port · home now');
+ await page.locator('.keys-home-pick',{hasText:'Corvane'}).click();await expect(page.locator('#keys-home')).toBeHidden();
+ expect((await view(page)).system.id).toBe('harbren');
  await page.evaluate(()=>window.SebKeysView.again());await page.clock.runFor(100);
- expect((await view(page)).system.id).toBe('bitcoin');
+ expect((await view(page)).system.id).toBe('corvane');
  expect(asked.every(p=>p==='/api/market-orbit')).toBe(true);
  expect(errors).toEqual([]);
 });
@@ -3121,7 +3121,7 @@ test('a home that has left the market starts the run at the core and says so, an
  await page.locator('#keys-start').click();await page.waitForFunction(()=>window.SebKeysView.state().started);await page.clock.runFor(100);
  await expect(page.locator('#keys-home')).toBeHidden();
  expect((await view(page)).system.index).toBe(0);
- await expect(page.locator('#keys-say')).toHaveText(/^Your home, Gone Coin, isn't in this galaxy, so you start at the core: Bitcoin\./);
+ await expect(page.locator('#keys-say')).toHaveText(/^Your home, Gone Coin, isn't in this galaxy, so you start at the core: Corvane\./);
  // Nothing kept is lost.
  expect(JSON.parse(await page.evaluate(()=>localStorage.getItem('seb-keys-home'))).home.id).toBe('gonecoin');
  // No home yet, and the first run started at the core: the next visit asks again.
@@ -3282,7 +3282,7 @@ test('the story\'s messages put away still reach a screen reader',async({page})=
  expect(errors).toEqual([]);
 });
 
-// Wildwake's home sector, step 4 (docs/NO_MANS_KEYS.md, "The Long Haul"): home's freighter, a salvage that stays
+// Wildwake's home sector, step 4 (docs/WILDWAKE.md, "The Long Haul"): home's freighter, a salvage that stays
 // cracked. Each seam opened is kept on the device as it opens, and the last frees the heat shield.
 // Once a seam is open Whales come, and on a run where the Whale's world is home its evacuation is offered first, so a later
 // visit picks the Long Haul by name.
@@ -3290,9 +3290,9 @@ const haulOffer=page=>page.locator('#keys-offers .keys-offer',{has:page.locator(
 test('home offers the Long Haul: a seam cracked stays open on this device, the next visit starts with it open, and the last seam frees a heat shield',async({page})=>{
  allow(150000);
  const {errors,asked}=await open(page);
- await page.locator('#keys-start').click();await page.locator('.keys-home-pick',{hasText:'Degen'}).click();
+ await page.locator('#keys-start').click();await page.locator('.keys-home-pick',{hasText:'Dellin'}).click();
  await page.waitForFunction(()=>window.SebKeysView.state().started);await page.clock.runFor(100);
- await expect(page.locator('#keys-say')).toHaveText(/^Home: Degen\. 4 missions here: The Long Haul, salvage, scan the anomalies or land and explore\./);
+ await expect(page.locator('#keys-say')).toHaveText(/^Home: Dellin\. 4 missions here: The Long Haul, salvage, scan the anomalies or land and explore\./);
  await expect(page.locator('#keys-offers .keys-offer-name')).toHaveText(['The Long Haul','Salvage','Scan the anomalies','Land and explore']);
  await expect(page.locator('#keys-offers .keys-offer-detail').first()).toHaveText('6 seams to crack · each one stays open');
  await page.locator('#keys-offers .keys-offer').first().click();
@@ -3444,13 +3444,13 @@ test('where the browser can\'t go full screen, as on an iPhone, there\'s no full
 
 // Take the landing from whatever the world here offers.
 const takeLanding=async page=>{const offers=(await view(page)).offers;await page.keyboard.press(String(offers.indexOf('land')+1));await page.clock.runFor(100);};
-// Wildwake's first mine (docs/NO_MANS_KEYS.md, "The first mine"): back in an outpost's ring, 8 parts build its mine and 6
+// Wildwake's first mine (docs/WILDWAKE.md, "The first mine"): back in an outpost's ring, 8 parts build its mine and 6
 // its shield dome, each drawn by the pad and kept on the device. The mine digs its world's resource while the pilot is
 // away, and climbing out there collects it, said and kept; the home card says what the mines have brought home.
 test('an outpost\'s mine and dome: built in its ring from the hold, drawn, kept, and what the mine digs while you\'re away collected when you land',async({page})=>{
  allow(150000);
  await page.addInitScript(()=>{if(!sessionStorage.getItem('seeded')){sessionStorage.setItem('seeded','1');const at=new Date(Date.now()-36e5).toISOString();
-  localStorage.setItem('seb-keys-home',JSON.stringify({version:1,home:{id:'bitcoin',name:'Bitcoin',chosen_at:at},outposts:{bitcoin:{tiers:{pad:at,beacon:at}}}}));}});
+  localStorage.setItem('seb-keys-home',JSON.stringify({version:1,home:{id:'corvane',name:'Corvane',chosen_at:at},outposts:{corvane:{tiers:{pad:at,beacon:at}}}}));}});
  const {errors}=await open(page);await begin(page);
  await takeLanding(page);
  let now=await landOut(page);await bearsIn(page,999);
@@ -3466,41 +3466,41 @@ test('an outpost\'s mine and dome: built in its ring from the hold, drawn, kept,
  await page.evaluate(()=>{window.SebKeysView.run.state.salvage.parts=9;});await toSite();await page.clock.runFor(100);
  await expect(page.locator('#keys-fight')).toHaveText(/ · your outpost: hold (Fire|Space) to build its mine, for 8 parts$/);
  await fireUntil(()=>window.SebKeysView.run.state.fight.tiers.mine);
- await expect(page.locator('#keys-say')).toHaveText("Mine built on Bitcoin, for 8 parts. It digs vault bronze while you're away, about 1 an hour up to 24, and you collect it when you land here. Hold: 1 part · 0 paint pots.");
+ await expect(page.locator('#keys-say')).toHaveText("Mine built on Corvane, for 8 parts. It digs vault bronze while you're away, about 1 an hour up to 24, and you collect it when you land here. Hold: 1 part · 0 paint pots.");
  await expect(page.locator('#keys-fight')).toHaveText(/ · your outpost: a shield dome takes 6 parts, 1 so far$/);
  await page.clock.runFor(100);now=await view(page);expect(now.scene.ground.mine).not.toBeNull();expect(now.scene.ground.dome).toBe(false);expect(now.score).toBe(0);
  // With reduced motion the drill head holds still.
  const turn=now.scene.ground.mine.turn;await page.clock.runFor(1000);expect((await view(page)).scene.ground.mine.turn).toBe(turn);
  let kept=JSON.parse(await page.evaluate(()=>localStorage.getItem('seb-keys-home')));
- expect(Object.keys(kept.outposts.bitcoin.tiers).sort()).toEqual(['beacon','mine','pad']);expect(kept.mines.bitcoin.store).toBe(0);
+ expect(Object.keys(kept.outposts.corvane.tiers).sort()).toEqual(['beacon','mine','pad']);expect(kept.mines.corvane.store).toBe(0);
  // 6 more build its shield dome, and then there's nothing more to build there.
  await page.evaluate(()=>{window.SebKeysView.run.state.salvage.parts=6;});await toSite();
  await fireUntil(()=>window.SebKeysView.run.state.fight.tiers.dome);
- await expect(page.locator('#keys-say')).toHaveText("Shield dome built on Bitcoin, for 6 parts. It keeps bears off the mine while you're away. Hold: 0 parts · 0 paint pots.");
+ await expect(page.locator('#keys-say')).toHaveText("Shield dome built on Corvane, for 6 parts. It keeps bears off the mine while you're away. Hold: 0 parts · 0 paint pots.");
  await expect(page.locator('#keys-fight')).toHaveText(/ · your outpost: a deeper drill takes 12 vault bronze, 0 so far$/);
  await page.clock.runFor(100);expect((await view(page)).scene.ground.dome).toBe(true);
- kept=JSON.parse(await page.evaluate(()=>localStorage.getItem('seb-keys-home')));expect(kept.outposts.bitcoin.tiers.dome).toBeTruthy();
+ kept=JSON.parse(await page.evaluate(()=>localStorage.getItem('seb-keys-home')));expect(kept.outposts.corvane.tiers.dome).toBeTruthy();
  // Five hours on, a new run lands there again: the mine and dome stand, and what the mine dug is collected and kept.
  await page.clock.setSystemTime(await page.evaluate(()=>Date.now()+5*36e5+6e4));
  await page.evaluate(()=>window.SebKeysView.again());await page.clock.runFor(100);
  await takeLanding(page);
  now=await landOut(page);expect(now.scene.ground).toMatchObject({site:'outpost',dome:true});expect(now.scene.ground.mine).not.toBeNull();
  await expect(page.locator('#keys-say')).toContainText('Your mine here has dug 5 vault bronze since you were last here. It\'s kept on this device.');
- kept=JSON.parse(await page.evaluate(()=>localStorage.getItem('seb-keys-home')));expect(kept.resources).toEqual({bitcoin:5});
+ kept=JSON.parse(await page.evaluate(()=>localStorage.getItem('seb-keys-home')));expect(kept.resources).toEqual({corvane:5});
  // The home card says what the mines have brought home.
  await page.keyboard.press('p');await page.locator('#keys-paused [data-open-home]').click();
- await expect(page.locator('#keys-home-mined')).toHaveText("Your mines have brought home 5 vault bronze from Bitcoin. It's kept on this device, and it's worth nothing outside the game.");
+ await expect(page.locator('#keys-home-mined')).toHaveText("Your mines have brought home 5 vault bronze from Corvane. It's kept on this device, and it's worth nothing outside the game.");
  expect(errors).toEqual([]);
 });
 
-// What resources build, part 2 (docs/NO_MANS_KEYS.md, "What resources build"): landing at an outpost with its mine and
+// What resources build, part 2 (docs/WILDWAKE.md, "What resources build"): landing at an outpost with its mine and
 // dome collects what the mine dug, and with 12 of that world's own resource banked its ring fits the deeper drill, drawn
 // taller, kept, and digging deeper from then on.
 test('a deeper drill is fitted in an outpost\'s ring from 12 of the world\'s own resource, just collected, and kept',async({page})=>{
  allow(150000);
  await page.addInitScript(()=>{if(!sessionStorage.getItem('seeded')){sessionStorage.setItem('seeded','1');const at=new Date(2026,9,21,6,0).toISOString();
-  localStorage.setItem('seb-keys-home',JSON.stringify({version:1,home:{id:'bitcoin',name:'Bitcoin',chosen_at:at},outposts:{bitcoin:{tiers:{pad:at,beacon:at,mine:at,dome:at}}},
-   mines:{bitcoin:{store:0,checked_at:at}},resources:{bitcoin:3}}));}});
+  localStorage.setItem('seb-keys-home',JSON.stringify({version:1,home:{id:'corvane',name:'Corvane',chosen_at:at},outposts:{corvane:{tiers:{pad:at,beacon:at,mine:at,dome:at}}},
+   mines:{corvane:{store:0,checked_at:at}},resources:{corvane:3}}));}});
  const {errors}=await open(page);await begin(page);await takeLanding(page);
  let now=await landOut(page);await bearsIn(page,999);
  await expect(page.locator('#keys-say')).toContainText('Your mine here has dug 10 vault bronze since you were last here.');
@@ -3512,21 +3512,21 @@ test('a deeper drill is fitted in an outpost\'s ring from 12 of the world\'s own
  await page.evaluate(()=>{window.SebKeysView.input.fire=true;});
  for(let i=0;i<30&&!(await page.evaluate(()=>window.SebKeysView.run.state.fight.tiers.drill));i++){await toSite();await page.clock.runFor(100);}
  await page.evaluate(()=>{window.SebKeysView.input.fire=false;});
- await expect(page.locator('#keys-say')).toHaveText('Deeper drill fitted on Bitcoin, for 12 vault bronze. The mine now digs about 1.5 an hour, up to 48.');
+ await expect(page.locator('#keys-say')).toHaveText('Deeper drill fitted on Corvane, for 12 vault bronze. The mine now digs about 1.5 an hour, up to 48.');
  await expect(page.locator('#keys-fight')).toHaveText(/ · your outpost: a repair bay takes 10 vault bronze, 1 so far$/);
  await page.clock.runFor(100);now=await view(page);expect(now.scene.ground.mine).toMatchObject({deep:true});expect(now.score).toBe(0);
  const kept=JSON.parse(await page.evaluate(()=>localStorage.getItem('seb-keys-home')));
- expect(kept.outposts.bitcoin.tiers.drill).toBeTruthy();expect(kept.resources).toEqual({bitcoin:1});
+ expect(kept.outposts.corvane.tiers.drill).toBeTruthy();expect(kept.resources).toEqual({corvane:1});
  expect(errors).toEqual([]);
 });
 
-// What resources build, part 3 (docs/NO_MANS_KEYS.md, "What resources build"): an outpost's repair bay, built last in its
+// What resources build, part 3 (docs/WILDWAKE.md, "What resources build"): an outpost's repair bay, built last in its
 // ring from 10 of the world's own resource, drawn and kept; landing there again with a shield down mends one.
 test('a repair bay is built in an outpost\'s ring from 10 of the world\'s resource, and landing there again mends a shield',async({page})=>{
  allow(150000);
  await page.addInitScript(()=>{if(!sessionStorage.getItem('seeded')){sessionStorage.setItem('seeded','1');const at=new Date(2026,9,21,15,0).toISOString();
-  localStorage.setItem('seb-keys-home',JSON.stringify({version:1,home:{id:'bitcoin',name:'Bitcoin',chosen_at:at},outposts:{bitcoin:{tiers:{pad:at,beacon:at,mine:at,dome:at,drill:at}}},
-   mines:{bitcoin:{store:0,checked_at:at}},resources:{bitcoin:9}}));}});
+  localStorage.setItem('seb-keys-home',JSON.stringify({version:1,home:{id:'corvane',name:'Corvane',chosen_at:at},outposts:{corvane:{tiers:{pad:at,beacon:at,mine:at,dome:at,drill:at}}},
+   mines:{corvane:{store:0,checked_at:at}},resources:{corvane:9}}));}});
  const {errors}=await open(page);await begin(page);await takeLanding(page);
  let now=await landOut(page);await bearsIn(page,999);expect(now.scene.ground.bay).toBe(false);
  const toSite=()=>page.evaluate(()=>{const f=window.SebKeysView.run.state.fight,w=f.walker;
@@ -3538,11 +3538,11 @@ test('a repair bay is built in an outpost\'s ring from 10 of the world\'s resour
  await page.evaluate(()=>{window.SebKeysView.input.fire=true;});
  for(let i=0;i<30&&!(await page.evaluate(()=>window.SebKeysView.run.state.fight.tiers.bay));i++){await toSite();await page.clock.runFor(100);}
  await page.evaluate(()=>{window.SebKeysView.input.fire=false;});
- await expect(page.locator('#keys-say')).toHaveText('Repair bay built on Bitcoin, for 10 vault bronze. Each time you land here, it mends one of your shields.');
+ await expect(page.locator('#keys-say')).toHaveText('Repair bay built on Corvane, for 10 vault bronze. Each time you land here, it mends one of your shields.');
  await expect(page.locator('#keys-fight')).toHaveText(/ · your outpost, with its mine, dome, drill and repair bay$/);
  await page.clock.runFor(100);expect((await view(page)).scene.ground.bay).toBe(true);
  const kept=JSON.parse(await page.evaluate(()=>localStorage.getItem('seb-keys-home')));
- expect(kept.outposts.bitcoin.tiers.bay).toBeTruthy();expect(kept.resources||{}).toEqual({});
+ expect(kept.outposts.corvane.tiers.bay).toBeTruthy();expect(kept.resources||{}).toEqual({});
  // A new run, a shield down: landing there mends it.
  await page.evaluate(()=>window.SebKeysView.again());await page.clock.runFor(100);await takeLanding(page);
  await page.evaluate(()=>{window.SebKeysView.run.state.shields=1;});
@@ -3552,18 +3552,18 @@ test('a repair bay is built in an outpost\'s ring from 10 of the world\'s resour
  expect(errors).toEqual([]);
 });
 
-// Showing a friend (docs/NO_MANS_KEYS.md, "Showing a friend"): the home card gives each outpost's code, with the pilot's
+// Showing a friend (docs/WILDWAKE.md, "Showing a friend"): the home card gives each outpost's code, with the pilot's
 // name; a friend's code opened there shows their outpost at its world from the next run, theirs alone to change.
 test('the home card gives an outpost\'s code to share, with the pilot\'s name and what is built there',async({page})=>{
  await page.addInitScript(()=>{if(!sessionStorage.getItem('seeded')){sessionStorage.setItem('seeded','1');const at=new Date(2026,9,21,6,0).toISOString();
-  localStorage.setItem('seb-keys-home',JSON.stringify({version:1,home:{id:'bitcoin',name:'Bitcoin',chosen_at:at},outposts:{bitcoin:{tiers:{pad:at,beacon:at,mine:at}}},mines:{bitcoin:{store:0,checked_at:at}}}));
+  localStorage.setItem('seb-keys-home',JSON.stringify({version:1,home:{id:'corvane',name:'Corvane',chosen_at:at},outposts:{corvane:{tiers:{pad:at,beacon:at,mine:at}}},mines:{corvane:{store:0,checked_at:at}}}));
   localStorage.setItem('seb-keys-story',JSON.stringify({pilot:'Ash'}));}});
  const {errors}=await open(page);await begin(page);
  await page.keyboard.press('p');await page.locator('#keys-paused [data-open-home]').click();
  await page.locator('.keys-home-friends summary').click();
- const field=page.locator('[data-share="bitcoin"]');await expect(field).toHaveValue(/^POST1-/);
+ const field=page.locator('[data-share="corvane"]');await expect(field).toHaveValue(/^POST1-/);
  expect(await page.evaluate(code=>window.SebKeysPostcode.decode(code),await field.inputValue()))
-  .toEqual({world:'bitcoin',tiers:{mine:true,dome:false,drill:false,bay:false},pilot:'Ash'});
+  .toEqual({world:'corvane',tiers:{mine:true,dome:false,drill:false,bay:false},pilot:'Ash'});
  await expect(page.locator('#keys-home-share-none')).toBeHidden();
  expect(errors).toEqual([]);
 });
@@ -3575,11 +3575,11 @@ test('a friend\'s outpost code opened on the home card shows their outpost at it
  await expect(page.locator('#keys-home-share-none')).toBeVisible();
  await page.locator('#keys-home-code').fill('POST1-NOTACODE');await page.locator('#keys-home-visit').click();
  await expect(page.locator('#keys-home-said')).toHaveText("That isn't an outpost's code. A code starts POST1-.");
- const code=await page.evaluate(()=>window.SebKeysPostcode.encode({world:'bitcoin',tiers:{mine:true,dome:true},pilot:'Ash'}));
+ const code=await page.evaluate(()=>window.SebKeysPostcode.encode({world:'corvane',tiers:{mine:true,dome:true},pilot:'Ash'}));
  await page.locator('#keys-home-code').fill(code.toLowerCase());await page.locator('#keys-home-visit').click();
- await expect(page.locator('#keys-home-said')).toHaveText("Opened Ash's outpost on Bitcoin. Land there from your next run to see it. It's theirs: your visit can't change it.");
- await expect(page.locator('#keys-home-visits li span')).toHaveText(["Ash's outpost on Bitcoin"]);
- expect(JSON.parse(await page.evaluate(()=>localStorage.getItem('seb-keys-home'))).visits.bitcoin).toMatchObject({pilot:'Ash',tiers:{mine:true,dome:true,drill:false,bay:false}});
+ await expect(page.locator('#keys-home-said')).toHaveText("Opened Ash's outpost on Corvane. Land there from your next run to see it. It's theirs: your visit can't change it.");
+ await expect(page.locator('#keys-home-visits li span')).toHaveText(["Ash's outpost on Corvane"]);
+ expect(JSON.parse(await page.evaluate(()=>localStorage.getItem('seb-keys-home'))).visits.corvane).toMatchObject({pilot:'Ash',tiers:{mine:true,dome:true,drill:false,bay:false}});
  await page.locator('#keys-home-skip').click();
  // The next run lands at the core: Ash's outpost stands there, built as their code says.
  await page.evaluate(()=>window.SebKeysView.again());await page.clock.runFor(100);await takeLanding(page);
@@ -3595,8 +3595,8 @@ test('a friend\'s outpost code opened on the home card shows their outpost at it
  expect(JSON.parse(await page.evaluate(()=>localStorage.getItem('seb-keys-home'))).outposts||{}).toEqual({});
  // Forgotten on the home card.
  await page.keyboard.press('p');await page.locator('#keys-paused [data-open-home]').click();
- await page.locator('.keys-home-friends').evaluate(d=>{d.open=true;});await page.locator('[data-forget="bitcoin"]').click();
- await expect(page.locator('#keys-home-said')).toHaveText("Forgotten: Ash's outpost on Bitcoin.");
+ await page.locator('.keys-home-friends').evaluate(d=>{d.open=true;});await page.locator('[data-forget="corvane"]').click();
+ await expect(page.locator('#keys-home-said')).toHaveText("Forgotten: Ash's outpost on Corvane.");
  expect(JSON.parse(await page.evaluate(()=>localStorage.getItem('seb-keys-home'))).visits).toEqual({});
  expect(errors).toEqual([]);
 });
@@ -3606,7 +3606,7 @@ test('a friend\'s outpost code opened on the home card shows their outpost at it
 test('at a friend\'s outpost the bears head for it: one that gets through does no harm but is counted, and once all have come it\'s said whether it held',async({page})=>{
  allow(150000);
  await page.addInitScript(()=>{if(!sessionStorage.getItem('seeded')){sessionStorage.setItem('seeded','1');
-  localStorage.setItem('seb-keys-home',JSON.stringify({version:1,visits:{bitcoin:{tiers:{mine:true},pilot:'Ash',at:new Date(2026,9,21,6,0).toISOString()}}}));}});
+  localStorage.setItem('seb-keys-home',JSON.stringify({version:1,visits:{corvane:{tiers:{mine:true},pilot:'Ash',at:new Date(2026,9,21,6,0).toISOString()}}}));}});
  const {errors}=await open(page);await begin(page);await takeLanding(page);
  await landOut(page);await bearsIn(page,999);
  await expect(page.locator('#keys-fight')).toHaveText(/ · Ash's outpost: you're visiting$/);
@@ -3623,11 +3623,11 @@ test('at a friend\'s outpost the bears head for it: one that gets through does n
  await expect(page.locator('#keys-say')).toContainText("Ash's outpost held: 0 bears turned, 1 got through.");
  await expect(page.locator('#keys-fight')).toHaveText(/ · Ash's outpost: you're visiting · 1 through · held$/);
  expect(await page.evaluate(()=>window.SebKeysView.run.state.shields)).toBe(shields);
- expect(JSON.parse(await page.evaluate(()=>localStorage.getItem('seb-keys-home'))).visits.bitcoin).toMatchObject({pilot:'Ash',tiers:{mine:true}});
+ expect(JSON.parse(await page.evaluate(()=>localStorage.getItem('seb-keys-home'))).visits.corvane).toMatchObject({pilot:'Ash',tiers:{mine:true}});
  expect(errors).toEqual([]);
 });
 
-// Wildwake's home sector, step 5 (docs/NO_MANS_KEYS.md, "Outposts"): a landing's valley has a level site, a ring of
+// Wildwake's home sector, step 5 (docs/WILDWAKE.md, "Outposts"): a landing's valley has a level site, a ring of
 // light, where 4 parts from the hold build an outpost's pad and beacon. It's kept on this device by the world's exact
 // id, and it's there the next time the pilot lands.
 test('a landing\'s level site: the ring says what an outpost takes, 4 parts in the hold build its pad and beacon there, and it\'s still there on the next landing',async({page})=>{
@@ -3647,11 +3647,11 @@ test('a landing\'s level site: the ring says what an outpost takes, 4 parts in t
  await page.evaluate(()=>{window.SebKeysView.input.fire=true;});
  for(let i=0;i<30&&!(await page.evaluate(()=>window.SebKeysView.run.state.fight.outpost));i++){await toSite();await page.clock.runFor(100);}
  await page.evaluate(()=>{window.SebKeysView.input.fire=false;});
- await expect(page.locator('#keys-say')).toHaveText("Outpost built: a pad and beacon on Bitcoin, for 4 parts. It's kept on this device, and it'll be here when you land again. Hold: 0 parts · 0 paint pots.");
+ await expect(page.locator('#keys-say')).toHaveText("Outpost built: a pad and beacon on Corvane, for 4 parts. It's kept on this device, and it'll be here when you land again. Hold: 0 parts · 0 paint pots.");
  await expect(page.locator('#keys-fight')).toHaveText(/ · your outpost: a mine takes 8 parts, 0 so far$/);
  await page.clock.runFor(100);now=await view(page);expect(now.scene.ground.site).toBe('outpost');expect(now.score).toBe(0);
  const kept=JSON.parse(await page.evaluate(()=>localStorage.getItem('seb-keys-home')));
- expect(Object.keys(kept.outposts)).toEqual(['bitcoin']);expect(Object.keys(kept.outposts.bitcoin.tiers).sort()).toEqual(['beacon','pad']);
+ expect(Object.keys(kept.outposts)).toEqual(['corvane']);expect(Object.keys(kept.outposts.corvane.tiers).sort()).toEqual(['beacon','pad']);
  // A new run, landing there again: the outpost stands from the start.
  await page.evaluate(()=>window.SebKeysView.again());await page.clock.runFor(100);
  await pressLand(page);await page.clock.runFor(100);
@@ -3687,7 +3687,7 @@ test('started from a controller alone, sound that the browser keeps waiting says
 // kept from before, and the pause card and the end card offer signing in.
 test('a visitor who isn\'t signed in flies a practice galaxy at once, is told why, and is offered signing in; the market is asked once',async({page})=>{
  allow(60000);
- await page.addInitScript(()=>{try{localStorage.setItem('seb-keys-snapshot',JSON.stringify({ok:true,fetched_at:'2026-10-20T12:00:00Z',coins:[{id:'bitcoin',name:'Bitcoin',rank:1,market_cap:1e12,change_24h:2}]}));}catch(_){}});
+ await page.addInitScript(()=>{try{localStorage.setItem('seb-keys-snapshot',JSON.stringify({ok:true,fetched_at:'2026-10-20T12:00:00Z',coins:[{id:'corvane',name:'Corvane',rank:1,market_cap:1e12,change_24h:2}]}));}catch(_){}});
  const {errors,asked}=await open(page,()=>401);
  await expect(page.locator('[data-sign-in]').first()).toBeHidden();
  await begin(page);
@@ -3713,7 +3713,7 @@ test('a visitor who isn\'t signed in flies a practice galaxy at once, is told wh
  expect(errors).toEqual([]);
 });
 
-// Sidearms, step 4 (docs/NO_MANS_KEYS.md, "Sidearms"): the sidearm drawn in the hand in place of the cutter while it's the
+// Sidearms, step 4 (docs/WILDWAKE.md, "Sidearms"): the sidearm drawn in the hand in place of the cutter while it's the
 // one in use, the cutter back for a cache in reach; the one carried down from the hangar; from behind too.
 test('on foot the sidearm carried down is drawn in the hand, the cutter comes up for a cache in reach, and with reduced motion it fires without a kick',async({page})=>{
  allow(120000);
@@ -3740,7 +3740,7 @@ test('on foot the sidearm carried down is drawn in the hand, the cutter comes up
  expect(errors).toEqual([]);
 });
 
-// Sidearms, PR 2 (docs/NO_MANS_KEYS.md, "Sidearms: weapons on foot"): Fire with nothing for the cutter shoots the
+// Sidearms, PR 2 (docs/WILDWAKE.md, "Sidearms: weapons on foot"): Fire with nothing for the cutter shoots the
 // sidearm, its bolts drawn in flight; a crate in the valley arms the pilot, kept on the device; Q, Swap or △ swaps back.
 test('on foot, Fire shoots the sidearm at a bear out of the beam\'s reach; a crate arms the pilot with a frame kept on the device, and Q or Swap swaps back',async({page})=>{
  allow(120000);
@@ -3810,7 +3810,7 @@ test('with a controller in hand on foot, △ swaps sidearms once one is found, a
  expect(errors).toEqual([]);
 });
 
-// Story PR 1 (docs/NO_MANS_KEYS.md, "The story"): the first card tells the premise, and the pilot's name, saved in the
+// Story PR 1 (docs/WILDWAKE.md, "The story"): the first card tells the premise, and the pilot's name, saved in the
 // logbook, is said in the lines from then on, with their home world's name.
 test('the first card tells why you fly; a name saved in the logbook is kept, and the chapters say it and the home world',async({page})=>{
  allow(60000);
@@ -3838,7 +3838,7 @@ test('an old story is caught up from the home record: the convoy chapters are ne
  allow(60000);
  await page.addInitScript(()=>{try{if(!sessionStorage.getItem('seeded')){sessionStorage.setItem('seeded','1');
   localStorage.setItem('seb-keys-story',JSON.stringify({start:2,missions:3,unlocked:['cold'],read:['cold']}));
-  localStorage.setItem('seb-keys-home',JSON.stringify({version:1,freighter:{seams_open:[0,1,2,3,4,5],done:true},outposts:{degen:{tiers:{pad:'2026-11-06T22:00:00Z',beacon:'2026-11-06T22:00:00Z'}}}}));}}catch(_){}});
+  localStorage.setItem('seb-keys-home',JSON.stringify({version:1,freighter:{seams_open:[0,1,2,3,4,5],done:true},outposts:{dellin:{tiers:{pad:'2026-11-06T22:00:00Z',beacon:'2026-11-06T22:00:00Z'}}}}));}}catch(_){}});
  const {errors}=await open(page);
  const s=await page.evaluate(()=>window.SebKeysView.story());
  expect(s.unlocked).toEqual(['cold','survivor','convoy','beacon']);expect(s.unread).toEqual(['survivor','convoy','beacon']);expect(s.said).toEqual([]);
@@ -3857,7 +3857,7 @@ test('an old story is caught up from the home record: the convoy chapters are ne
  expect(errors).toEqual([]);
 });
 
-// Wildwake step 5b (docs/NO_MANS_KEYS.md, "Storm landings"): the hangar's Fitting tab, the fitting kept for the next
+// Wildwake step 5b (docs/WILDWAKE.md, "Storm landings"): the hangar's Fitting tab, the fitting kept for the next
 // launch, the run flying with it, and a severe world's landing open only to it.
 test('the hangar fits the heat shield once it\'s freed; the next run flies slower with it and can land on a severe world',async({page})=>{
  allow(120000);
@@ -3887,13 +3887,13 @@ test('the hangar fits the heat shield once it\'s freed; the next run flies slowe
  expect(errors).toEqual([]);
 });
 
-// What resources build (docs/NO_MANS_KEYS.md, "What resources build"): trim vanes are made in the Fitting tab from 16 of
+// What resources build (docs/WILDWAKE.md, "What resources build"): trim vanes are made in the Fitting tab from 16 of
 // what the mines have dug, from any worlds, the largest piles first; then fitted, and the next run flies with them. Short
 // of 16 the button waits and says what to do; a device that won't keep it spends nothing.
 test('trim vanes are made in the Fitting tab from 16 of what the mines dug, then fitted, and the next run turns faster with them',async({page})=>{
  allow(120000);
  await page.addInitScript(()=>{try{if(!sessionStorage.getItem('seeded')){sessionStorage.setItem('seeded','1');
-  localStorage.setItem('seb-keys-home',JSON.stringify({version:1,resources:{bitcoin:10,ethereum:4}}));}}catch(_){}});
+  localStorage.setItem('seb-keys-home',JSON.stringify({version:1,resources:{corvane:10,elthera:4}}));}}catch(_){}});
  const {errors}=await open(page);
  await page.locator('#keys-intro [data-open-hangar]').click();await page.locator('#keys-hangar-tab-fitting').click();
  const vanes=page.locator('[data-fitting="trim_vanes"]'),make=page.locator('[data-make="trim_vanes"]');
@@ -3902,7 +3902,7 @@ test('trim vanes are made in the Fitting tab from 16 of what the mines dug, then
  await expect(page.locator('#keys-hangar-make-trim_vanes-says')).toHaveText('Trim vanes take 16 of what your mines and veins have dug, from any worlds. You have 14: dig a vein with the cutter, or build a mine at an outpost and collect what it digs.');
  // Two more dug, from another world: made, from the largest piles first.
  await page.locator('#keys-hangar-close').click();
- await page.evaluate(()=>{const h=JSON.parse(localStorage.getItem('seb-keys-home'));h.resources.solana=3;localStorage.setItem('seb-keys-home',JSON.stringify(h));});
+ await page.evaluate(()=>{const h=JSON.parse(localStorage.getItem('seb-keys-home'));h.resources.sunmere=3;localStorage.setItem('seb-keys-home',JSON.stringify(h));});
  await page.locator('#keys-intro [data-open-hangar]').click();await page.locator('#keys-hangar-tab-fitting').click();
  await expect(page.locator('#keys-hangar-make-trim_vanes-says')).toHaveText('Trim vanes take 16 of what your mines and veins have dug, from any worlds. You have 17.');
  expect((await make.boundingBox()).height).toBeGreaterThanOrEqual(44);
@@ -3910,7 +3910,7 @@ test('trim vanes are made in the Fitting tab from 16 of what the mines dug, then
  await expect(page.locator('#keys-hangar-say')).toHaveText('Made trim vanes from 16 of what your mines and veins dug. Fit them here: they apply from your next launch.');
  await expect(make).toHaveCount(0);await expect(vanes).toBeEnabled();await expect(vanes).toBeFocused();
  let kept=JSON.parse(await page.evaluate(()=>localStorage.getItem('seb-keys-home')));
- expect(kept.components).toEqual(['trim_vanes']);expect(kept.resources).toEqual({solana:1});
+ expect(kept.components).toEqual(['trim_vanes']);expect(kept.resources).toEqual({sunmere:1});
  // Fitted, the next run turns faster with them.
  await vanes.click();await expect(vanes).toHaveAttribute('aria-pressed','true');
  await page.locator('#keys-hangar-close').click();await begin(page);
@@ -3923,7 +3923,7 @@ test('trim vanes are made in the Fitting tab from 16 of what the mines dug, then
 test('the rover\'s fittings are made in the Fitting tab, each once, and the next landing\'s rover has them',async({page})=>{
  allow(120000);
  await page.addInitScript(()=>{try{if(!sessionStorage.getItem('seeded')){sessionStorage.setItem('seeded','1');
-  localStorage.setItem('seb-keys-home',JSON.stringify({version:1,resources:{bitcoin:30,ethereum:20}}));}}catch(_){}});
+  localStorage.setItem('seb-keys-home',JSON.stringify({version:1,resources:{corvane:30,elthera:20}}));}}catch(_){}});
  const {errors}=await open(page);
  await page.locator('#keys-intro [data-open-hangar]').click();await page.locator('#keys-hangar-tab-fitting').click();
  await expect(page.locator('#keys-hangar-panel h3')).toHaveText('For the rover');
@@ -3954,7 +3954,7 @@ test('the rover\'s fittings are made in the Fitting tab, each once, and the next
 test('a rover fitting made mid-run from the pause card is on the rover at the next landing',async({page})=>{
  allow(120000);
  await page.addInitScript(()=>{try{if(!sessionStorage.getItem('seeded')){sessionStorage.setItem('seeded','1');
-  localStorage.setItem('seb-keys-home',JSON.stringify({version:1,resources:{bitcoin:30}}));}}catch(_){}});
+  localStorage.setItem('seb-keys-home',JSON.stringify({version:1,resources:{corvane:30}}));}}catch(_){}});
  const {errors}=await open(page);await begin(page);
  await page.keyboard.press('p');await page.locator('#keys-paused [data-open-hangar]').click();await page.locator('#keys-hangar-tab-fitting').click();
  await page.locator('[data-make="rover_scanner"]').click();
@@ -3970,7 +3970,7 @@ test('a rover fitting made mid-run from the pause card is on the rover at the ne
 });
 test('trim vanes the device won\'t keep are not made, and nothing is spent',async({page})=>{
  await page.addInitScript(()=>{try{if(!sessionStorage.getItem('seeded')){sessionStorage.setItem('seeded','1');
-  localStorage.setItem('seb-keys-home',JSON.stringify({version:1,resources:{bitcoin:20}}));}}catch(_){}
+  localStorage.setItem('seb-keys-home',JSON.stringify({version:1,resources:{corvane:20}}));}}catch(_){}
   const real=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k==='seb-keys-home')throw new Error('QuotaExceededError');return real.call(this,k,v);};});
  const {errors}=await open(page);
  await page.locator('#keys-intro [data-open-hangar]').click();await page.locator('#keys-hangar-tab-fitting').click();
@@ -3978,7 +3978,7 @@ test('trim vanes the device won\'t keep are not made, and nothing is spent',asyn
  await expect(page.locator('#keys-hangar-say')).toHaveText("This device couldn't keep it, so nothing was spent.");
  await expect(page.locator('[data-fitting="trim_vanes"]')).toBeDisabled();
  await expect(page.locator('#keys-hangar-make-trim_vanes-says')).toHaveText('Trim vanes take 16 of what your mines and veins have dug, from any worlds. You have 20.');
- expect(JSON.parse(await page.evaluate(()=>localStorage.getItem('seb-keys-home'))).resources).toEqual({bitcoin:20});
+ expect(JSON.parse(await page.evaluate(()=>localStorage.getItem('seb-keys-home'))).resources).toEqual({corvane:20});
  expect(errors).toEqual([]);
 });
 
@@ -4007,12 +4007,12 @@ test('a fitting the device won\'t keep still flies this visit, says so, and is k
  expect(errors).toEqual([]);
 });
 
-// Your carrier, part 1 (docs/NO_MANS_KEYS.md, "Your carrier"): at home, the carrier is drawn with its bay lit; flying
+// Your carrier, part 1 (docs/WILDWAKE.md, "Your carrier"): at home, the carrier is drawn with its bay lit; flying
 // through the bay docks (shields repaired, the hold unloaded, Jump becomes Launch); Launch flies out again.
 test('your carrier waits at home: fly through its bay to dock, shields repaired and the hold unloaded, and Launch flies out again',async({page})=>{
  allow(90000);
  await page.addInitScript(()=>{try{if(!sessionStorage.getItem('seeded')){sessionStorage.setItem('seeded','1');
-  localStorage.setItem('seb-keys-home',JSON.stringify({version:1,home:{id:'bitcoin',name:'Bitcoin',chosen_at:'2026-11-07T10:00:00Z'}}));}}catch(_){}});
+  localStorage.setItem('seb-keys-home',JSON.stringify({version:1,home:{id:'corvane',name:'Corvane',chosen_at:'2026-11-07T10:00:00Z'}}));}}catch(_){}});
  const {errors}=await open(page);await begin(page);
  let now=await view(page);expect(now.carrier).toBe(true);expect(now.scene.carrier).toBe(true);expect(now.scene.bay).toBe(true);
  // Shields down to 1 and something in the hold; then through the bay.
@@ -4038,7 +4038,7 @@ test('your carrier waits at home: fly through its bay to dock, shields repaired 
 test('docked, the view is the carrier\'s hangar bay with the Taurus parked on its berth, not the inside of the carrier\'s hull; launching goes back to space',async({page})=>{
  allow(150000);
  await page.addInitScript(()=>{try{if(!sessionStorage.getItem('seeded')){sessionStorage.setItem('seeded','1');
-  localStorage.setItem('seb-keys-home',JSON.stringify({version:1,home:{id:'bitcoin',name:'Bitcoin',chosen_at:'2026-11-07T10:00:00Z'}}));}}catch(_){}});
+  localStorage.setItem('seb-keys-home',JSON.stringify({version:1,home:{id:'corvane',name:'Corvane',chosen_at:'2026-11-07T10:00:00Z'}}));}}catch(_){}});
  const {errors}=await open(page);await begin(page);
  let now=await view(page);expect(now.scene.berth).toBe(false);
  await page.evaluate(()=>{const r=window.SebKeysView.run.state,d=r.dock.bay,s=r.flight.ship;
@@ -4061,12 +4061,12 @@ test('docked, the view is the carrier\'s hangar bay with the Taurus parked on it
 async function climbOut(page){
  await page.keyboard.press('e');return until(page,s=>!!s.deck);
 }
-// The crew aboard (docs/NO_MANS_KEYS.md, "Wildwake, milestone 3: life aboard"): from the first run, Old Tam at the bay
+// The crew aboard (docs/WILDWAKE.md, "Wildwake, milestone 3: life aboard"): from the first run, Old Tam at the bay
 // window and Captain Isa on her screen. Faced, Fire talks: a line at a time, kept in the story on the device.
 test('on the hangar deck Old Tam and Captain Isa are aboard, drawn where they stand, and Fire faced at Tam has him talk, the line kept',async({page})=>{
  allow(150000);
  await page.addInitScript(()=>{try{if(!sessionStorage.getItem('seeded')){sessionStorage.setItem('seeded','1');
-  localStorage.setItem('seb-keys-home',JSON.stringify({version:1,home:{id:'bitcoin',name:'Bitcoin',chosen_at:'2026-11-07T10:00:00Z'}}));}}catch(_){}});
+  localStorage.setItem('seb-keys-home',JSON.stringify({version:1,home:{id:'corvane',name:'Corvane',chosen_at:'2026-11-07T10:00:00Z'}}));}}catch(_){}});
  const {errors}=await open(page);await begin(page);
  await page.evaluate(()=>{const r=window.SebKeysView.run.state,d=r.dock.bay,s=r.flight.ship;
   Object.assign(s,{x:d.x+d.nx*6,y:d.y+d.ny*6,z:d.z+d.nz*6,vx:-d.nx*40,vy:-d.ny*40,vz:-d.nz*40});});
@@ -4088,7 +4088,7 @@ test('on the hangar deck Old Tam and Captain Isa are aboard, drawn where they st
 test('on the hangar deck the people brought home are aboard, as many as were brought, and one faced says a word, kept',async({page})=>{
  allow(150000);
  await page.addInitScript(()=>{try{if(!sessionStorage.getItem('seeded')){sessionStorage.setItem('seeded','1');
-  localStorage.setItem('seb-keys-home',JSON.stringify({version:1,home:{id:'bitcoin',name:'Bitcoin',chosen_at:'2026-11-07T10:00:00Z'},brought:3}));}}catch(_){}});
+  localStorage.setItem('seb-keys-home',JSON.stringify({version:1,home:{id:'corvane',name:'Corvane',chosen_at:'2026-11-07T10:00:00Z'},brought:3}));}}catch(_){}});
  const {errors}=await open(page);await begin(page);
  await page.evaluate(()=>{const r=window.SebKeysView.run.state,d=r.dock.bay,s=r.flight.ship;
   Object.assign(s,{x:d.x+d.nx*6,y:d.y+d.ny*6,z:d.z+d.nz*6,vx:-d.nx*40,vy:-d.ny*40,vz:-d.nz*40});});
@@ -4105,13 +4105,13 @@ test('on the hangar deck the people brought home are aboard, as many as were bro
  expect(errors).toEqual([]);
 });
 
-// Your carrier, part 2 (docs/NO_MANS_KEYS.md, "Your carrier"): docked, Space climbs out onto the hangar deck, drawn
+// Your carrier, part 2 (docs/WILDWAKE.md, "Your carrier"): docked, Space climbs out onto the hangar deck, drawn
 // instead of the galaxy; the stick and the mouse walk and look; the workbench opens the hangar; Launch waits till the pilot
 // is back aboard by the hatch.
 test('docked, the pilot climbs out onto the carrier\'s hangar deck, uses the workbench, and climbs back aboard to launch',async({page})=>{
  allow(150000);
  await page.addInitScript(()=>{try{if(!sessionStorage.getItem('seeded')){sessionStorage.setItem('seeded','1');
-  localStorage.setItem('seb-keys-home',JSON.stringify({version:1,home:{id:'bitcoin',name:'Bitcoin',chosen_at:'2026-11-07T10:00:00Z'}}));}}catch(_){}});
+  localStorage.setItem('seb-keys-home',JSON.stringify({version:1,home:{id:'corvane',name:'Corvane',chosen_at:'2026-11-07T10:00:00Z'}}));}}catch(_){}});
  const {errors}=await open(page);await begin(page);
  await page.evaluate(()=>{const r=window.SebKeysView.run.state,d=r.dock.bay,s=r.flight.ship;
   Object.assign(s,{x:d.x+d.nx*6,y:d.y+d.ny*6,z:d.z+d.nz*6,vx:-d.nx*40,vy:-d.ny*40,vz:-d.nz*40});});
@@ -4165,9 +4165,9 @@ test('docked, the pilot climbs out onto the carrier\'s hangar deck, uses the wor
  expect(errors).toEqual([]);
 });
 
-// Story PR 2 (docs/NO_MANS_KEYS.md, "The Whale"): the run's Whale world offers the evacuation first; the Whale is drawn
+// Story PR 2 (docs/WILDWAKE.md, "The Whale"): the run's Whale world offers the evacuation first; the Whale is drawn
 // vast and dark; the mission line counts down to when it moves on; and when it does, it says what it took.
-// The flight to URSA's heart (docs/NO_MANS_KEYS.md, "The story", "Beyond the core"): once the argument is heard and no
+// The flight to URSA's heart (docs/WILDWAKE.md, "The story", "Beyond the core"): once the argument is heard and no
 // choice is made, the core offers it. A line of lights leads out to the heart; there the run waits for the choice.
 async function toHeart(page){
  await page.addInitScript(()=>{try{if(!sessionStorage.getItem('seeded')){sessionStorage.setItem('seeded','1');
@@ -4336,13 +4336,13 @@ test('in flight the other stick looks about without turning the ship, and lets g
  expect(errors).toEqual([]);
 });
 
-// Your carrier, part 3 (docs/NO_MANS_KEYS.md, "Your carrier"): from the console at the back of the deck, the carrier is
+// Your carrier, part 3 (docs/WILDWAKE.md, "Your carrier"): from the console at the back of the deck, the carrier is
 // named, painted and built on with what the hangar has banked, all kept on the device. Its paint shows in space and on
 // the deck, and a room built has a lit doorway off the deck that can be used.
 test('the carrier\'s console names it, paints it and builds a room, paid from the hangar and kept; the deck shows them',async({page})=>{
  allow(150000);
  await page.addInitScript(()=>{try{if(!sessionStorage.getItem('seeded')){sessionStorage.setItem('seeded','1');
-  localStorage.setItem('seb-keys-home',JSON.stringify({version:1,home:{id:'bitcoin',name:'Bitcoin',chosen_at:'2026-11-07T10:00:00Z'}}));}}catch(_){}});
+  localStorage.setItem('seb-keys-home',JSON.stringify({version:1,home:{id:'corvane',name:'Corvane',chosen_at:'2026-11-07T10:00:00Z'}}));}}catch(_){}});
  const {errors}=await open(page);await begin(page);
  await page.evaluate(()=>{const H=window.SebKeysHangar;localStorage.setItem('seb-keys-hangar',H.write({...H.fresh(),parts:10,paint:5}));
   const r=window.SebKeysView.run.state,d=r.dock.bay,s=r.flight.ship;Object.assign(s,{x:d.x+d.nx*6,y:d.y+d.ny*6,z:d.z+d.nz*6,vx:-d.nx*40,vy:-d.ny*40,vz:-d.nz*40});});
@@ -4396,13 +4396,13 @@ test('the carrier\'s console names it, paints it and builds a room, paid from th
  expect(errors).toEqual([]);
 });
 
-// The fabricator (docs/NO_MANS_KEYS.md, "Wildwake, milestone 3: life aboard", step 5): in the workshop, Fire opens the
+// The fabricator (docs/WILDWAKE.md, "Wildwake, milestone 3: life aboard", step 5): in the workshop, Fire opens the
 // hangar's Fitting tab, with a second fitting place now the workshop's built; attachments are made there from what's dug,
 // and two fit at once.
 test('in the workshop the fabricator opens the Fitting tab with two places, makes attachments from what\'s dug, and fits two',async({page})=>{
  allow(150000);
  await page.addInitScript(()=>{try{if(!sessionStorage.getItem('seeded')){sessionStorage.setItem('seeded','1');
-  localStorage.setItem('seb-keys-home',JSON.stringify({version:1,home:{id:'bitcoin',name:'Bitcoin',chosen_at:'2026-11-07T10:00:00Z'},resources:{bitcoin:64}}));
+  localStorage.setItem('seb-keys-home',JSON.stringify({version:1,home:{id:'corvane',name:'Corvane',chosen_at:'2026-11-07T10:00:00Z'},resources:{corvane:64}}));
   localStorage.setItem('seb-keys-carrier',JSON.stringify({version:1,name:'',paint:'starherd',paints:['starherd'],rooms:['workshop']}));}}catch(_){}});
  const {errors}=await open(page);await begin(page);
  await page.evaluate(()=>{const r=window.SebKeysView.run.state,d=r.dock.bay,s=r.flight.ship;Object.assign(s,{x:d.x+d.nx*6,y:d.y+d.ny*6,z:d.z+d.nz*6,vx:-d.nx*40,vy:-d.ny*40,vz:-d.nz*40});});
@@ -4425,7 +4425,7 @@ test('in the workshop the fabricator opens the Fitting tab with two places, make
  expect(errors).toEqual([]);
 });
 
-// The Ursa Major (docs/NO_MANS_KEYS.md, "Bears"): after a tempest's last wave it comes, says what it is, counts its hits
+// The Ursa Major (docs/WILDWAKE.md, "Bears"): after a tempest's last wave it comes, says what it is, counts its hits
 // on the mission line and is drawn in URSA's blue; turned, it says so and the world is defended.
 test('after a tempest\'s last wave the Ursa Major comes, its hits counted on the mission line; turned, the world is defended',async({page})=>{
  allow(120000);
@@ -4450,20 +4450,20 @@ test('after a tempest\'s last wave the Ursa Major comes, its hits counted on the
  expect(errors).toEqual([]);
 });
 
-// Ringing the coins you hold (docs/NO_MANS_KEYS.md, rule 7): signed in, the page reads the holdings Today shows once
+// Ringing the coins you hold (docs/WILDWAKE.md, rule 7): signed in, the page reads the holdings Today shows once
 // (/api/portfolios) and rings the systems whose coin the account holds, by exact CoinGecko id, in gold. A held system
 // says "one of your coins"; nothing says how much, and nothing in the game changes with it.
 const HOLDINGS={ok:true,holdings:[
- {asset_id:'cg:solana',symbol:'SOL',quantity:3,value:420},
+ {asset_id:'cg:sunmere',symbol:'SOL',quantity:3,value:420},
  // Held with no price: some of it, so it counts.
- {asset_id:'cg:bonk',symbol:'BONK',quantity:1e6,value:null},
- {asset_id:'cg:pepe',symbol:'PEPE',quantity:5e6,value:30},
+ {asset_id:'cg:brindle',symbol:'BRINDLE',quantity:1e6,value:null},
+ {asset_id:'cg:pelham',symbol:'PELHAM',quantity:5e6,value:30},
  // None of it: not held.
- {asset_id:'cg:dogecoin',symbol:'DOGE',quantity:0,value:0},
+ {asset_id:'cg:dapple',symbol:'DOGE',quantity:0,value:0},
  // A ticker or a mint alone never marks a system.
  {asset_id:'',symbol:'ETH',quantity:2,value:5000},
  {asset_id:'sol:JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN',symbol:'JUP',quantity:5,value:4}]};
-const HELD_IDS=['solana','bonk','pepe'];
+const HELD_IDS=['sunmere','brindle','pelham'];
 const heldNames=page=>page.evaluate(ids=>{const g=window.SebKeysView.run.state.flight.galaxy;return g.systems.filter(s=>ids.includes(s.coin.id)).map(s=>s.coin.name);},HELD_IDS);
 test('signed in, the coins the account holds are ringed in gold by exact id, a held system says so, and the holdings are read once and kept nowhere',async({page})=>{
  allow(120000);
@@ -4494,11 +4494,11 @@ test('signed in, the coins the account holds are ringed in gold by exact id, a h
  for(const c of clear)expect(c).toBeGreaterThanOrEqual(2);
  await expect(page.locator('#keys-map-held')).toBeVisible();await expect(page.locator('#keys-map-held')).toHaveText(' Gold diamonds are coins you hold.');
  await page.locator('#keys-map-close').click();
- // At Solana, the line says it's one of your coins, and nothing about how much.
- const sol=await page.evaluate(()=>window.SebKeysView.run.state.flight.galaxy.systems.findIndex(s=>s.coin.id==='solana'));
+ // At Sunmere, the line says it's one of your coins, and nothing about how much.
+ const sol=await page.evaluate(()=>window.SebKeysView.run.state.flight.galaxy.systems.findIndex(s=>s.coin.id==='sunmere'));
  now=await goTo(page,sol);expect(now.system.index).toBe(sol);
- await expect(page.locator('#keys-say')).toContainText('Arrived at Solana, one of your coins. ');
- await expect(page.locator('#keys-system')).toHaveText('Solana');await expect(page.locator('#keys-storm')).toHaveText(/^One of your coins · /);
+ await expect(page.locator('#keys-say')).toContainText('Arrived at Sunmere, one of your coins. ');
+ await expect(page.locator('#keys-system')).toHaveText('Sunmere');await expect(page.locator('#keys-storm')).toHaveText(/^One of your coins · /);
  // The name alone is the heading, on one line beside More on a phone.
  expect(await page.evaluate(()=>{const h=document.getElementById('keys-system');return Math.round(h.getBoundingClientRect().height/parseFloat(getComputedStyle(h).lineHeight));})).toBe(1);
  expect(await page.locator('#keys-hud').textContent()).not.toMatch(/420|\$|SOL\b|3 SOL/);
@@ -4542,7 +4542,7 @@ test('a guest, a practice galaxy and holdings that can\'t be read ring nothing, 
 test('a run begun on the saved galaxy rings the coins you hold once the market can be read again',async({page})=>{
  allow(90000);
  await page.addInitScript(s=>{try{localStorage.setItem('seb-keys-snapshot',JSON.stringify(s));}catch(_){}},snapshot());
- const {errors,portfolios}=await open(page,n=>n?snapshot({bitcoin:{change_24h:8}}):503,'',()=>HOLDINGS);
+ const {errors,portfolios}=await open(page,n=>n?snapshot({corvane:{change_24h:8}}):503,'',()=>HOLDINGS);
  await page.locator('#keys-start').click();await expect(page.locator('#keys-offline')).toBeVisible();
  await page.locator('#keys-saved').click();await skipHome(page);await page.waitForFunction(()=>window.SebKeysView.state().started);await page.clock.runFor(100);
  let now=await view(page);expect(now.saved).toBe(true);expect(now.held).toBe(0);expect(portfolios).toEqual([]);
@@ -4579,7 +4579,7 @@ test.describe('with a mouse and keyboard',()=>{
 // the controls that work there.
 const dockAtHome=async page=>{
  await page.addInitScript(()=>{try{if(!sessionStorage.getItem('seeded')){sessionStorage.setItem('seeded','1');
-  localStorage.setItem('seb-keys-home',JSON.stringify({version:1,home:{id:'bitcoin',name:'Bitcoin',chosen_at:'2026-11-07T10:00:00Z'}}));}}catch(_){}});
+  localStorage.setItem('seb-keys-home',JSON.stringify({version:1,home:{id:'corvane',name:'Corvane',chosen_at:'2026-11-07T10:00:00Z'}}));}}catch(_){}});
 };
 const flyIn=async page=>{await page.evaluate(()=>{const r=window.SebKeysView.run.state,d=r.dock.bay,s=r.flight.ship;
  Object.assign(s,{x:d.x+d.nx*6,y:d.y+d.ny*6,z:d.z+d.nz*6,vx:-d.nx*40,vy:-d.ny*40,vz:-d.nz*40});});
@@ -4629,7 +4629,7 @@ test.describe('with a mouse and keyboard, where the pilot is',()=>{
  });
 });
 
-// Your progress on the account (docs/NO_MANS_KEYS.md, "Progress on the account"): on the pause card, signed in, Save
+// Your progress on the account (docs/WILDWAKE.md, "Progress on the account"): on the pause card, signed in, Save
 // copies the seven progress keys to /api/keys/progress, and Bring back asks on the card, then puts the copy back whole
 // and loads the page again. A guest never sees it.
 const PROGRESS_KEYS=['best','hangar','sidearm','home','carrier','suit','story'];

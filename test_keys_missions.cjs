@@ -1,4 +1,4 @@
-// Missions in No Man's Keys (static/keys/missions.js and the run in static/keys/fight.js), without a browser: what each
+// Missions in Wildwake (static/keys/missions.js and the run in static/keys/fight.js), without a browser: what each
 // system offers comes from its storm level alone; a storm run is gates in order to the eye against the clock, past rocks
 // that cost seconds; a salvage is a wreck to crack open, its pods to catch for the hangar before the bears carry them
 // off; a raid is a mothership to bring down, its generators, turrets and bay, then its core, before getting clear of
@@ -8,14 +8,14 @@ const test=require('node:test');const assert=require('node:assert/strict');
 const World=require('./static/keys/world.js'),Rules=require('./static/keys/rules.js'),Fight=require('./static/keys/fight.js'),Missions=require('./static/keys/missions.js');
 
 const coin=(id,rank,change,home,extra={})=>({id,name:id,rank,price:1,market_cap:1e12/Math.pow(rank,1.7),change_24h:change,labels:[],home,...extra});
-// A labelled, made-up snapshot: the core is stormy (7%), Ethereum breezy, Tether a quiet port, Solana a tempest, Bonk
-// uncharted, Degen calm and Arbitrum severe.
+// A labelled, made-up snapshot: the core is stormy (7%), Elthera breezy, Harbren a quiet port, Sunmere a tempest, Brindle
+// uncharted, Dellin calm and Orrin severe.
 function snapshot(sign=1,change={}){
  const c=(id,v)=>id in change?change[id]:v;
- return {fetched_at:'2026-10-24T12:00:00Z',constellations:[{id:'ethereum',name:'Ethereum',supported:true},{id:'solana',name:'Solana',supported:true}],
-  coins:[coin('bitcoin',1,c('bitcoin',sign*7),null),coin('ethereum',2,c('ethereum',sign*-3),'ethereum'),coin('tether',3,.01,'ethereum',{labels:['Stablecoin']}),
-   coin('solana',4,c('solana',sign*-25),'solana'),coin('bonk',5,c('bonk',null),'solana'),coin('degen',6,c('degen',sign*.5),'ethereum'),
-   coin('arbitrum',7,c('arbitrum',sign*15),'ethereum')]};
+ return {fetched_at:'2026-10-24T12:00:00Z',constellations:[{id:'glass-verge',name:'Glass Verge',supported:true},{id:'starherd-reach',name:'Starherd Reach',supported:true}],
+  coins:[coin('corvane',1,c('corvane',sign*7),null),coin('elthera',2,c('elthera',sign*-3),'elthera'),coin('harbren',3,.01,'glass-verge',{labels:['Port']}),
+   coin('sunmere',4,c('sunmere',sign*-25),'sunmere'),coin('brindle',5,c('brindle',null),'sunmere'),coin('dellin',6,c('dellin',sign*.5),'elthera'),
+   coin('orrin',7,c('orrin',sign*15),'elthera')]};
 }
 const newRun=(sign=1,seed=77)=>Fight.createRun({galaxy:World.build(snapshot(sign),5),seed});
 const at=(run,id)=>run.state.flight.galaxy.systems.findIndex(s=>s.id===id);
@@ -111,22 +111,22 @@ function lineUp(run,p,short,normal){
 test('what each system offers comes from its storm level alone, and quiet ports and uncharted systems offer nothing',()=>{
  const offered=sign=>{const g=World.build(snapshot(sign),5);return Object.fromEntries(g.systems.map(s=>[s.id,Missions.offers(s)]));};
  // Calm, breezy and stormy worlds can be landed on; severe and tempest ones are too stormy.
- assert.deepEqual(offered(1),{bitcoin:['defend','raid','escort','land'],ethereum:['defend','salvage','recon','land'],tether:[],solana:['defend','storm','raid'],bonk:[],
-  degen:['salvage','recon','land'],arbitrum:['defend','storm','raid','escort']});
+ assert.deepEqual(offered(1),{corvane:['defend','raid','escort','land'],elthera:['defend','salvage','recon','land'],harbren:[],sunmere:['defend','storm','raid'],brindle:[],
+  dellin:['salvage','recon','land'],orrin:['defend','storm','raid','escort']});
  assert.deepEqual(offered(-1),offered(1));
- // The numbers each mission asks, as docs/NO_MANS_KEYS.md sets them out.
+ // The numbers each mission asks, as docs/WILDWAKE.md sets them out.
  assert.deepEqual([3,4].map(l=>Missions.brief('storm',l)),[{gates:5,seconds:45},{gates:6,seconds:40}]);
  assert.deepEqual([0,1].map(l=>Missions.brief('salvage',l)),[{seams:3,pods:6,bears:2},{seams:4,pods:8,bears:3}]);
  assert.deepEqual([2,3,4].map(l=>Missions.brief('raid',l)),[{generators:3,turrets:2,core:8},{generators:4,turrets:3,core:10},{generators:5,turrets:4,core:12}]);
  assert.deepEqual([0,1,2].map(l=>Missions.brief('land',l)),[{caches:3},{caches:4},{caches:5}]);
  // A defence the bears overran, or a world defended, isn't offered again; nor is a storm run, a raid or a salvage done.
- const g=World.build(snapshot(),5),sol=g.systems.find(s=>s.id==='solana'),eth=g.systems.find(s=>s.id==='ethereum');
- assert.deepEqual(Missions.offers(sol,{decided:{solana:'overrun'}}),['storm','raid']);
- assert.deepEqual(Missions.offers(sol,{done:{'storm:solana':true}}),['defend','raid']);
- assert.deepEqual(Missions.offers(sol,{done:{'raid:solana':true}}),['defend','storm']);
- assert.deepEqual(Missions.offers(eth,{decided:{ethereum:'defended'},done:{'salvage:ethereum':true}}),['recon','land']);
- assert.deepEqual(Missions.offers(eth,{decided:{ethereum:'defended'},done:{'salvage:ethereum':true,'land:ethereum':true}}),['recon']);
- assert.deepEqual(Missions.offers(eth,{decided:{ethereum:'defended'},done:{'salvage:ethereum':true,'land:ethereum':true,'recon:ethereum':true}}),[]);
+ const g=World.build(snapshot(),5),sol=g.systems.find(s=>s.id==='sunmere'),eth=g.systems.find(s=>s.id==='elthera');
+ assert.deepEqual(Missions.offers(sol,{decided:{sunmere:'overrun'}}),['storm','raid']);
+ assert.deepEqual(Missions.offers(sol,{done:{'storm:sunmere':true}}),['defend','raid']);
+ assert.deepEqual(Missions.offers(sol,{done:{'raid:sunmere':true}}),['defend','storm']);
+ assert.deepEqual(Missions.offers(eth,{decided:{elthera:'defended'},done:{'salvage:elthera':true}}),['recon','land']);
+ assert.deepEqual(Missions.offers(eth,{decided:{elthera:'defended'},done:{'salvage:elthera':true,'land:elthera':true}}),['recon']);
+ assert.deepEqual(Missions.offers(eth,{decided:{elthera:'defended'},done:{'salvage:elthera':true,'land:elthera':true,'recon:elthera':true}}),[]);
 });
 
 test('a mission is taken from what the system offers, one at a time, and not while jumping',()=>{
@@ -137,15 +137,15 @@ test('a mission is taken from what the system offers, one at a time, and not whi
  assert.equal(run.take('defend'),true);assert.equal(r.fight.kind,'defend');assert.deepEqual(r.offers,[]);assert.equal(run.take('defend'),false);
  const told=r.events.find(e=>e.kind==='mission');assert.deepEqual({mission:told.mission,level:told.level,waves:told.waves},{mission:'defend',level:2,waves:3});
  // A jump lets it go; nothing can be taken mid-jump, and arriving lists what the next system offers.
- assert.equal(run.target(at(run,'ethereum')),true);assert.equal(run.jump(),true);assert.equal(r.fight,null);assert.deepEqual(r.offers,[]);
+ assert.equal(run.target(at(run,'elthera')),true);assert.equal(run.jump(),true);assert.equal(r.fight,null);assert.deepEqual(r.offers,[]);
  assert.equal(run.take('defend'),false);
  const arrived=[];for(let k=0;k<400&&r.flight.jump;k++){run.step(.016,{});arrived.push(...r.events);}
- assert.deepEqual(arrived.find(e=>e.kind==='offers'),{kind:'offers',system:at(run,'ethereum'),offers:['defend','salvage','recon','land']});
+ assert.deepEqual(arrived.find(e=>e.kind==='offers'),{kind:'offers',system:at(run,'elthera'),offers:['defend','salvage','recon','land']});
  assert.equal(run.take('salvage'),true);assert.equal(r.fight.kind,'salvage');
 });
 
 test('a storm run: through the gates in order to the eye before the clock runs out, for 300 a storm level and 20 for every second left',()=>{
- const run=newRun(),r=run.state;goTo(run,at(run,'solana'));assert.equal(run.take('storm'),true);
+ const run=newRun(),r=run.state;goTo(run,at(run,'sunmere'));assert.equal(run.take('storm'),true);
  const f=r.fight;assert.equal(f.gates.length,6);assert.equal(f.seconds,40);assert.equal(f.rocks.length,24);
  // No rock sits in a gate or the eye.
  for(const rock of f.rocks)for(const g of [...f.gates,f.eye])assert.ok(Math.hypot(rock.x-g.x,rock.y-g.y,rock.z-g.z)>=g.r+rock.r+4);
@@ -158,7 +158,7 @@ test('a storm run: through the gates in order to the eye before the clock runs o
 
 test('a gate counts only in its turn, and a gate passed in one long frame at top boost still counts',()=>{
  for(const dt of [.05,.033,.016]){
-  const run=newRun();goTo(run,at(run,'solana'));run.take('storm');const f=run.state.fight;f.bears.length=0;
+  const run=newRun();goTo(run,at(run,'sunmere'));run.take('storm');const f=run.state.fight;f.bears.length=0;
   const n=g=>({x:g.nx,y:g.ny,z:g.nz});
   // Through the second gate first: nothing.
   lineUp(run,f.gates[1],6,n(f.gates[1]));run.step(dt,{boost:true});assert.equal(run.state.events.some(e=>e.kind==='gate'),false);assert.equal(f.gate,0);
@@ -172,7 +172,7 @@ test('a gate counts only in its turn, and a gate passed in one long frame at top
 });
 
 test('a rock knocks 3 seconds off the clock and the ship bounces off it, at most once a moment',()=>{
- const run=newRun();goTo(run,at(run,'solana'));run.take('storm');const f=run.state.fight;f.bears.length=0;
+ const run=newRun();goTo(run,at(run,'sunmere'));run.take('storm');const f=run.state.fight;f.bears.length=0;
  const s=run.state.flight.ship,rock={x:s.x,y:s.y+40,z:s.z-200,r:4,spin:0};f.rocks=[rock];const deadline=f.deadline;
  lineUp(run,rock,10);const events=steps(run,.3,{boost:true},.05);
  assert.deepEqual(events.filter(e=>e.kind==='rock'),[{kind:'rock',seconds:3}]);assert.equal(f.deadline,deadline-3);
@@ -181,7 +181,7 @@ test('a rock knocks 3 seconds off the clock and the ship bounces off it, at most
 
 test('a rock stays solid while its penalty cools down: boosting into it after a slow bump never carries the ship inside',()=>{
  for(const dt of [.05,.016]){
-  const run=newRun();goTo(run,at(run,'solana'));run.take('storm');const f=run.state.fight;f.bears.length=0;
+  const run=newRun();goTo(run,at(run,'sunmere'));run.take('storm');const f=run.state.fight;f.bears.length=0;
   const s=run.state.flight.ship,rock={x:s.x,y:s.y+40,z:s.z-200,r:4,spin:0};f.rocks=[rock];const deadline=f.deadline;
   // Seven units from the rock's middle, a unit short of touching it, at 20 units a second.
   lineUp(run,rock,7);const n=Rules.forward(s.yaw,s.pitch);s.vx=n.x*20;s.vy=n.y*20;s.vz=n.z*20;
@@ -197,7 +197,7 @@ test('a rock stays solid while its penalty cools down: boosting into it after a 
 });
 
 test('the clock running out fails a storm run, and it is offered again with a new course',()=>{
- const run=newRun(),r=run.state;goTo(run,at(run,'solana'));run.take('storm');const first=r.fight;first.bears.length=0;
+ const run=newRun(),r=run.state;goTo(run,at(run,'sunmere'));run.take('storm');const first=r.fight;first.bears.length=0;
  const events=steps(run,41);
  const failed=events.findIndex(e=>e.kind==='failed');assert.ok(failed>=0);assert.equal(events[failed].mission,'storm');
  assert.equal(r.fight,null);assert.deepEqual(r.offers,['defend','storm','raid']);assert.equal(r.score,0);
@@ -229,7 +229,7 @@ test('passing another system never cuts a mission short: the ship stays in the m
 });
 
 test('a salvage is a wreck: its seams are on its flanks, taking turns side to side, it hangs clear of every star and the world, and one pod in it is rare',()=>{
- for(const [id,seams,hits,pods] of [['degen',3,4,6],['ethereum',4,5,8]]){
+ for(const [id,seams,hits,pods] of [['dellin',3,4,6],['elthera',4,5,8]]){
   const run=newRun(),r=run.state;goTo(run,at(run,id));assert.equal(run.take('salvage'),true);
   const f=r.fight,w=f.wreck,W=Missions.WRECK;
   assert.deepEqual({seams:f.seams.length,hits:f.seams.map(x=>x.hits),pods:f.total,loose:f.pods.length,cracked:f.cracked},
@@ -256,7 +256,7 @@ test('a salvage is a wreck: its seams are on its flanks, taking turns side to si
 });
 
 test('a seam takes its hits from off its face and cracks, its pods tumbling out and drifting to a stop; the hull stops a shot, and the ship bounces off it',()=>{
- const run=newRun(),r=run.state;goTo(run,at(run,'degen'));run.take('salvage');const f=r.fight,w=f.wreck,s=r.flight.ship;f.bears.length=0;
+ const run=newRun(),r=run.state;goTo(run,at(run,'dellin'));run.take('salvage');const f=r.fight,w=f.wreck,s=r.flight.ship;f.bears.length=0;
  const seam=f.seams.find(x=>!x.pods.some(p=>p.rare));
  // Off its face a shot locks on to it; from the far side of the wreck it never does.
  standOff(run,seam,30);const lock=lockFrom(run);assert.deepEqual({bear:lock.bear,seam:lock.seam},{bear:null,seam:seam.id});
@@ -285,7 +285,7 @@ test('a seam takes its hits from off its face and cracks, its pods tumbling out 
 });
 
 test('salvage pods caught within 2 seconds of each other chain, up to three times the points; the rare one is worth three; the reward is shared by the pods caught',()=>{
- for(const [id,pods,full] of [['degen',6,200],['ethereum',8,300]]){
+ for(const [id,pods,full] of [['dellin',6,200],['elthera',8,300]]){
   const run=newRun(),r=run.state;goTo(run,at(run,id));run.take('salvage');const pilot=salvager(run),caught=[];let bulls=0,done=null;
   for(let t=0;t<90&&r.fight;t+=.016){run.step(.016,pilot());for(const e of r.events){if(e.kind==='pod')caught.push({...e,at:r.time});
    if(e.kind==='bull')bulls+=e.points;if(e.kind==='done')done=e;}}
@@ -304,7 +304,7 @@ test('salvage pods caught within 2 seconds of each other chain, up to three time
 });
 
 test('bears scavenge a salvage: one goes for a loose pod and makes off with it; turned, it lets it go; one that gets clear away loses it, and the rest share the reward',()=>{
- const run=newRun(),r=run.state;goTo(run,at(run,'degen'));run.take('salvage');const f=r.fight,s=r.flight.ship,[bear]=f.bears;f.bears.length=0;
+ const run=newRun(),r=run.state;goTo(run,at(run,'dellin'));run.take('salvage');const f=r.fight,s=r.flight.ship,[bear]=f.bears;f.bears.length=0;
  for(const x of f.seams){crack(run,x);park(run);}
  steps(run,8,{});assert.equal(f.pods.length,6);
  // It goes for the loose pod nearest it.
@@ -328,18 +328,18 @@ test('bears scavenge a salvage: one goes for a loose pod and makes off with it; 
 });
 
 test('a salvage the bears take every pod from has failed, and it is offered again, laid out afresh',()=>{
- const run=newRun(),r=run.state;goTo(run,at(run,'degen'));run.take('salvage');const f=r.fight,[bear]=f.bears,first=JSON.stringify(f.wreck);f.bears.length=0;
+ const run=newRun(),r=run.state;goTo(run,at(run,'dellin'));run.take('salvage');const f=r.fight,[bear]=f.bears,first=JSON.stringify(f.wreck);f.bears.length=0;
  for(const x of f.seams){crack(run,x);park(run);}
  f.pods.forEach((p,i)=>{const out=toward(f.world,p),b={...bear,id:900+i,cargo:p.id,...along(f.world,out,149.5),vx:out.x*10,vy:out.y*10,vz:out.z*10};
   Object.assign(b,{fx:b.x,fy:b.y,fz:b.z});p.carried=b.id;f.bears.push(b);});
  const ev=steps(run,.5,{});
  assert.equal(ev.filter(e=>e.kind==='lost').length,6);assert.deepEqual(ev.find(e=>e.kind==='failed'),{kind:'failed',mission:'salvage'});
- assert.equal(r.fight,null);assert.equal(r.done['salvage:degen'],false);assert.ok(r.offers.includes('salvage'));
+ assert.equal(r.fight,null);assert.equal(r.done['salvage:dellin'],false);assert.ok(r.offers.includes('salvage'));
  assert.equal(run.take('salvage'),true);assert.notEqual(JSON.stringify(r.fight.wreck),first);
 });
 
 test('the rare pod runs from the ship when it comes near, weaving, for 6 seconds in all, never into the world; tired, it is caught for three times a pod',()=>{
- const run=newRun(),r=run.state;goTo(run,at(run,'degen'));run.take('salvage');const f=r.fight,s=r.flight.ship;f.bears.length=0;
+ const run=newRun(),r=run.state;goTo(run,at(run,'dellin'));run.take('salvage');const f=r.fight,s=r.flight.ship;f.bears.length=0;
  // Cracked from well off, so its pods spill too far from the ship for the rare one to run.
  crack(run,f.seams.find(x=>x.pods.some(p=>p.rare)),70);park(run);steps(run,10,{});
  const rare=f.pods.find(p=>p.rare),keep=()=>{Object.assign(s,along(rare,toward(f.wreck,rare),-20),{vx:0,vy:0,vz:0,speed:0});};
@@ -361,7 +361,7 @@ test('the rare pod runs from the ship when it comes near, weaving, for 6 seconds
 
 test('a loose pod in the ship\'s path is caught even when one long frame carries the ship right through it',()=>{
  for(const dt of [.05,.033,.016]){
-  const run=newRun();goTo(run,at(run,'degen'));run.take('salvage');const f=run.state.fight;f.bears.length=0;
+  const run=newRun();goTo(run,at(run,'dellin'));run.take('salvage');const f=run.state.fight;f.bears.length=0;
   crack(run,f.seams.find(x=>!x.pods.some(p=>p.rare)));park(run);steps(run,6,{});
   const pod=f.pods[0];lineUp(run,{x:pod.x,y:pod.y,z:pod.z},5,toward(along(pod,toward(f.wreck,pod),30),pod));run.step(dt,{boost:true});
   if(dt<.03)steps(run,.06,{boost:true},dt);
@@ -370,7 +370,7 @@ test('a loose pod in the ship\'s path is caught even when one long frame carries
 });
 
 test('a pod spilled partway through a step can\'t be caught at a moment before it was out',()=>{
- const run=newRun(),r=run.state;goTo(run,at(run,'degen'));run.take('salvage');const f=r.fight,w=f.wreck,s=r.flight.ship;f.bears.length=0;
+ const run=newRun(),r=run.state;goTo(run,at(run,'dellin'));run.take('salvage');const f=r.fight,w=f.wreck,s=r.flight.ship;f.bears.length=0;
  // A shot a hit from cracking the seam reaches it 92% of the way through a long step. The ship, boosting along the
  // wreck, passes the place its pods spill out a fifth of the way through, and is well clear of it when they do.
  const seam=f.seams.find(x=>!x.pods.some(p=>p.rare)),n={x:seam.nx,y:seam.ny,z:seam.nz},spill=off(seam,seam.r+3);seam.left=1;
@@ -385,11 +385,11 @@ test('a pod spilled partway through a step can\'t be caught at a moment before i
 
 test('a market shift that grows a storm offers a bonus defence: one wave as big as a defence\'s last, for 500 a storm level',()=>{
  const run=newRun(),r=run.state,g=r.flight.galaxy;
- // Bitcoin's storm grows to severe; Solana's falls; Bonk's move is read for the first time. Only Bitcoin grew.
- const {galaxy}=World.shift(g,snapshot(1,{bitcoin:15,solana:4,bonk:30}));run.setGalaxy(galaxy);
+ // Corvane's storm grows to severe; Sunmere's falls; Brindle's move is read for the first time. Only Corvane grew.
+ const {galaxy}=World.shift(g,snapshot(1,{corvane:15,sunmere:4,brindle:30}));run.setGalaxy(galaxy);
  assert.deepEqual(r.events.find(e=>e.kind==='bonuses'),{kind:'bonuses',systems:[0]});
  assert.deepEqual(r.offers,['bonus','defend','storm','raid','escort'],'severe now, so a storm run too');
- assert.deepEqual(Missions.offers(galaxy.systems[at(run,'bonk')],{bonus:r.bonus}),['defend','storm','raid']);assert.equal(r.bonus.bonk,undefined);
+ assert.deepEqual(Missions.offers(galaxy.systems[at(run,'brindle')],{bonus:r.bonus}),['defend','storm','raid']);assert.equal(r.bonus.brindle,undefined);
  assert.equal(run.take('bonus'),true);const f=r.fight;
  assert.deepEqual({waves:f.waves,size:f.size,level:f.level},{waves:1,size:Fight.bearsIn(3,4),level:3});
  const events=steps(run,60,gunner(run)).filter(e=>e.kind!=='fire');
@@ -399,8 +399,8 @@ test('a market shift that grows a storm offers a bonus defence: one wave as big 
  const won=events.find(e=>e.kind==='defended');assert.deepEqual({bonus:won.bonus,mission:won.mission},{bonus:1500,mission:'bonus'});
  assert.deepEqual(r.offers,['defend','storm','raid','escort'],'the bonus is flown; the defence is still there');assert.deepEqual(r.decided,{});
  // It comes back only if the storm grows again.
- run.setGalaxy(World.shift(r.flight.galaxy,snapshot(1,{bitcoin:15})).galaxy);assert.deepEqual(r.offers,['defend','storm','raid','escort']);
- run.setGalaxy(World.shift(r.flight.galaxy,snapshot(1,{bitcoin:30})).galaxy);assert.deepEqual(r.offers,['bonus','defend','storm','raid']);
+ run.setGalaxy(World.shift(r.flight.galaxy,snapshot(1,{corvane:15})).galaxy);assert.deepEqual(r.offers,['defend','storm','raid','escort']);
+ run.setGalaxy(World.shift(r.flight.galaxy,snapshot(1,{corvane:30})).galaxy);assert.deepEqual(r.offers,['bonus','defend','storm','raid']);
 });
 
 test('size, not direction: every coin\'s move flipped lays out the same courses and pods, and plays the same',()=>{
@@ -409,26 +409,26 @@ test('size, not direction: every coin\'s move flipped lays out the same courses 
   const play=(seconds,pilot)=>{for(let i=0;i<seconds/.016;i++){run.step(.016,pilot());
    for(const e of r.events)log.push([r.time.toFixed(3),e]);
    if(i%31===0)log.push(['where',[r.flight.ship,...(r.fight?r.fight.bears:[]),...(r.fight&&r.fight.pods||[])].map(o=>[o.x,o.y,o.z].map(v=>v.toFixed(3)).join(' '))]);}};
-  goTo(run,at(run,'solana'));run.take('storm');const course=JSON.stringify({gates:r.fight.gates,eye:r.fight.eye,rocks:r.fight.rocks});play(40,runner(run));
-  goTo(run,at(run,'ethereum'));run.take('salvage');const wreck=JSON.stringify(r.fight.wreck);play(60,salvager(run));
+  goTo(run,at(run,'sunmere'));run.take('storm');const course=JSON.stringify({gates:r.fight.gates,eye:r.fight.eye,rocks:r.fight.rocks});play(40,runner(run));
+  goTo(run,at(run,'elthera'));run.take('salvage');const wreck=JSON.stringify(r.fight.wreck);play(60,salvager(run));
   return {course,wreck,log,score:r.score,shields:r.shields,salvage:r.salvage,done:r.done};
  };
  const up=fly(1),down=fly(-1);
  assert.equal(JSON.stringify(up),JSON.stringify(down));
- assert.deepEqual(up.done,{'storm:solana':true,'salvage:ethereum':true});
+ assert.deepEqual(up.done,{'storm:sunmere':true,'salvage:elthera':true});
 });
 
 test('the same run, system and try lay out the same course, and the same inputs play the same',()=>{
- const play=()=>{const run=newRun(1,123);goTo(run,at(run,'arbitrum'));run.take('storm');const course=JSON.stringify(run.state.fight.gates);
+ const play=()=>{const run=newRun(1,123);goTo(run,at(run,'orrin'));run.take('storm');const course=JSON.stringify(run.state.fight.gates);
   steps(run,50,runner(run));return course+JSON.stringify(run.state);};
  assert.equal(play(),play());
- const other=Fight.createRun({galaxy:World.build(snapshot(),5),seed:124});goTo(other,at(other,'arbitrum'));other.take('storm');
- const run=newRun(1,123);goTo(run,at(run,'arbitrum'));run.take('storm');
+ const other=Fight.createRun({galaxy:World.build(snapshot(),5),seed:124});goTo(other,at(other,'orrin'));other.take('storm');
+ const run=newRun(1,123);goTo(run,at(run,'orrin'));run.take('storm');
  assert.notDeepEqual(other.state.fight.gates,run.state.fight.gates,'another run, another course');
 });
 
 test('a raid\'s mothership: its core in its spine, its generators on its flanks taking turns side to side, its turrets on its back and belly, its bay under its bow; it hangs clear of every star and the world',()=>{
- for(const [id,level,generators,turrets,core] of [['bitcoin',2,3,2,8],['arbitrum',3,4,3,10],['solana',4,5,4,12]]){
+ for(const [id,level,generators,turrets,core] of [['corvane',2,3,2,8],['orrin',3,4,3,10],['sunmere',4,5,4,12]]){
   const run=newRun(),r=run.state;goTo(run,at(run,id));assert.equal(run.take('raid'),true);
   const f=r.fight,m=f.mothership,W=Missions.MOTHER,row=m.hull.slice(0,W.hull),end=(W.hull-1)/2*W.spacing;
   const up=t=>t.nx*m.up.x+t.ny*m.up.y+t.nz*m.up.z,side=t=>t.nx*m.side.x+t.ny*m.side.y+t.nz*m.side.z;
@@ -634,7 +634,7 @@ test('a raid\'s core down, the mothership breaks up: clear of it in time, the ra
  const out=toward(f.mothership,s);face(s,along(s,out,50));let ev=steps(run,6,{boost:true});
  const done=ev.find(e=>e.kind==='done');assert.deepEqual(done,{kind:'done',mission:'raid',points:600,parts:2,clear:true});
  assert.deepEqual({shields:r.shields,score:r.score,parts:r.salvage.parts,fight:r.fight,missions:r.missions},{shields:3,score:score+600,parts:2,fight:null,missions:1});
- assert.ok(!r.offers.includes('raid'),'a raid done is not offered again');assert.equal(r.done['raid:bitcoin'],true);
+ assert.ok(!r.offers.includes('raid'),'a raid done is not offered again');assert.equal(r.done['raid:corvane'],true);
  // While it breaks up, nothing on it fires, launches or can be locked on to.
  run=open();r=run.state;f=r.fight;for(const t of f.targets)if(t.kind==='turret'||t.kind==='bay')t.next=.01;
  const [gen]=kinds(f,'generator');hover(run,off(gen,40),gen);
@@ -642,20 +642,20 @@ test('a raid\'s core down, the mothership breaks up: clear of it in time, the ra
  // Still beside it when it blows: done all the same, but the blast costs a shield.
  ev=steps(run,5.5,{});assert.deepEqual(ev.filter(e=>e.kind==='done'||e.kind==='hit'),[{kind:'done',mission:'raid',points:600,parts:2,clear:false},{kind:'hit',shields:2,by:'blast'}]);
  // A jump while it breaks up is clear of it.
- run=open();r=run.state;assert.equal(run.target(r.flight.galaxy.systems.findIndex(o=>o.id==='ethereum')),true);assert.equal(run.jump(),true);
+ run=open();r=run.state;assert.equal(run.target(r.flight.galaxy.systems.findIndex(o=>o.id==='elthera')),true);assert.equal(run.jump(),true);
  assert.deepEqual(r.events.filter(e=>e.kind==='done'),[{kind:'done',mission:'raid',points:600,parts:2,clear:true}]);assert.equal(r.shields,3);
 });
 
 test('leaving a raid by a jump before its core is down lets it go; coming back offers it again, laid out afresh',()=>{
  const run=newRun(),r=run.state;assert.equal(run.take('raid'),true);const first=JSON.stringify(r.fight.targets.map(t=>[t.kind,t.at,t.angle]));
- goTo(run,at(run,'ethereum'));assert.equal(r.fight,null);goTo(run,0);assert.ok(r.offers.includes('raid'));
+ goTo(run,at(run,'elthera'));assert.equal(r.fight,null);goTo(run,0);assert.ok(r.offers.includes('raid'));
  assert.equal(run.take('raid'),true);assert.notEqual(JSON.stringify(r.fight.targets.map(t=>[t.kind,t.at,t.angle])),first);
 });
 
 test('size, not direction: a raid flown the way a good player might, at every storm level, brings the mothership down, and every coin\'s move flipped plays the same',()=>{
  const fly=sign=>{
   const run=newRun(sign),r=run.state,log=[],won=[];
-  for(const id of ['bitcoin','arbitrum','solana']){
+  for(const id of ['corvane','orrin','sunmere']){
    goTo(run,at(run,id));assert.equal(run.take('raid'),true);const pilot=raider(run);
    for(let i=0;i<120/.016&&r.fight;i++){run.step(.016,pilot());
     for(const e of r.events){log.push([r.time.toFixed(3),e]);if(e.kind==='done')won.push(e);}
@@ -666,6 +666,6 @@ test('size, not direction: a raid flown the way a good player might, at every st
  };
  const up=fly(1),down=fly(-1);
  assert.deepEqual(up.won.map(e=>e.points),[600,900,1200]);assert.ok(up.won.every(e=>e.clear&&e.parts===2));
- assert.deepEqual(up.done,{'raid:bitcoin':true,'raid:arbitrum':true,'raid:solana':true});assert.equal(up.salvage.parts,6);
+ assert.deepEqual(up.done,{'raid:corvane':true,'raid:orrin':true,'raid:sunmere':true});assert.equal(up.salvage.parts,6);
  assert.equal(JSON.stringify(up),JSON.stringify(down));
 });

@@ -2,7 +2,7 @@
 
 A space game you fly in the browser: a galaxy of stars and worlds, the Taurus and its pilot, bears and bulls, landings, a carrier to call home, and a story.
 
-Wildwake began inside SEB COMMAND (as "No Man's Keys" and then Wildwake, at `/play`), and moved here to grow as a game in its own right. Its history up to the move stays in the SEB COMMAND repository.
+Wildwake began inside SEB COMMAND (at `/play`), and moved here to grow as a game in its own right. Its history up to the move stays in the SEB COMMAND repository.
 
 ## Play it on your computer
 
@@ -21,4 +21,4 @@ The browser tests need `@playwright/test` 1.58.2 and its Chromium (`npm install`
 
 ## Working on it
 
-`AGENTS.md` has the rules every contributor follows. The game's design is in `docs/NO_MANS_KEYS.md` and its story in `docs/STORY.md`. Everything made by someone else is credited in `docs/CREDITS.md`.
+`AGENTS.md` has the rules every contributor follows. The game's design is in `docs/WILDWAKE.md` and its story in `docs/STORY.md`. Everything made by someone else is credited in `docs/CREDITS.md`.

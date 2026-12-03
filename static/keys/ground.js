@@ -1,4 +1,4 @@
-// No Man's Keys (working title; docs/NO_MANS_KEYS.md): on the ground. A world's landing valley, the pilot walking about
+// Wildwake (docs/WILDWAKE.md): on the ground. A world's landing valley, the pilot walking about
 // it, and the caches lying in it to cut open. Pure and seeded like the rest, in metres, and it reads and sends nothing.
 //
 // The valley comes from the world's own coin, so it's the same valley in every run. Its floor, about 150 metres out
@@ -27,7 +27,7 @@ const TAU=Math.PI*2;
 // middle; how much its floor rolls and its ridges are broken; how many rocks lie about it, none near the pad; and
 // where the pilot is stopped, at the ridges' crest.
 const VALLEY={floor:150,rim:215,ridge:46,rough:9,roll:2.2,pad:14,blend:10,edge:226,rocks:84,clear:22};
-// The whole world (docs/NO_MANS_KEYS.md, "Wildwake, milestone 2"): a square this many metres on a side, wrapping at its
+// The whole world (docs/WILDWAKE.md, "Wildwake, milestone 2"): a square this many metres on a side, wrapping at its
 // edges, with the valley in its middle. Past the city the ridges' top comes down into the open country between these
 // distances from the pad. The passes: this many, cut into the ridges as ramps rising from this far out to this far, a
 // street this wide with this much to ease into it either side, each this far round from the others and from the siege
@@ -154,7 +154,7 @@ const half=OPEN.size/2;
 function wrap(x){return x>=-half&&x<half?x:((x+half)%OPEN.size+OPEN.size)%OPEN.size-half;}
 function toward(from,to){return {x:wrap(to.x-from.x),z:wrap(to.z-from.z)};}
 function apart(a,b){const d=toward(a,b);return Math.hypot(d.x,d.z);}
-// Walking past the world's edge comes round to the other side (docs/NO_MANS_KEYS.md, "Wildwake, milestone 2"): the
+// Walking past the world's edge comes round to the other side (docs/WILDWAKE.md, "Wildwake, milestone 2"): the
 // pilot's place is wrapped back onto the world, and the step says how far it moved so whatever is with the pilot (bears,
 // bulls, lightning, bolts) moves with them. Everything else is read the shortest way round.
 
@@ -347,7 +347,7 @@ function padAt(v,x,z,yaw,y=height(v,x,z)){
  // On the world as it wraps round: the hatch too, never off its edge.
  return {x:wrap(x),y,z:wrap(z),yaw,hatch:{x:wrap(x+hatch.x),z:wrap(z+hatch.z)},hull:{a:at(PAD.hull.from,0),b:at(PAD.hull.to,0),r:PAD.hull.r}};
 }
-// Bears in the open country (docs/NO_MANS_KEYS.md, "Bears and danger"): by the storm's size (calm, breezy, stormy, and
+// Bears in the open country (docs/WILDWAKE.md, "Bears and danger"): by the storm's size (calm, breezy, stormy, and
 // severe and tempest sharing the last), this many wander out past the city, this far out from the pad and this far
 // from each other, each roaming slowly round where it lies, at this speed and never more than this far from it. One
 // that sees the pilot (this close, the shortest way round) comes for them as any bear on foot does. Never during a
@@ -378,7 +378,7 @@ function amble(v,b,dt){
  const go=WILD.speed*dt;b.x=wrap(b.x+Math.sin(b.heading)*go);b.z=wrap(b.z-Math.cos(b.heading)*go);
  b.yaw=b.heading;b.bound+=dt*.8;b.y=height(v,b.x,b.z);
 }
-// Calling the ship (docs/NO_MANS_KEYS.md, "Finding your way and getting about"): from the pause card, the Taurus comes
+// Calling the ship (docs/WILDWAKE.md, "Finding your way and getting about"): from the pause card, the Taurus comes
 // down on level ground near the pilot, taking this long, as long as the pilot is this far from it already and no bear is
 // this close. Where: this far from the pilot or a little further, on ground no steeper than this under its whole hull,
 // clear of the solid rocks and the city's towers by this much, its hatch side towards the pilot. Tried round the pilot

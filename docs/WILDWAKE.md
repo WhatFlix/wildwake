@@ -1,4 +1,4 @@
-# No Man's Keys (working title)
+# Wildwake (working title)
 
 **Where it lives (Seb, 11 November 2026):** the game shows as **Wildwake**, its working name, at `/play` (and the short
 address `/wildwake`), open to everyone, signed in or not. SEB COMMAND offers it in two places, neither behind Labs: a
@@ -17,7 +17,7 @@ Steps 2 to 4 are built: flying the galaxy (#338), fighting round its worlds and 
 the worlds' ages, and landing in a world's valley to walk it, in its weather. So is the sound from step 6. See "Built so far" below. The
 rest is the plan.
 
-**The name is a working title.** "No Man's Keys" is a nod to crypto's keys and to No Man's Sky, a well-known game by
+**The name is a working title.** "Wildwake" is a nod to crypto's keys and to No Man's Sky, a well-known game by
 Hello Games. It's too close to that game's name to ship publicly, so the team uses it while building, and Seb chooses an
 original name before anything goes public. The game's look is its own too: SEB's Graphite and the Taurus, not borrowed
 from another game's art.
@@ -27,7 +27,7 @@ from another game's art.
 | Question | Decision |
 |---|---|
 | How real market moves change the game | **By the size of a move, never its direction.** A coin that moves a lot either way becomes a storm world, with more bears and bonus missions. Rising and falling worlds look and play differently, but their rewards are equal. |
-| The name | "No Man's Keys" as a working title. An original name before anything is public. |
+| The name | "Wildwake" as a working title. An original name before anything is public. |
 | 3D | **three.js**, kept in SEB's own files (`static/vendor/`), at an exact version with its licence. No CDN or outside request. |
 | Where it lives | **Its own page in SEB**, `/play`, opened from Market in orbit. Signed in, like Market in orbit. It reads the market snapshot SEB already keeps. |
 
@@ -767,7 +767,7 @@ The story is kept on this device only (`seb-keys-story`), and a broken record st
 ### Coin cities
 
 Seb asked for "each planet to be a city of what coin it is", and on 6 November 2026 made Claude the head of game design
-and art direction for No Man's Keys, so the looks below are Claude's decisions, not proposals waiting on anyone. Built
+and art direction for Wildwake, so the looks below are Claude's decisions, not proposals waiting on anyone. Built
 in `static/keys/city.js` (pure: what stands where) and drawn by `static/keys/surface.js`; tested in `test_keys_city.cjs`
 and `test_play_browser.cjs`.
 
