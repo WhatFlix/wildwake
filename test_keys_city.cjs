@@ -41,16 +41,18 @@ test('every other world has a smaller city in its sector\'s style, never matched
   assert.ok(c.towers.length<=n&&c.towers.length>=n*.75,c.id+' '+c.towers.length);}
 });
 
-test('a city is the same every time, and whichever way its coin moved',()=>{
- for(const id of ['corvane','elthera','tamsin','dapple']){
-  const up=C.cityOf(sys(id,id==='tamsin'?'sunmere':null,{change:24})),down=C.cityOf(sys(id,id==='tamsin'?'sunmere':null,{change:-24})),none=C.cityOf(sys(id,id==='tamsin'?'sunmere':null,{change:null}));
+test('a city is the same every time, and whichever way the wind blows',()=>{
+ // The three grand cities, a town in a sector and one with none.
+ for(const [id,home,rank] of [['corvane',null,1],['elthera','glass-verge',2],['sunmere','starherd-reach',3],['tamsin','starherd-reach',6],['dapple',null,5]]){
+  const up=C.cityOf(sys(id,home,{rank,change:24})),down=C.cityOf(sys(id,home,{rank,change:-24})),none=C.cityOf(sys(id,home,{rank,change:null}));
   assert.deepEqual(up,down,id);assert.deepEqual(up,none,id);
  }
  assert.notDeepEqual(C.cityOf(sys('tamsin','starherd-reach')).towers,C.cityOf(sys('brindle','starherd-reach')).towers,'two coins, two cities');
 });
 
 test('a city stands beyond the ridges\' crest, where the pilot can\'t walk, and on the valley\'s ground',()=>{
- for(const s of [sys('corvane'),sys('elthera','glass-verge'),sys('sunmere','starherd-reach'),sys('tamsin','starherd-reach'),sys('x','far-shoal')]){
+ for(const s of [core(),second(),third(),sys('tamsin','starherd-reach'),sys('x','far-shoal')]){
+  if(s.coin.rank<=3)assert.equal(C.cityOf(s).grand,true,s.id);
   const c=C.cityOf(s),near=[...c.towers.map(t=>Math.hypot(t.x,t.z)-Math.max(t.w,t.depth)*.75),Math.hypot(c.landmark.x,c.landmark.z)-10];
   for(const d of near)assert.ok(d>G.VALLEY.edge,s.id+' '+d.toFixed(1));
   for(const t of c.towers)assert.ok(Math.abs(t.x)<300&&Math.abs(t.z)<300,s.id);
@@ -79,13 +81,13 @@ test('nothing in a city reads a market, a price or a ticker, and nothing in it i
 
 test('a pass leads out through the city: a street along each of the world\'s passes, with no tower, landmark or pylon in it',()=>{
  const G=require('./static/keys/ground.js'),W=require('./static/keys/world.js');
- const ids=[['corvane',null],['elthera',null],['sunmere',null],['tamsin','starherd-reach'],['pelham','glass-verge'],['dapple',null],['some-token','far-shoal'],
+ const ids=[['corvane',null,1],['elthera','glass-verge',2],['sunmere','starherd-reach',3],['tamsin','starherd-reach'],['pelham','glass-verge'],['dapple',null],['some-token','far-shoal'],
   ...Array.from({length:40},(_,i)=>['coin-'+i,['glass-verge','starherd-reach','ember-drift',null,'far-shoal'][i%5]])];
  // Clear of a street's middle line by this much more than the thing's own size.
  // (sizes are kept to the centimetre, so a centimetre's allowance)
  const clear=(c,x,z,size)=>c.streets.every(s=>x*Math.cos(s.a)+z*Math.sin(s.a)<=0||Math.abs(-x*Math.sin(s.a)+z*Math.cos(s.a))>=C.STREET.clear+size-.01);
- for(const [id,home] of ids){
-  const c=C.cityOf(sys(id,home));
+ for(const [id,home,rank] of ids){
+  const c=C.cityOf(sys(id,home,{rank}));if(rank)assert.equal(c.grand,true,id);
   // The streets are the ground's own passes.
   assert.deepEqual(c.streets.map(s=>s.a),G.passesOf({id,seed:W.hash('valley:'+id)}).map(p=>p.a));
   assert.ok(c.streets.length>=2,id);

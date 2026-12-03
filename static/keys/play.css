@@ -368,6 +368,3 @@ button.keys-tab::before{content:"";position:absolute;left:50%;top:50%;width:max(
 /* A controller's pick on the board of missions (static/keys/pad.js): □ takes it. */
 .keys-offer.is-picked{outline:2px solid rgba(125,235,232,.85);outline-offset:2px}
 
-/* Your progress on the account, on the pause card. */
-/* Named for screen readers; on screen the line under it says what it is. */
-.keys-hidden-title{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0}

@@ -147,7 +147,7 @@ function usable(snapshot){
 
 // Wildwake's own galaxy: 60 stars with names of their own, in four sectors round the core, each with the year its world
 // was founded; three are quiet ports. They're the same on every device and in every run (a run lays them out from its
-// own seed). Their space weather changes every WEATHER_MS, the same for everyone at the same time: most stars calm or
+// own seed). Their space weather is read every WEATHER_MS, the same for everyone at the same time: most stars calm or
 // breezy, a few stormy, now and then a tempest, and one in twenty uncharted.
 const WEATHER_MS=15*60*1000;
 const SECTORS=[{id:"starherd-reach",name:"Starherd Reach"},{id:"ursine-deep",name:"Ursine Deep"},{id:"glass-verge",name:"Glass Verge"},
@@ -164,13 +164,17 @@ const STARS_OWN=(()=>{
  }
  return Object.freeze(out.map(Object.freeze));
 })();
+// A star's weather holds for a spell of SPELL quarter-hours (two hours), each star's spells turning at its own moment, so
+// at any change only a few stars' storms grow or fade; within a spell the wind gusts a little each quarter-hour.
+const SPELL=8,MOST_WINDOW=Math.floor(8.64e15/WEATHER_MS);
 function own(time){
- const window=Math.floor((Number.isFinite(time)?time:0)/WEATHER_MS);
+ // A time that isn't a number, or is past the end of dates, reads the first window.
+ let window=Math.floor((Number.isFinite(time)?time:0)/WEATHER_MS);if(!(Math.abs(window)<=MOST_WINDOW))window=0;
  const coins=STARS_OWN.map(star=>{
-  const r=random(hash(star.id+":"+window)),roll=r();let wind;
-  if(star.labels.includes("Port"))wind=(r()-.5)*.04;
+  const spell=Math.floor((window+hash(star.id)%SPELL)/SPELL),r=random(hash(star.id+":"+spell)),roll=r(),gust=random(hash(star.id+":gust:"+window))();let wind;
+  if(star.labels.includes("Port"))wind=(gust-.5)*.04;
   else if(roll<.05)wind=null;
-  else{const strength=-Math.log(1-r()*.999)*4.2;wind=(r()<.5?-1:1)*Math.round(strength*10)/10;}
+  else{const strength=-Math.log(1-r()*.999)*4.2*(.9+.2*gust);wind=(r()<.5?-1:1)*Math.round(strength*10)/10;}
   return {...star,labels:[...star.labels],change_24h:wind};
  });
  return {ok:true,own:true,fetched_at:new Date(window*WEATHER_MS).toISOString(),coins,constellations:SECTORS.map(s=>({...s,supported:true}))};

@@ -168,24 +168,24 @@ test('back on the same world in the same run, a vein dug and a wreck cut there g
 });
 
 test('the home record banks a vein\'s resource under its world\'s exact id and keeps when, and only every 20 hours; a wreck cut keeps when',()=>{
- const market={systems:[]},practice={practice:true,systems:[]};
- let o=H.digVein(H.fresh(),market,'dellin','vein2',NOW);
+ const ours={systems:[]},practice={practice:true,systems:[]};
+ let o=H.digVein(H.fresh(),ours,'dellin','vein2',NOW);
  assert.equal(o.got,4);assert.equal(o.record.resources.dellin,4);
  assert.deepEqual(o.record.places.dellin,{found:{vein2:new Date(NOW).toISOString()},dug:{vein2:new Date(NOW).toISOString()}});
- assert.equal(H.digVein(o.record,market,'dellin','vein2',NOW+19.9*HOUR).got,0);
- const later=H.digVein(o.record,market,'dellin','vein2',NOW+20*HOUR);assert.equal(later.got,4);assert.equal(later.record.resources.dellin,8);
+ assert.equal(H.digVein(o.record,ours,'dellin','vein2',NOW+19.9*HOUR).got,0);
+ const later=H.digVein(o.record,ours,'dellin','vein2',NOW+20*HOUR);assert.equal(later.got,4);assert.equal(later.record.resources.dellin,8);
  // Another vein on the same world is its own.
- assert.equal(H.digVein(o.record,market,'dellin','vein1',NOW+HOUR).got,4);
+ assert.equal(H.digVein(o.record,ours,'dellin','vein1',NOW+HOUR).got,4);
  // Never a practice world's, a place that isn't a vein, or a world by anything but its id.
- for(const [g,world,id] of [[practice,'dellin','vein1'],[market,'dellin','wreck1'],[market,'dellin','vein4'],[market,'Dellin!','vein1'],[market,'dellin','constructor']])
+ for(const [g,world,id] of [[practice,'dellin','vein1'],[ours,'dellin','wreck1'],[ours,'dellin','vein4'],[ours,'Dellin!','vein1'],[ours,'dellin','constructor']])
   assert.equal(H.digVein(H.fresh(),g,world,id,NOW).got,0,world+' '+id);
  // Banked up to what the device keeps.
- const full=H.read(JSON.stringify({resources:{dellin:9998}}));assert.equal(H.digVein(full,market,'dellin','vein1',NOW).record.resources.dellin,9999);
+ const full=H.read(JSON.stringify({resources:{dellin:9998}}));assert.equal(H.digVein(full,ours,'dellin','vein1',NOW).record.resources.dellin,9999);
  // A wreck: when it was cut, every 20 hours, a practice galaxy's kept apart.
- let w=H.cutWreck(H.fresh(),market,'dellin','wreck1',NOW);assert.equal(w.cut,true);assert.equal(w.record.places.dellin.cut.wreck1,new Date(NOW).toISOString());
- assert.equal(H.cutWreck(w.record,market,'dellin','wreck1',NOW+HOUR).cut,false);assert.equal(H.cutWreck(w.record,market,'dellin','wreck1',NOW+20*HOUR).cut,true);
+ let w=H.cutWreck(H.fresh(),ours,'dellin','wreck1',NOW);assert.equal(w.cut,true);assert.equal(w.record.places.dellin.cut.wreck1,new Date(NOW).toISOString());
+ assert.equal(H.cutWreck(w.record,ours,'dellin','wreck1',NOW+HOUR).cut,false);assert.equal(H.cutWreck(w.record,ours,'dellin','wreck1',NOW+20*HOUR).cut,true);
  w=H.cutWreck(H.fresh(),practice,'dellin','wreck2',NOW);assert.deepEqual(w.record.places,{});assert.ok(w.record.practice_places.dellin.cut.wreck2);
- assert.equal(H.cutWreck(H.fresh(),market,'dellin','vein1',NOW).cut,false);
+ assert.equal(H.cutWreck(H.fresh(),ours,'dellin','vein1',NOW).cut,false);
 });
 
 // The reviewer's findings on #496.
@@ -197,29 +197,29 @@ test('a world\'s name with $ in it is put in Isa\'s line as it is, and direction
  const said=S.lines('cold',{pilot:"P$&t",home:"H$'m"}).map(l=>l.text).join(' ');assert.ok(!said.includes('{pilot}')&&!said.includes('{home}'));
 });
 test('a ruin reached stays in the logbook after its world\'s places are let go, a ruin reached before names were kept is named on landing, and a practice world is never named',()=>{
- const market={systems:[]},practice={practice:true,systems:[]};
- let r=H.findPlace(H.fresh(),market,'corvane','ruin',NOW,'Corvane');
+ const ours={systems:[]},practice={practice:true,systems:[]};
+ let r=H.findPlace(H.fresh(),ours,'corvane','ruin',NOW,'Corvane');
  // 64 worlds visited later push corvane's places out; its ruin stays.
- for(let i=0;i<H.MOST_PLACE_WORLDS;i++)r=H.findPlace(r,market,'world-'+i,'vein1',NOW+(i+1)*60e3,'World '+i);
+ for(let i=0;i<H.MOST_PLACE_WORLDS;i++)r=H.findPlace(r,ours,'world-'+i,'vein1',NOW+(i+1)*60e3,'World '+i);
  r=H.read(H.write(r));assert.equal(r.places.corvane,undefined,'the places let go');
  assert.deepEqual(H.ruins(r).filter(x=>x.world==='corvane').map(x=>[x.name,x.at]),[['Corvane',new Date(NOW).toISOString()]]);
  // A ruin found before names were kept: named when its world is landed on again.
  let old=H.read(JSON.stringify({places:{sunmere:{found:{ruin:new Date(NOW).toISOString()}}}}));
  assert.equal(H.ruins(old)[0].name,'sunmere');
- old=H.landOn(old,market,'sunmere',NOW+HOUR,'Sunmere');assert.equal(H.ruins(old)[0].name,'Sunmere');assert.equal(old.ruins.sunmere.at,new Date(NOW).toISOString());
+ old=H.landOn(old,ours,'sunmere',NOW+HOUR,'Sunmere');assert.equal(H.ruins(old)[0].name,'Sunmere');assert.equal(old.ruins.sunmere.at,new Date(NOW).toISOString());
  // A practice world: its made-up name changes with each practice galaxy, so none is kept.
  let p=H.findPlace(H.fresh(),practice,'practice-1','ruin',NOW,'Briume');p=H.landOn(p,practice,'practice-1',NOW+60e3,'Brieth');
  assert.equal(p.practice_places['practice-1'].name,undefined);assert.deepEqual(H.ruins(p).map(x=>[x.name,x.practice]),[['A practice world',true]]);
 });
 test('a ruin reached keeps its world\'s name, and Captain Isa has one line about that world, always the same one, naming it',()=>{
- const S=require('./static/keys/story.js'),market={systems:[]},practice={practice:true,systems:[]};
+ const S=require('./static/keys/story.js'),ours={systems:[]},practice={practice:true,systems:[]};
  const {run,f}=landed('dellin'),p=f.places.find(q=>q.kind==='ruin');
  const events=walkTo(run,p,22,3).filter(e=>e.kind==='place');
  assert.equal(events.length,1);assert.equal(events[0].name,'dellin');
  // The record keeps the name with the world, cleaned, and lists the ruins reached, the first first, practice apart.
- let r=H.findPlace(H.fresh(),market,'sunmere','ruin',NOW+60e3,'Sunmere\u0000 ');
- r=H.findPlace(r,market,'corvane','ruin',NOW,'Corvane');r=H.findPlace(r,practice,'made-up','ruin',NOW+120e3,'Kestrel');
- r=H.findPlace(r,market,'elthera','vein1',NOW,'Elthera');
+ let r=H.findPlace(H.fresh(),ours,'sunmere','ruin',NOW+60e3,'Sunmere\u0000 ');
+ r=H.findPlace(r,ours,'corvane','ruin',NOW,'Corvane');r=H.findPlace(r,practice,'made-up','ruin',NOW+120e3,'Kestrel');
+ r=H.findPlace(r,ours,'elthera','vein1',NOW,'Elthera');
  r=H.read(H.write(r));
  assert.deepEqual(H.ruins(r).map(x=>[x.world,x.name,x.practice]),[['corvane','Corvane',false],['sunmere','Sunmere',false],['made-up','A practice world',true]]);
  assert.equal(r.places.elthera.name,'Elthera');
@@ -435,13 +435,13 @@ test('climbing aboard with a load still in the rover\'s bed leaves it on the wor
  assert.equal(f.rover.bed,0);assert.ok(!asked.some(a=>a[0]==='load'));
 });
 test('the home record banks a bed\'s load as the world\'s resource: whole loads of 1 to 24 (the bigger bed\'s), never on a practice world',()=>{
- const market={practice:false};
- const o=H.unloadBed(H.fresh(),market,'dellin',4);assert.equal(o.got,4);assert.equal(o.record.resources.dellin,4);
- assert.equal(H.unloadBed(H.fresh(),market,'dellin',24).got,24);
- for(const load of [0,25,2.5,-4,'4',null,NaN])assert.equal(H.unloadBed(H.fresh(),market,'dellin',load).got,0,String(load));
+ const ours={practice:false};
+ const o=H.unloadBed(H.fresh(),ours,'dellin',4);assert.equal(o.got,4);assert.equal(o.record.resources.dellin,4);
+ assert.equal(H.unloadBed(H.fresh(),ours,'dellin',24).got,24);
+ for(const load of [0,25,2.5,-4,'4',null,NaN])assert.equal(H.unloadBed(H.fresh(),ours,'dellin',load).got,0,String(load));
  assert.equal(H.unloadBed(H.fresh(),{practice:true},'dellin',4).got,0);
- assert.equal(H.unloadBed(H.fresh(),market,'../x',4).got,0);
- const full=H.read(JSON.stringify({resources:{dellin:9998}}));assert.equal(H.unloadBed(full,market,'dellin',4).got,1);
+ assert.equal(H.unloadBed(H.fresh(),ours,'../x',4).got,0);
+ const full=H.read(JSON.stringify({resources:{dellin:9998}}));assert.equal(H.unloadBed(full,ours,'dellin',4).got,1);
 });
 test('the ship called down near a loaded rover takes the load only once it\'s down, not while it\'s still coming',()=>{
  const {run,f}=landed('dellin'),p=f.places.find(q=>q.kind==='vein'),v=parkBy(run,p,8);

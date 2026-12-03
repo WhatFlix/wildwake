@@ -63,10 +63,13 @@ always give the same galaxy, on every device.
 | When its world was founded | Its world's **age**, counted in whole years on the day the weather was read: a moon for every five years, up to three, and rings like Saturn's from ten. Age changes nothing in a run. |
 | New weather while you play | Storm levels update, and systems whose storm level rose get a bonus mission. Nothing moves. |
 
-**Space weather.** Each star's wind changes every quarter of an hour, and it's the same for everyone at the same time:
-it's worked out from the star's id and the time, with nothing random about it. Most stars are calm or breezy, some
-are stormy, and now and then one is a tempest. While the page is open it reads the weather again at most every five
-minutes, and says so when it has changed.
+**Space weather.** The weather is read every quarter of an hour, and it's the same for everyone at the same time:
+it's worked out from the star's id and the time, with nothing random about it. A star's weather holds for a spell of
+two hours, each star's spells turning at its own moment, and within a spell the wind gusts a little from one
+quarter-hour to the next. So at any change only a few stars' storms grow (four or so of the sixty), and a bonus
+defence stays something to notice. Most stars are calm or breezy, some are stormy, and now and then one is a tempest.
+While the page is open it reads the weather again at most every five minutes, and says so when it has changed. Fly a
+new galaxy reads it afresh; Fly this galaxy again keeps the weather the run had.
 
 **Practice galaxies.** `world.js` can still build a practice galaxy of other made-up stars, and the rules keep a
 practice galaxy's homes, places and mines apart. The page no longer makes one, so where this document speaks of a

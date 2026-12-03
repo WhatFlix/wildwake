@@ -1,4 +1,4 @@
-// Wildwake (working title; docs/WILDWAKE.md, "Wildwake, milestone 2: a world to walk"): the places to find on a
+// Wildwake (docs/WILDWAKE.md, "Wildwake, milestone 2: a world to walk"): the places to find on a
 // world. Pure and seeded: where they lie comes from the world's own id alone, so they're the same places on every
 // landing, every run and every device, and nothing here reads a price or a holding (AGENTS.md, rule 1).
 //

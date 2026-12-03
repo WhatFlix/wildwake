@@ -166,8 +166,25 @@ test('the galaxy\'s weather is the same for everyone at the same time, changes e
  for(let i=0;i<96;i++)for(const s of World.build(World.own(T+i*World.WEATHER_MS),1).systems){
   seen.all++;if(s.uncharted)seen.lost++;else if(s.storm.level>=2)seen.rough++;else seen.calm++;}
  assert.ok(seen.calm>seen.all*.5,'calm '+seen.calm);assert.ok(seen.rough>seen.all*.1,'rough '+seen.rough);assert.ok(seen.lost>0&&seen.lost<seen.all*.1,'lost '+seen.lost);
- // A time that isn't a number reads the first window, never throws.
- assert.equal(World.own(NaN).fetched_at,'1970-01-01T00:00:00.000Z');
+ // A time that isn't a number, or is past the end of dates, reads the first window, and never throws.
+ for(const bad of [NaN,Infinity,-Infinity,undefined,'soon',8.7e15,-8.7e15,1e300])assert.equal(World.own(bad).fetched_at,'1970-01-01T00:00:00.000Z',String(bad));
+ assert.equal(World.own(-1).fetched_at,'1969-12-31T23:45:00.000Z');
+});
+
+test('the weather holds for a spell: at each quarter-hour only a few stars\' storms grow, so a bonus defence stays rare',()=>{
+ const T=Date.parse('2026-12-03T10:00:00Z');let total=0,most=0,changes=400,levels=0;
+ let g=World.build(World.own(T),3);
+ for(let i=1;i<=changes;i++){
+  const next=World.own(T+i*World.WEATHER_MS),{galaxy,rose}=World.shift(g,next);
+  total+=rose.length;most=Math.max(most,rose.length);
+  levels+=galaxy.systems.filter((s,k)=>(s.storm?s.storm.level:-1)!==(g.systems[k].storm?g.systems[k].storm.level:-1)).length;
+  g=galaxy;
+ }
+ // On average a handful of the 57 that aren't ports, never a third of the galaxy; and the weather does move.
+ assert.ok(total/changes<=6,'storms grown at a change, on average: '+total/changes);assert.ok(most<=16,'at most: '+most);
+ assert.ok(total/changes>=1,'the weather moves: '+total/changes);assert.ok(levels/changes<=12,'levels changed at a change: '+levels/changes);
+ // Each star's spell turns at its own moment, so they don't all change together.
+ const turns=new Set(World.STARS.map(s=>World.hash(s.id)%8));assert.ok(turns.size>=6);
 });
 
 test('a kept snapshot is used only if a galaxy can be built from it and it says when it was read',()=>{
@@ -192,7 +209,8 @@ test('the galaxy, the flight, the ship\'s sway, the missions, the ground, the fi
 
 test('the page keeps only the view (in the ship, on foot and at the rover\'s wheel), whether the details are open, the sound switch, the controls, and the best score, under its own name',()=>{
  const source=fs.readFileSync('static/keys/page.js','utf8'),uses=source.match(/localStorage\.\w+\([^)]*\)/g);
- assert.deepEqual(uses,['localStorage.getItem("seb-keys-"+key)','localStorage.setItem("seb-keys-"+key,value)']);
+ // (and it clears away one thing an older game kept, which nothing reads now)
+ assert.deepEqual(uses,['localStorage.getItem("seb-keys-"+key)','localStorage.setItem("seb-keys-"+key,value)','localStorage.removeItem("seb-keys-snapshot")']);
  assert.deepEqual([...source.matchAll(/\bkeep\("(\w+)"/g)].map(m=>m[1]).sort(),['best','details','driveview','footview','invert','sound','sticks','view']);
  assert.deepEqual([...source.matchAll(/\bkept\("(\w+)"/g)].map(m=>m[1]).sort(),['best','details','driveview','footview','invert','sound','sticks','view']);
 });

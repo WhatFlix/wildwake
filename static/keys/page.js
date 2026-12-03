@@ -65,6 +65,8 @@ let scene=null,run=null,galaxy=null,snapshot=null,paused=false,started=false,fra
 const kept=(key,fallback)=>{try{return localStorage.getItem("seb-keys-"+key)||fallback;}catch(_){return fallback;}};
 // Whether it was kept: a full or blocked device refuses the write.
 const keep=(key,value)=>{try{localStorage.setItem("seb-keys-"+key,value);return true;}catch(_){return false;}};
+// The game once kept its last reading of another galaxy here; nothing reads it now, so it's cleared away.
+try{localStorage.removeItem("seb-keys-snapshot");}catch(_){}
 const sound=createSound();
 // Sound a browser holds back starts at the first click, tap or key, wherever it lands. A run started from a controller
 // alone says what's needed, as the controller's buttons can't start it.
@@ -356,8 +358,7 @@ function take(kind){
 function hud(){
  const g=run.flight.state,sys=galaxy.systems[g.system],sector=galaxy.sectors[sys.sector];
  el("keys-sector").textContent=(sys.core?"The core · ":"")+(sector?sector.name:"");
- // The heading is the coin's name alone, so a long one still fits a phone beside More; a coin the account holds says
- // so first on the line under it.
+ // The heading is the star's name alone, so a long one still fits a phone beside More.
  el("keys-system").textContent=sys.coin.name;
  el("keys-storm").textContent=storyOf(sys);
  const age=el("keys-age"),line=ageLine(sys);age.hidden=!line;age.textContent=line;
@@ -1022,8 +1023,8 @@ function start(){
  sound.start();
  snapshot=read();launch(seed());
 }
-// Another run on the same stars, laid out from a new seed.
-function again(){if(scene&&started)launch(fresh());}
+// Another run on the same stars, laid out from a new seed, under the weather as it is now.
+function again(){if(scene&&started){snapshot=read();launch(fresh());}}
 // The same galaxy again, from the same seed: the same stars in the same places, the same run code, and the storms as the
 // weather was last read. A run never changes the galaxy it flies, so it's the one just flown.
 function replay(){if(scene&&started&&galaxy)launch(runSeed,true);}
@@ -1431,7 +1432,7 @@ for(const b of fullButtons){b.hidden=!fullOK;b.addEventListener("click",full);}
 document.addEventListener("fullscreenchange",()=>{fullLabel();if(scene)size();});fullLabel();
 
 // For the page's tests: what is happening, read without touching it.
-window.SebKeysView={conversation:()=>conversation?.view()||null,progress:()=>progress.view(),home:()=>homes?homes.view():null,suit:()=>suitPicker?suitPicker.view():null,carrier:()=>carrierSheet?carrierSheet.view():null,story:()=>story?story.view():null,hangar:()=>hangar?hangar.view():null,input,pause,start,choose,jump,again,replay,take,where:i=>scene&&galaxy?scene.project(i):null,onScreen:p=>scene?scene.screen(p):null,
+window.SebKeysView={conversation:()=>conversation?.view()||null,home:()=>homes?homes.view():null,suit:()=>suitPicker?suitPicker.view():null,carrier:()=>carrierSheet?carrierSheet.view():null,story:()=>story?story.view():null,hangar:()=>hangar?hangar.view():null,input,pause,start,choose,jump,again,replay,take,where:i=>scene&&galaxy?scene.project(i):null,onScreen:p=>scene?scene.screen(p):null,
  mapShown:()=>galaxyMap.shown,
  mapWhere:i=>{const p=galaxyMap.where(i),r=el("keys-galaxy").getBoundingClientRect();return p?{x:r.left+p.x,y:r.top+p.y}:null;},
  get flight(){return run?run.flight:null;},get run(){return run;},

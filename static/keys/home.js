@@ -163,7 +163,7 @@ function choose(r,galaxy,id,now=Date.now()){
  return tidy({...tidy(r),[which(galaxy)]:{id:pick.id,name:pick.name,chosen_at:new Date(now).toISOString()}});
 }
 // Where this galaxy's run starts: at home, found by its exact id; or, with no home, or a home this galaxy doesn't have
-// (its coin left the snapshot), at the core, saying which.
+// (a save from an older galaxy), at the core, saying which.
 function startAt(r,galaxy){
  const home=tidy(r)[which(galaxy)];
  if(!home)return {index:0,home:null,missing:false};

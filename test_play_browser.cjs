@@ -169,6 +169,16 @@ test('with nothing put in its place, the page flies the game\'s own galaxy: sixt
  expect(asked).toEqual([]);expect(errors).toEqual([]);
 });
 
+test('the weather line fits beside the panel\'s buttons at its longest, read late yesterday, and an older game\'s kept reading is cleared away',async({page})=>{
+ await page.addInitScript(()=>{try{if(!sessionStorage.getItem('old')){sessionStorage.setItem('old','1');localStorage.setItem('seb-keys-snapshot','{"ok":true}');}}catch(_){}});
+ // Read at 11:45 PM the day before the test's 4 PM: "Space weather, read yesterday at 11:45 PM."
+ const {errors}=await open(page,()=>({...snapshot(),fetched_at:new Date(2026,9,20,23,45).toISOString()}));await begin(page);
+ await expect(page.locator('#keys-source')).toHaveText('Space weather, read yesterday at 11:45 PM.');
+ expect(await smallTargets(page)).toEqual([]);
+ expect(await page.evaluate(()=>localStorage.getItem('seb-keys-snapshot'))).toBe(null);
+ expect(errors).toEqual([]);
+});
+
 test('touch buttons hold their keys, a tap on a star a lane leads to chooses it, and P pauses',async({page})=>{
  const {errors}=await open(page);await begin(page);
  const pad=page.locator('[data-keys=thrust]');

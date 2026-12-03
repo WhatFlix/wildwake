@@ -7,7 +7,7 @@ const sys=(id,pattern=0)=>({id,world:{pattern,hue:.4,rings:0,moons:0,clouds:0,ti
 const valley=(id,pattern)=>G.valleyOf(sys(id,pattern));
 const WORLDS=['corvane','elthera','sunmere','dapple','tamsin','harbren','pump-fun','x','a.b_c-d'];
 const NOW=Date.parse('2026-11-11T12:00:00Z');
-const market={systems:[]},practice={practice:true,systems:[]};
+const ours={systems:[]},practice={practice:true,systems:[]};
 
 test('a world\'s places come from its coin id alone: the same every time, each kind as often as it should be',()=>{
  for(const id of WORLDS)for(const pattern of [0,1,2,3]){
@@ -77,49 +77,49 @@ test('the compass points the way to the ship, the outpost, the nearest place not
 });
 
 test('places found are kept by world and place, the first time kept, and the waymark found is seen',()=>{
- let r=H.findPlace(H.fresh(),market,'sunmere','vein1',NOW);
- r=H.findPlace(r,market,'sunmere','vein1',NOW+60e3);
- r=H.findPlace(r,market,'sunmere','waymark',NOW+120e3);
+ let r=H.findPlace(H.fresh(),ours,'sunmere','vein1',NOW);
+ r=H.findPlace(r,ours,'sunmere','vein1',NOW+60e3);
+ r=H.findPlace(r,ours,'sunmere','waymark',NOW+120e3);
  r=H.read(H.write(r));
  assert.deepEqual(r.places.sunmere,{found:{waymark:'2026-11-11T12:02:00.000Z',vein1:'2026-11-11T12:00:00.000Z'},seen:'2026-11-11T12:02:00.000Z'});
- assert.deepEqual(H.placesOn(r,market,'sunmere'),{found:['waymark','vein1'],seen:['waymark'],dug:{},cut:{}});
- assert.deepEqual(H.placesOn(r,market,'corvane'),{found:[],seen:[],dug:{},cut:{}});
+ assert.deepEqual(H.placesOn(r,ours,'sunmere'),{found:['waymark','vein1'],seen:['waymark'],dug:{},cut:{}});
+ assert.deepEqual(H.placesOn(r,ours,'corvane'),{found:[],seen:[],dug:{},cut:{}});
  // Seen from afar, the waymark is kept as seen, not found.
- r=H.seeWaymark(r,market,'corvane',NOW);
- assert.deepEqual(H.placesOn(r,market,'corvane'),{found:[],seen:['waymark'],dug:{},cut:{}});
+ r=H.seeWaymark(r,ours,'corvane',NOW);
+ assert.deepEqual(H.placesOn(r,ours,'corvane'),{found:[],seen:['waymark'],dug:{},cut:{}});
  // Never a place a world can't have, a world by anything but its id, or a name every object inherits.
  for(const [world,id] of [['sunmere','vein4'],['sunmere','city'],['sunmere','constructor'],['Sunmere!','vein1'],['','vein1'],['constructor','__proto__']]){
-  assert.deepEqual(H.findPlace(H.fresh(),market,world,id,NOW).places,{},world+' '+id);
+  assert.deepEqual(H.findPlace(H.fresh(),ours,world,id,NOW).places,{},world+' '+id);
  }
  // A world id that's a name objects inherit is still its own world, kept as one.
- assert.deepEqual(Object.keys(H.findPlace(H.fresh(),market,'constructor','ruin',NOW).places),['constructor']);
- assert.deepEqual(H.placesOn(H.fresh(),market,'constructor'),{found:[],seen:[],dug:{},cut:{}});
+ assert.deepEqual(Object.keys(H.findPlace(H.fresh(),ours,'constructor','ruin',NOW).places),['constructor']);
+ assert.deepEqual(H.placesOn(H.fresh(),ours,'constructor'),{found:[],seen:[],dug:{},cut:{}});
 });
 
-test('a practice galaxy\'s worlds keep their places apart from the market\'s',()=>{
+test('a practice galaxy\'s worlds keep their places apart from the ours\'s',()=>{
  let r=H.findPlace(H.fresh(),practice,'sunmere','ruin',NOW);
  assert.deepEqual(r.places,{});assert.deepEqual(Object.keys(r.practice_places),['sunmere']);
- assert.deepEqual(H.placesOn(r,market,'sunmere').found,[]);
+ assert.deepEqual(H.placesOn(r,ours,'sunmere').found,[]);
  assert.deepEqual(H.placesOn(r,practice,'sunmere').found,['ruin']);
 });
 
 test('the record keeps places for at most 64 worlds, letting the one visited longest ago go first, and cleans what it reads',()=>{
  let r=H.fresh();
- for(let i=0;i<70;i++)r=H.findPlace(r,market,'world-'+i,'vein1',NOW+i*1e3);
+ for(let i=0;i<70;i++)r=H.findPlace(r,ours,'world-'+i,'vein1',NOW+i*1e3);
  assert.equal(Object.keys(r.places).length,H.MOST_PLACE_WORLDS);
  for(let i=0;i<6;i++)assert.equal(r.places['world-'+i],undefined);
  assert.ok(r.places['world-69']&&r.places['world-6']);
  // A world found again is visited again, so it's kept over one visited since.
- r=H.findPlace(r,market,'world-6','ruin',NOW+100e3);r=H.findPlace(r,market,'new','ruin',NOW+101e3);
+ r=H.findPlace(r,ours,'world-6','ruin',NOW+100e3);r=H.findPlace(r,ours,'new','ruin',NOW+101e3);
  assert.ok(r.places['world-6']);assert.equal(r.places['world-7'],undefined);
  // A landing counts as a visit: the world landed on longest ago goes first, whenever its places were found. A landing
  // on a world with nothing found keeps nothing.
- r=H.landOn(r,market,'world-8',NOW+200e3);r=H.landOn(r,market,'nothing-here',NOW+201e3);
+ r=H.landOn(r,ours,'world-8',NOW+200e3);r=H.landOn(r,ours,'nothing-here',NOW+201e3);
  assert.equal(r.places['world-8'].landed,new Date(NOW+200e3).toISOString());assert.equal(r.places['nothing-here'],undefined);
- for(const w of ['w-a','w-b'])r=H.findPlace(r,market,w,'ruin',NOW+300e3);
+ for(const w of ['w-a','w-b'])r=H.findPlace(r,ours,w,'ruin',NOW+300e3);
  assert.ok(r.places['world-8']);assert.equal(r.places['world-9'],undefined);assert.equal(r.places['world-10'],undefined);
  // A world goes by the latest of its landing and its finds: a landing kept from long ago doesn't send it first.
- r=H.landOn(r,market,'world-13',NOW-1e6);r=H.findPlace(r,market,'w-c','ruin',NOW+300e3);
+ r=H.landOn(r,ours,'world-13',NOW-1e6);r=H.findPlace(r,ours,'w-c','ruin',NOW+300e3);
  assert.equal(r.places['world-11'],undefined);assert.ok(r.places['world-12']&&r.places['world-13']);
  // Every field filled for 64 worlds, in the galaxy and a practice one: about 550 bytes a world, about 70 KB
  // in all, well inside what the account keeps (256 KB for the whole save).
@@ -142,12 +142,12 @@ test('the record keeps places for at most 64 worlds, letting the one visited lon
 
 test('a world landed on last outlasts one landed on before it, whether or not its first landing was kept (review on #488)',()=>{
  const T=NOW,min=60e3;let r=H.fresh();
- for(let i=0;i<62;i++)r=H.findPlace(r,market,'old-'+i,'ruin',T-1e9);
+ for(let i=0;i<62;i++)r=H.findPlace(r,ours,'old-'+i,'ruin',T-1e9);
  // World a: found, landed on at T+30 minutes, found again. World b: landed on at T+20 (nothing found yet, so not
  // kept), then found at T+32.
- r=H.findPlace(r,market,'a','ruin',T);r=H.landOn(r,market,'a',T+30*min);r=H.findPlace(r,market,'a','vein1',T+35*min);
- r=H.landOn(r,market,'b',T+20*min);r=H.findPlace(r,market,'b','ruin',T+32*min);
+ r=H.findPlace(r,ours,'a','ruin',T);r=H.landOn(r,ours,'a',T+30*min);r=H.findPlace(r,ours,'a','vein1',T+35*min);
+ r=H.landOn(r,ours,'b',T+20*min);r=H.findPlace(r,ours,'b','ruin',T+32*min);
  // 63 more worlds later: the old ones go, then b (latest T+32) before a (latest T+35).
- for(let i=0;i<63;i++)r=H.findPlace(r,market,'new-'+i,'ruin',T+60*min+i);
+ for(let i=0;i<63;i++)r=H.findPlace(r,ours,'new-'+i,'ruin',T+60*min+i);
  assert.ok(r.places.a);assert.equal(r.places.b,undefined);
 });
