@@ -8,7 +8,7 @@ is the plan, in pull requests small enough to review, in the order they'd land. 
 
 ## Where it starts
 
-- Wildwake moved out of SEB COMMAND into this repository (PR 1) and makes its own galaxy, with no market data (PR 2).
+- Wildwake moves out of SEB COMMAND into this repository (#2, step 1), then makes its own galaxy, with no market data (step 3).
 - It's plain files on a static host. three.js draws it, with bloom, tone mapping, a baked nebula sky, lit worlds with
   clouds, rings and moons, and quality tiers so phones keep up.
 - The story so far: URSA, the intelligence that gave up the small worlds to save the big ones; its bear drones and
@@ -28,10 +28,18 @@ neighbour's light. The fix:
 - If any flicker is left close up, the camera's depth range gets tightened as well.
 
 **The sky.** The picture Seb sent is ESA's Gaia map of the Milky Way. It becomes the sky the whole game is flown under,
-in place of the baked nebula, and the ships' metal and the cockpit glass reflect it too. It's credited in
-`docs/CREDITS.md` as ESA/Gaia/DPAC, under CC BY-SA 3.0 IGO.
+in place of the baked nebula, and the ships' metal and the cockpit glass reflect it too.
 
-These two are PR 3, the first thing after the move.
+Its licence is CC BY-SA 3.0 IGO, so `docs/CREDITS.md` gives:
+
+- the credit, ESA/Gaia/DPAC;
+- a link to the licence;
+- the ESA page the picture came from, checked against the file before it lands;
+- what was changed: nothing in the file itself. The game only wraps the picture round the sky as it draws.
+
+If the picture is ever edited (cropped, recoloured, or star-cleaned), the edited file is shared under the same licence.
+
+These two are step 2 below, the first thing after the move.
 
 ## 2. As real as a browser can draw it
 
@@ -114,11 +122,13 @@ pilot to a commander's view over the valley.
 
 ## Order of work
 
-| PR | What |
+Steps, not PR numbers: GitHub numbers PRs as they're opened. This plan is #1, and the move is #2.
+
+| Step | What |
 |---|---|
-| 1 | The game moves into this repository (in review) |
-| 2 | Its own galaxy; no SEB, market or account calls |
-| 3 | The Milky Way sky, and systems spaced so nothing flashes |
+| 1 | The game moves into this repository (#2, in review) |
+| 2 | The Milky Way sky, and systems spaced so nothing flashes |
+| 3 | Its own galaxy; no SEB, market or account calls |
 | 4 | Worlds look real: atmosphere, night side, oceans, cloud shadows |
 | 5 | Stars and ships look real |
 | 6 | The Hush in space: first contact, a shoal to fight, and the story's turn |
@@ -128,15 +138,23 @@ pilot to a commander's view over the valley.
 | 10 | The campaign: held and contested worlds on the map, and acts 1 to 2 |
 | Then | Landings and space set pieces, acts 3 and 4, and more units |
 
-Each PR has its own tests, a separate review, and a link to play the new version once Seb turns on hosting.
+Each step is one PR, or more where a step is big. Each has its own tests, a separate review, and, once Seb turns on
+hosting, a link to play the new version.
 
 ## Hosting
 
-Wildwake is a static site. GitHub Pages can serve it from this repository for free, at
-`https://whatflix.github.io/wildwake/`. Turning it on is Seb's:
+Wildwake is a static site. GitHub Pages can serve it from this repository at `https://whatflix.github.io/wildwake/`.
+That's free for a public repository. A private one needs a paid GitHub plan (Pro, Team or Enterprise). Turning it on is
+Seb's:
 
 1. Open Settings, then Pages.
-2. Under Source, choose GitHub Actions or the `main` branch, root folder.
+2. Under Source, choose "Deploy from a branch".
+3. Pick the `main` branch and the root folder.
+
+The "GitHub Actions" source publishes nothing until a deploy workflow is added, and none has been.
+
+Steps 2 and 3 (the sky, and its own galaxy) are best merged before Pages goes on. Until then the page still carries
+SEB's header and links, and asks SEB for data it can't reach.
 
 The repository is private, and GitHub Pages on a private repository needs a paid GitHub plan. Making the repository
 public would do instead. Either way, Seb decides when it goes live.
