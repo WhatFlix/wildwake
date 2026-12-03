@@ -1,10 +1,12 @@
-// No Man's Keys (working title; docs/NO_MANS_KEYS.md): the market's galaxy. One market snapshot (the one Market in
-// orbit reads) and one seed become sectors, star systems and the jump lanes between them. It's a pure function: the same snapshot
-// and seed always give the same galaxy, and nothing here reads or sends anything.
+// Wildwake's galaxy (docs/WILDWAKE.md): its own stars and sectors, made up and the same on every device, and one seed
+// become star systems and the jump lanes between them. A galaxy is a pure function of its stars and the seed, and
+// nothing here reads or sends anything. The galaxy's records still call a star's details "coin", from the days the
+// game drew its stars from a market; nothing in it now comes from one.
 //
-// Size, not direction. A system's storm comes from how far its coin moved in 24 hours, whichever way. Direction only
-// sets the flavour (a bear siege or a stampede), never the storm, the layout or anything a player earns. A move that
-// can't be read is uncharted, never calm. Coins are places here: nothing says a coin is good, bad or worth having.
+// Storms come from the galaxy's space weather (own, below): a wind for each star that changes every quarter of an hour,
+// the same for everyone at the same time. Its strength sets the storm; whether it blows in or out sets the flavour (a
+// bear siege or a stampede), never the storm, the layout or anything a player earns. A star whose weather can't be
+// read is uncharted, never calm.
 (function(root){
 "use strict";
 const TAU=Math.PI*2;
@@ -17,30 +19,8 @@ const GALAXY={core:0,inner:140,rim:1100,depth:70};
 const STARS=["#fff4e0","#ffe9c4","#fff9f0","#e6eeff","#d6e4ff"];
 const WORLD_HUES=[200,215,230,250,265,280,35,42];
 const DEEP={id:"deep-space",name:"Deep space",supported:false};
-// When each long-lived coin launched, by its exact CoinGecko id: the day it first existed as a coin of its own, on its
-// own chain or as a token on another, and for a coin split from another, the day of the split. Only dates on record
-// are listed. Where only the month is on record, the month's last day stands in, so a world never looks older than its
-// coin. A coin not listed has no age here, so its world has neither rings nor moons, whatever its age.
-const LAUNCHED=Object.freeze(Object.assign(Object.create(null),{
- bitcoin:"2009-01-03",litecoin:"2011-10-13",ripple:"2012-06-30",dogecoin:"2013-12-06",digibyte:"2014-01-10",dash:"2014-01-18",
- monero:"2014-04-18",stellar:"2014-07-31",tether:"2014-10-06",siacoin:"2015-06-07",ethereum:"2015-07-30",decred:"2016-02-08",
- iota:"2016-07-11","ethereum-classic":"2016-07-20",zcash:"2016-10-28",golem:"2016-11-11",
- qtum:"2017-03-31",gnosis:"2017-04-24","basic-attention-token":"2017-05-31",status:"2017-06-20",binancecoin:"2017-07-31",
- "bitcoin-cash":"2017-08-01",decentraland:"2017-08-18",loopring:"2017-08-31",chainlink:"2017-09-19",cardano:"2017-09-29",
- tron:"2017-09-30","bitcoin-gold":"2017-10-24","render-token":"2017-10-31",
- ravencoin:"2018-01-03",zilliqa:"2018-01-31","true-usd":"2018-03-31",arweave:"2018-06-08",tezos:"2018-06-30",vechain:"2018-06-30",
- "usd-coin":"2018-09-26","bitcoin-sv":"2018-11-15","crypto-com-chain":"2018-11-30",
- "wrapped-bitcoin":"2019-01-31","fetch-ai":"2019-02-25",cosmos:"2019-03-13","terra-luna":"2019-04-24","matic-network":"2019-04-30",
- harmony:"2019-05-31","leo-token":"2019-05-31",algorand:"2019-06-19",helium:"2019-07-29",thorchain:"2019-07-31",
- "hedera-hashgraph":"2019-09-16","pax-gold":"2019-09-30",kava:"2019-10-31",dai:"2019-11-18",
- "tether-gold":"2020-01-31",solana:"2020-03-16",celo:"2020-04-22",near:"2020-04-22",polkadot:"2020-05-26",
- "compound-governance-token":"2020-06-15","yearn-finance":"2020-07-17","curve-dao-token":"2020-08-13","the-sandbox":"2020-08-14",
- sushi:"2020-08-28","shiba-inu":"2020-08-31",uniswap:"2020-09-16","pancakeswap-token":"2020-09-20","avalanche-2":"2020-09-21",
- aave:"2020-10-02",filecoin:"2020-10-15","conflux-token":"2020-10-29","injective-protocol":"2020-10-31","axie-infinity":"2020-11-04",
- ecash:"2020-11-15","oasis-network":"2020-11-18","the-graph":"2020-12-17","staked-ether":"2020-12-18","1inch":"2020-12-25",
- frax:"2020-12-31","lido-dao":"2020-12-31",
- "mina-protocol":"2021-03-23","internet-computer":"2021-05-10",kaspa:"2021-11-07",
-}));
+// The worlds' ages come from the stars themselves (own, below): a world founded long ago has moons and rings.
+
 
 // A small seeded random source, as in Bearfall, so a galaxy can be built again exactly.
 function random(seed){let s=(seed>>>0)||1;return ()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};}
@@ -58,15 +38,16 @@ function flavour(change){
  const s=storm(change);if(!s||s.level===0)return null;
  return change<0?"siege":"stampede";
 }
-const isPort=coin=>Array.isArray(coin.labels)&&coin.labels.includes("Stablecoin");
-// A coin's age in whole years on the day the snapshot was read, a year more on each anniversary of its launch; null
-// when its launch isn't on record, the snapshot has no date, or the date is before the launch.
-function ageOf(id,at){
- const from=typeof id==="string"?LAUNCHED[id]:undefined,to=new Date(at||NaN);
- if(!from||!Number.isFinite(to.getTime()))return null;
- const [y,m,d]=from.split("-").map(Number),month=to.getUTCMonth()+1,day=to.getUTCDate();
+// A quiet port: a harbour the weather never reaches.
+const isPort=coin=>Array.isArray(coin.labels)&&coin.labels.includes("Port");
+// A world's age in whole years on the day its weather was read, a year more on each anniversary of its founding; null
+// when its founding isn't known, the weather has no date, or the date is before the founding.
+function ageOf(founded,at){
+ const to=new Date(at||NaN);
+ if(typeof founded!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(founded)||!Number.isFinite(to.getTime()))return null;
+ const [y,m,d]=founded.split("-").map(Number),month=to.getUTCMonth()+1,day=to.getUTCDate();
  const years=to.getUTCFullYear()-y-(month<m||(month===m&&day<d)?1:0);
- return years>=0?{launched:from,years}:null;
+ return years>=0?{launched:founded,years}:null;
 }
 // A world's look, from its coin's own seed, with its rings and moons from its coin's age: a moon for every five years,
 // up to three, and rings like Saturn's from ten. Age only: it says nothing about safety or value, and changes nothing
@@ -99,7 +80,7 @@ function build(snapshot,seed){
  let start=turn;
  for(let i=0;i<sectors.length;i++){const width=TAU*weight[i]/total;sectors[i].from=start;sectors[i].width=width;start+=width;}
  const systems=coins.map((coin,index)=>{
-  const sector=sectorOf(coin),s=sectors[sector],own=random(hash(coin.id)),age=ageOf(String(coin.id),snapshot&&snapshot.fetched_at);
+  const sector=sectorOf(coin),s=sectors[sector],own=random(hash(coin.id)),age=ageOf(coin.founded,snapshot&&snapshot.fetched_at);
   const change=typeof coin.change_24h==="number"&&Number.isFinite(coin.change_24h)?coin.change_24h:null;
   const share=coins.length>1?index/(coins.length-1):0;
   const core=index===0,distance=core?GALAXY.core:GALAXY.inner+(GALAXY.rim-GALAXY.inner)*Math.sqrt(share);
@@ -166,6 +147,37 @@ function usable(snapshot){
   Number.isFinite(at)?s:null;
 }
 
+// Wildwake's own galaxy: 60 stars with names of their own, in four sectors round the core, each with the year its world
+// was founded; three are quiet ports. They're the same on every device and in every run (a run lays them out from its
+// own seed). Their space weather changes every WEATHER_MS, the same for everyone at the same time: most stars calm or
+// breezy, a few stormy, now and then a tempest, and one in twenty uncharted.
+const WEATHER_MS=15*60*1000;
+const SECTORS=[{id:"starherd-reach",name:"Starherd Reach"},{id:"ursine-deep",name:"Ursine Deep"},{id:"glass-verge",name:"Glass Verge"},
+ {id:"ember-drift",name:"Ember Drift"}];
+const STARS_OWN=(()=>{
+ const rand=random(2026),open=["Ae","Bri","Ca","Dra","El","Fen","Gal","Hes","Io","Ka","Lu","Mar","Ne","Or","Pel","Qua","Ry","Sel","Tha","Ul","Ves","Wy","Xan","Zor"],
+  mid=["","ra","li","no","ve","ta","mi","do","ri","sa"],end=["ra","on","is","eth","ova","ume","ys","ant","ix","ar","el","os"],names=new Set(),out=[];
+ while(out.length<60){
+  const name=open[Math.floor(rand()*open.length)]+mid[Math.floor(rand()*mid.length)]+end[Math.floor(rand()*end.length)];
+  if(names.has(name))continue;names.add(name);const i=out.length;
+  const years=Math.floor(1+rand()*rand()*40),founded=(2026-years)+"-"+String(1+Math.floor(rand()*12)).padStart(2,"0")+"-"+String(1+Math.floor(rand()*28)).padStart(2,"0");
+  out.push({id:name.toLowerCase(),name,symbol:"",rank:i+1,market_cap:1e12/Math.pow(i+1,1.6),home:i===0?null:SECTORS[i%SECTORS.length].id,
+   labels:i===7||i===23||i===41?["Port"]:[],founded});
+ }
+ return Object.freeze(out.map(Object.freeze));
+})();
+function own(time){
+ const window=Math.floor((Number.isFinite(time)?time:0)/WEATHER_MS);
+ const coins=STARS_OWN.map(star=>{
+  const r=random(hash(star.id+":"+window)),roll=r();let wind;
+  if(star.labels.includes("Port"))wind=(r()-.5)*.04;
+  else if(roll<.05)wind=null;
+  else{const strength=-Math.log(1-r()*.999)*4.2;wind=(r()<.5?-1:1)*Math.round(strength*10)/10;}
+  return {...star,labels:[...star.labels],change_24h:wind};
+ });
+ return {ok:true,own:true,fetched_at:new Date(window*WEATHER_MS).toISOString(),coins,constellations:SECTORS.map(s=>({...s,supported:true}))};
+}
+
 // A practice galaxy for when the market can't be read: made-up stars with made-up moves, and it says so.
 function practice(seed){
  const rand=random(seed),first=["Ast","Bri","Cal","Dor","Eld","Fen","Gal","Hel","Ior","Jun","Kel","Lum","Mir","Nor","Ory","Pel"],
@@ -176,7 +188,7 @@ function practice(seed){
  return build({coins,constellations:chains,fetched_at:null,practice:true},seed);
 }
 
-const api={build,shift,practice,usable,neighbours,worldAt,starRadius,storm,flavour,ageOf,random,hash,code,fromCode,STORMS,GALAXY,LAUNCHED};
+const api={own,WEATHER_MS,SECTORS,STARS:STARS_OWN,build,shift,practice,usable,neighbours,worldAt,starRadius,storm,flavour,ageOf,random,hash,code,fromCode,STORMS,GALAXY};
 if(typeof module!=="undefined")module.exports=api;
 root.SebKeysWorld=api;
 })(typeof window!=="undefined"?window:globalThis);

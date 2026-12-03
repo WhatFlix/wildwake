@@ -367,16 +367,9 @@ button.keys-tab::before{content:"";position:absolute;left:50%;top:50%;width:max(
 .keys-stage:has(.keys-hud.is-low) .keys-keep{display:none}
 .keys-stage:has(#keys-keep:not([hidden])) .keys-drag{display:none}
 
-/* For a guest (not signed in): signing in to fly the market's galaxy, on the pause card and the end card. */
-a.keys-signin{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line-strong);
- color:var(--text);text-decoration:none;font-weight:600}
-a.keys-signin[hidden]{display:none}
-a.keys-signin:focus-visible{outline:2px solid var(--accent,#7debe8);outline-offset:2px}
 /* A controller's pick on the board of missions (static/keys/pad.js): □ takes it. */
 .keys-offer.is-picked{outline:2px solid rgba(125,235,232,.85);outline-offset:2px}
 
 /* Your progress on the account, on the pause card. */
-.keys-progress{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
-.keys-progress .keys-small{margin:0 0 8px}
 /* Named for screen readers; on screen the line under it says what it is. */
 .keys-hidden-title{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;margin:0}
