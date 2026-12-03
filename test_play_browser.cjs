@@ -141,6 +141,26 @@ test('when the sky\'s picture never comes, the nebula stands in after eight seco
  expect((await view(page)).scene).toMatchObject({milkyWay:false,sky:true,reflects:true});expect(errors).toEqual([]);
 });
 
+// Realistic worlds (docs/PLAN.md, "Worlds"): scattering atmosphere, sunlit oceans, night-side city lights, relief and
+// cloud shadows on rich looks (stepping texture size down for phones), and a plain surface on the low look.
+test('worlds draw with atmosphere, oceans, cities and cloud shadows on rich looks and step down cleanly on phone and low',async({page})=>{
+ allow(120000);
+ {const {errors}=await open(page,()=>snapshot(),'?quality=high');await begin(page);
+  const now=await view(page);
+  expect(now.scene.world).toMatchObject({rich:true,atmosphere:true,oceans:true,cities:true,clouds:true,cloudShadows:true,texSize:512});
+  expect(now.scene.calls).toBeLessThan(200);expect(now.scene.triangles).toBeLessThan(150000);
+  expect(errors).toEqual([]);}
+ {const {errors}=await open(page,()=>snapshot(),'?quality=phone');await begin(page);
+  const now=await view(page);
+  expect(now.scene.world).toMatchObject({rich:true,atmosphere:true,oceans:true,cities:true,clouds:true,cloudShadows:true,texSize:256});
+  expect(now.scene.calls).toBeLessThan(200);expect(now.scene.triangles).toBeLessThan(150000);
+  expect(errors).toEqual([]);}
+ {const {errors}=await open(page,()=>snapshot(),'?quality=low');await begin(page);
+  const now=await view(page);
+  expect(now.scene.world).toMatchObject({rich:false,atmosphere:false,oceans:false,cities:false,clouds:false,cloudShadows:false});
+  expect(errors).toEqual([]);}
+});
+
 test('arrow keys turn and W thrusts; T chooses the next system along a lane and J jumps there',async({page})=>{
  allow(60000);
  const {errors}=await open(page);await begin(page);
