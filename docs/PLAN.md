@@ -4,7 +4,7 @@ Seb asked (2 December 2026) for Wildwake to become a game you can't wait to play
 flashing planets fixed, graphics as realistic as they can be, aliens, action, story, and huge battles on planets. This
 is the plan, in pull requests small enough to review, in the order they'd land. Nothing here is built yet.
 
-**Decisions for Seb are marked ❓.** Everything else is a recommendation; say if you'd like any of it different.
+**Seb's decisions (3 December 2026):** the aliens are the Hush, and battles start medium-sized (4 to 6 units a side, about 10 minutes) and grow from there. Everything else is a recommendation; say if you'd like any of it different.
 
 ## Where it starts
 
@@ -62,10 +62,7 @@ An original alien species, the turn the story needs.
   cover, and crystals that grow over a ship and slow it. They have a weakness to find: their glass rings at one note,
   and the Taurus's light can shatter it once you learn the frequency in the story.
 
-❓ **The Hush:** is this the alien idea you want? Other directions I'd be glad to build instead:
-
-- **The Tide:** a living ocean that moves between stars and takes worlds whole.
-- **The Lantern Moths:** huge, beautiful and drawn to light, the Taurus's own light included.
+✅ **Decided (Seb, 3 December 2026): the Hush.**
 
 ## 4. Battles on planets
 
@@ -101,8 +98,7 @@ pilot to a commander's view over the valley.
 - A scene that draws it.
 - Controls for touch, keyboard, mouse and controller.
 
-❓ **Battle size and pace:** big and slow, with tactics first, or smaller and faster, with action first? I'd start
-medium: 4 to 6 units a side, about 10 minutes a battle, and grow it.
+✅ **Decided (Seb, 3 December 2026): start medium.** 4 to 6 units a side and about 10 minutes a battle, growing from there.
 
 ## 5. Story and action
 
