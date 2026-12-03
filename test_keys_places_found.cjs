@@ -193,7 +193,7 @@ test('a world\'s name with $ in it is put in Isa\'s line as it is, and direction
  const S=require('./static/keys/story.js');
  for(const name of ["Coin$'s","Coin $&","$1 world","A$$B"])assert.ok(S.ruinLine('sunmere',name).text.startsWith(name+'. '),name);
  assert.ok(S.ruinLine('sunmere','Abc\u202Edef').text.startsWith('Abcdef. '));
- assert.equal(H.findPlace(H.fresh(),{systems:[]},'sunmere','ruin',NOW,'Sol\u202Eana').places.sunmere.name,'Sunmere');
+ assert.equal(H.findPlace(H.fresh(),{systems:[]},'sunmere','ruin',NOW,'Sun\u202Emere').places.sunmere.name,'Sunmere');
  const said=S.lines('cold',{pilot:"P$&t",home:"H$'m"}).map(l=>l.text).join(' ');assert.ok(!said.includes('{pilot}')&&!said.includes('{home}'));
 });
 test('a ruin reached stays in the logbook after its world\'s places are let go, a ruin reached before names were kept is named on landing, and a practice world is never named',()=>{

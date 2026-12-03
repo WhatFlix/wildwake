@@ -59,7 +59,7 @@ function placeTarget(){
 if(upright){placeTarget();if(upright.addEventListener)upright.addEventListener("change",placeTarget);}
 const when=v=>window.SebWhen?window.SebWhen.at(v):new Date(v).toLocaleString();
 
-let scene=null,run=null,galaxy=null,snapshot=null,practice=false,saved=false,paused=false,started=false,frame=0,last=0,lastRead=0,reading=null,asked=false;
+let scene=null,run=null,galaxy=null,snapshot=null,paused=false,started=false,frame=0,last=0,lastRead=0,reading=null,asked=false;
 // What this device remembers: the view, whether the system's details are open, the sound switch, the best score, and
 // the game's progress (the hangar, home, story and the like, each kept by its own module). Nothing leaves the device.
 const kept=(key,fallback)=>{try{return localStorage.getItem("seb-keys-"+key)||fallback;}catch(_){return fallback;}};
@@ -625,12 +625,12 @@ function placeSights(){
 const radar=createRadar(el("keys-radar")),galaxyMap=createGalaxyMap(el("keys-galaxy"));
 // The story (static/keys/story_page.js): each run's events counted, and a chapter unlocked said in a corner and kept in
 // the logbook. It never stops the run.
-// The story names the pilot's home world, the one for this kind of galaxy (a practice galaxy has its own).
+// The story names the pilot's home world.
 let conversation=null;
 const story=createStory({kept,keep,still,ruins:()=>homes?homes.ruins():[],flying:()=>started&&!paused&&!!run&&!run.state.over,
  // The flight to URSA's heart follows the story mid-run: offered once it's due, gone once the choice is made.
  heart:due=>{if(run&&!run.state.over){run.setHeart(due);hud();}},closed:()=>{if(benchHeld){benchHeld=false;if(paused)pause(false);}},
- home:()=>{const v=homes?.view();return (practice?v?.practice:v?.home)?.name||null;},
+ home:()=>{const v=homes?.view();return v?.home?.name||null;},
  // The Long Haul is there to fly only with a home in the galaxy, while it's still sealed; a beacon is lit once an
  // outpost is built.
  flags:()=>{const h=galaxy&&homes?homes.haul(galaxy):null,v=homes?.view();return {haul:!!h&&!h.done,built:!!v&&Object.keys(v.outposts||{}).length>0};},
@@ -1003,17 +1003,16 @@ function launch(s,same){
  best=Math.max(best,bestKept());bestBefore=best;
  run=Fight.createRun({galaxy,seed:s,slots:fittingSlots(),made:homes?homes.frames():[],clock:()=>Date.now(),work:homes?(kind,world,id,practice,load)=>homes.work(kind,world,id,practice,load):undefined,weapon:hangar?.weapon(),sidearm:hangar?.sidearm(),heart:!!story?.heartDue(),at:home.index,haul:homes?homes.haul(galaxy):null,outposts:homes?homes.outposts(galaxy):[],tiers:homes?homes.tiers(galaxy):{},visits:homes?homes.visits(galaxy):{},places:homes?homes.places(galaxy):{},now:Date.now(),found:homes?homes.sidearms():[],fitted:homes?homes.fitted():[],roverKit:homes?()=>homes.rover():[],
   // Whales come once Wren's recording has warned of one: the Long Haul's first seam opened.
-  whales:!!homes&&(homes.view()?.freighter?.seams_open?.length||0)>0,carrier:carrierAt});run.setRooms(carrierSheet?carrierSheet.view().rooms:[]);crewAboard();scene.setFitted?.(run.state.fitted);scene.setGalaxy(galaxy);showHeld();size();
+  whales:!!homes&&(homes.view()?.freighter?.seams_open?.length||0)>0,carrier:carrierAt});run.setRooms(carrierSheet?carrierSheet.view().rooms:[]);crewAboard();scene.setFitted?.(run.state.fitted);scene.setGalaxy(galaxy);size();
  el("keys-intro").hidden=true;el("keys-over").hidden=true;el("keys-hud").hidden=false;el("keys-next").hidden=false;el("keys-pad").hidden=false;radar.measure();
  el("keys-drag").hidden=false;drag.yaw=drag.pitch=0;
  // While a run is on, the site's bar steps aside so the galaxy has the whole screen; Leave is at the top right.
  document.body.classList.add("is-flying");
  started=true;paused=false;el("keys-pause").textContent="Pause";boardClosed=false;pauseCard();
  story?.resume();story?.hear([{kind:"started"}]);
- const first="";
  const where=home.home&&!home.missing?"Home: "+galaxy.systems[home.index].coin.name+".":
   (home.missing?"Your home, "+home.home.name+", isn't in this galaxy, so you start at the core: ":"Arrived at the core: ")+galaxy.systems[0].coin.name+".";
- boardKey=null;say([first,where].filter(Boolean).join(" ")+(run.state.offers.length?" "+offersLine(run.state.offers):""));sound.play("arrive");
+ boardKey=null;say(where+(run.state.offers.length?" "+offersLine(run.state.offers):""));sound.play("arrive");
  hud();canvas.focus({preventScroll:true});last=0;if(!frame)frame=requestAnimationFrame(tick);
  setTimeout(()=>{if(sound.waiting()){const now=el("keys-say").textContent;if(!now.includes(SOUND_WAITS))say((now?now+" ":"")+SOUND_WAITS);}},600);
 }
@@ -1437,9 +1436,9 @@ window.SebKeysView={conversation:()=>conversation?.view()||null,progress:()=>pro
  mapWhere:i=>{const p=galaxyMap.where(i),r=el("keys-galaxy").getBoundingClientRect();return p?{x:r.left+p.x,y:r.top+p.y}:null;},
  get flight(){return run?run.flight:null;},get run(){return run;},
  state(){
-  if(!run)return {started,practice,best,scene:scene?scene.info():null,sound:sound.info()};
+  if(!run)return {started,best,scene:scene?scene.info():null,sound:sound.info()};
   const r=run.state,g=r.flight,sys=galaxy.systems[g.system],f=r.fight;
-  return {started,practice,saved,paused,still,code:galaxy.code,at:galaxy.at,view,mapOpen,radar:{...radarSeen},
+  return {started,paused,still,code:galaxy.code,at:galaxy.at,view,mapOpen,radar:{...radarSeen},
    sights:{shown:!el("keys-sights").hidden,aim:!el("keys-aim").hidden,locked:sights.locked,seam:sights.seam,target:sights.target,cache:sights.cache},
    docked:r.docked,carrier:!!r.dock,deck:r.deck?{x:+r.deck.x.toFixed(2),z:+r.deck.z.toFixed(2),yaw:+r.deck.yaw.toFixed(3),away:r.deck.away,facing:run.facing()?.id||null}:null,score:r.score,turned:r.turned,combo:r.combo,shields:r.shields,over:r.over,decided:{...r.decided},lasers:r.lasers.length,bulls:r.bulls.length,
    fight:f?{kind:f.kind,id:f.id,level:f.level,waves:f.waves,wave:f.wave,bears:f.bears.length,waiting:f.waiting,shield:f.shield,flavour:f.flavour,

@@ -1,97 +1,80 @@
-# Wildwake (working title)
+# Wildwake
 
-**Where it lives (Seb, 11 November 2026):** the game shows as **Wildwake**, its working name, at `/play` (and the short
-address `/wildwake`), open to everyone, signed in or not. SEB COMMAND offers it in two places, neither behind Labs: a
-button in the app's header on every screen (the Taurus, drawn in `static/icons.js` as `ship`), apart from the money tabs
-in the bottom bar, and a card on the Market screen under "See the market in orbit", which says it's a game that never
-reads the wallets. Market in orbit links to it too. The code and these docs keep the old name in file names.
-
-A 3D space game played in the market's galaxy, inside SEB COMMAND. You fly the Taurus between star systems made from
-the market snapshot, defend worlds from space bears, take on missions the market's storms throw up, and build up your
-ship in the hangar. The market changes the galaxy every day, and every run starts from its own seed, so no two runs are
+A 3D space game in the browser. You fly the Taurus between the star systems of the game's own galaxy, defend worlds
+from space bears, take on the missions the galaxy's storms throw up, land and walk the worlds, and build up your ship
+and your carrier. The space weather changes through the day and every run starts from its own seed, so no two runs are
 the same.
 
-It grows out of Market in orbit (`docs/MARKET_ORBIT.md`) and Bearfall (`docs/BEARFALL.md`). This document is the plan:
-what Seb decided, the rules, how the market becomes a galaxy, the game, the technology and the order it's built in.
-Steps 2 to 4 are built: flying the galaxy (#338), fighting round its worlds and its missions, along with the look and
-the worlds' ages, and landing in a world's valley to walk it, in its weather. So is the sound from step 6. See "Built so far" below. The
-rest is the plan.
+The page is `index.html` at the repository's root, and the game is plain files (`static/keys/`): any static host can
+serve it, and it fetches nothing while you play. This document is the game's design: the rules, how the galaxy is
+made, the game, the technology, and what's built. The big upgrade that comes next (the sky, the Hush, battles on
+planets) is in `docs/PLAN.md`, and the story is under "The story" below.
 
-**The name is a working title.** "Wildwake" is a nod to crypto's keys and to No Man's Sky, a well-known game by
-Hello Games. It's too close to that game's name to ship publicly, so the team uses it while building, and Seb chooses an
-original name before anything goes public. The game's look is its own too: SEB's Graphite and the Taurus, not borrowed
-from another game's art.
-
-## What Seb decided (24 October 2026)
+## What Seb decided
 
 | Question | Decision |
 |---|---|
-| How real market moves change the game | **By the size of a move, never its direction.** A coin that moves a lot either way becomes a storm world, with more bears and bonus missions. Rising and falling worlds look and play differently, but their rewards are equal. |
-| The name | "Wildwake" as a working title. An original name before anything is public. |
-| 3D | **three.js**, kept in SEB's own files (`static/vendor/`), at an exact version with its licence. No CDN or outside request. |
-| Where it lives | **Its own page in SEB**, `/play`, opened from Market in orbit. Signed in, like Market in orbit. It reads the market snapshot SEB already keeps. |
+| Where the galaxy comes from | **The game makes its own** (December 2026): sixty stars with names of their own, in four sectors round a core. Nothing in it comes from outside the game. |
+| What sets a world's difficulty | **The strength of its storm, never the wind's direction.** A world where the wind blows hard, in or out, is a storm world, with more bears and bonus missions. Sieges and stampedes look and play differently, but their rewards are equal. |
+| 3D | **three.js**, kept in the game's own files (`static/vendor/`), at an exact version with its licence. No CDN or outside request. |
+| Where it lives | **Its own repository and its own page**, served as plain files. Hosting is Seb's to switch on. |
 
 ## Rules
 
-These sit on top of `AGENTS.md` and Bearfall's rules, and the tests check them where they can.
+These sit on top of `AGENTS.md`, and the tests check them where they can.
 
-1. **It's only a game.** Coins are places in it, and bears and bulls are characters. It never says to buy, sell or hold,
-   never calls a coin good, bad, safe or worth backing, and never forecasts. The first screen says so.
-2. **Size, not direction.** The market sets the scene and the difficulty through the size of each coin's 24-hour move.
-   A rise and a fall of the same size give the same difficulty and the same rewards; direction changes only the look and
-   the story. A test plays the same galaxy with every move's sign flipped and compares the rewards.
-3. **Nothing in it is worth money.** Points, parts, paint and perks exist only in the game: on the device, and on the
-   account only when the player saves them there (rule 9). No prizes, tokens, NFTs, trading between players, cash-outs
-   or purchases. Any change to that is Seb's, after legal advice.
-4. **No ticker on a score or a reward.** A system may carry its coin's name, as Market in orbit does, as public context
-   with the time it was read. Scores, medals and perks never name a coin.
-5. **Only the data SEB already has.** The game reads `/api/market-orbit`: up to 300 coins with price, market value,
-   24-hour change, rank and chain. Signed in, it also reads `/api/portfolios` once, for rule 7. It adds no provider, no
-   paid feed and no per-player provider call. While the page is
-   open it asks again at most every five minutes.
-6. **Missing is never calm.** A coin whose 24-hour change can't be read is *uncharted*: it has its own look and no storm,
-   and it is never treated as a 0% move. When the snapshot can't be read at all, the game says so and offers the last
-   galaxy it played, with that galaxy's time, or a made-up practice galaxy labelled as made up.
-7. **Holdings only as a ring.** Signed in, the game reads which coins the account holds, once, from the holdings Today
-   shows (saved values and cached prices, so no provider is asked), as Market in orbit does. It rings their systems in
-   gold, by exact CoinGecko id, and a held system's line says "one of your coins". Nothing says how much, nothing in
-   the game changes with it (missions, storms, scores and rewards are the same with or without holdings), it isn't kept
-   on the device, and a guest or a practice galaxy reads none.
-8. **Everyone can play.**
-   - It works with a keyboard and with touch.
+1. **It's only a game.** Stars are places in it, and bears and bulls are characters. Nothing in it reads a real price,
+   a holding, a wallet or any market data, and no real coin, token or ticker appears in it. The first screen says it's
+   only a game.
+2. **Strength, not direction.** The weather sets the scene and the difficulty through the strength of each star's
+   wind. A wind blowing in and one blowing out at the same strength give the same difficulty and the same rewards;
+   direction changes only the look and the story. A test plays the same galaxy with every wind turned round and
+   compares the rewards.
+3. **Nothing in it is worth money.** Points, parts, paint and perks exist only in the game, on the device. No prizes,
+   tokens, NFTs, trading between players, cash-outs or purchases. Any change to that is Seb's, after legal advice.
+4. **Nothing is fetched.** The game is its own files. It reads and sends nothing while you play: no account, no
+   sign-in, and no request but for the page and its files.
+5. **Missing is never calm.** A star whose weather can't be read is *uncharted*: it has its own look and no storm, and
+   it is never treated as calm.
+6. **Everyone can play.**
+   - It works with a keyboard, a controller and with touch.
    - With reduced motion the camera is calm: no shake, no warp streaks, slower turns. It pauses when the page is
      hidden.
    - Sound starts only after a tap, with a switch the device remembers.
    - Text on screen is plain British English.
-9. **On the device, and on the account by a tap.** Progress (points, unlocked parts, the ship's look) is kept in
-   `localStorage` under `seb-keys-*`. It's sent to the account only when the player taps Save to your account, and comes
-   back only when they tap Bring back (see "Progress on the account"). The last market snapshot read is kept on the
-   device too, for rule 6, and is never sent.
+7. **On the device.** Progress (points, unlocked parts, the ship's look, the home sector, the story) is kept in
+   `localStorage` under `seb-keys-*`, and nowhere else.
 
-## How the market becomes a galaxy
+## How the galaxy is made
 
-`static/keys/world.js` turns one market snapshot and one seed into a galaxy. It's a pure function, so the same snapshot
-and seed always give the same galaxy.
+`static/keys/world.js` holds the galaxy's stars (`STARS`, `SECTORS`) and gives their weather at any moment (`own`).
+`build` turns a weather reading and one seed into a galaxy. Both are pure functions, so the same moment and seed
+always give the same galaxy, on every device.
 
-| From the snapshot | In the galaxy |
+| In the game's files | In the galaxy |
 |---|---|
-| A chain (constellation) | A **sector**. Solana, Ethereum and Base come first, as SEB's own networks. |
-| A coin | A **star system** in its chain's sector, with one world to defend. |
-| Market value | The star's size and brightness, on a log scale, as in Market in orbit. |
-| Rank | How far the system sits from the galaxy's core. The largest coins are near the centre. |
-| Size of the 24-hour move | The system's **storm level**: calm (under 2%), breezy (2–5%), stormy (5–10%), severe (10–20%), tempest (20% or more). |
-| Direction of the move | Flavour only. A falling world is under **bear siege**; a rising one has a **stampede** of bulls running wild through it. Equal difficulty and rewards at each storm level. |
-| A dollar stablecoin | A **quiet port**: hangar and repairs, no missions. Its moves are tiny by design, so this says nothing about safety. |
-| No 24-hour change | **Uncharted** (rule 6). |
-| When a coin launched | Its world's **age**, counted in whole years on the day the snapshot was read: a moon for every five years, up to three, and rings like Saturn's from ten. Age only: it says nothing about safety or value. |
-| A new snapshot while you play | A **market shift**: storm levels update, and systems whose storm level rose get a bonus mission. |
+| The four sectors | **Starherd Reach**, **Ursine Deep**, **Glass Verge** and **Ember Drift**, each a wedge of the disc. The core star sits alone at the centre, in deep space. |
+| A star | A **star system** in its sector, with one world to defend. There are sixty, each with a name of its own. |
+| A star's place in the list | Its size and brightness, and how far it sits from the core: the greatest stars are near the centre. |
+| The strength of its wind | The system's **storm level**: calm (under 2), breezy (2–5), stormy (5–10), severe (10–20), tempest (20 or more). The panel shows it as "wind force". |
+| The wind's direction | Flavour only. A world the wind blows in on is under **bear siege**; one it blows out from has a **stampede** of bulls running wild through it. Equal difficulty and rewards at each storm level. |
+| A quiet port | A harbour the weather never reaches: hangar and repairs, no missions. Three stars are ports. |
+| No reading | **Uncharted** (rule 5). In any quarter of an hour about one star in twenty is. |
+| When its world was founded | Its world's **age**, counted in whole years on the day the weather was read: a moon for every five years, up to three, and rings like Saturn's from ten. Age changes nothing in a run. |
+| New weather while you play | Storm levels update, and systems whose storm level rose get a bonus mission. Nothing moves. |
 
-**Launch dates.** The snapshot doesn't carry them, so `world.js` keeps its own list, by exact CoinGecko id: the day each
-long-lived coin first existed as a coin of its own, on its own chain or as a token on another, and for a coin split
-from another (Bitcoin Cash, Ethereum Classic), the day of the split. Only dates on record are listed. Where only the
-month is on record (XRP's ledger in June 2012, for instance), the month's last day stands in, so a world never looks
-older than its coin. A coin not on the list has no age, so its world has neither rings nor moons and the panel says
-nothing about its age, as for every practice star. Nothing is looked up while you play.
+**Space weather.** Each star's wind changes every quarter of an hour, and it's the same for everyone at the same time:
+it's worked out from the star's id and the time, with nothing random about it. Most stars are calm or breezy, some
+are stormy, and now and then one is a tempest. While the page is open it reads the weather again at most every five
+minutes, and says so when it has changed.
+
+**Practice galaxies.** `world.js` can still build a practice galaxy of other made-up stars, and the rules keep a
+practice galaxy's homes, places and mines apart. The page no longer makes one, so where this document speaks of a
+practice galaxy it describes rules nothing reaches today.
+
+**Founding days.** Each star carries the day its world was founded, made up with the star and the same on every
+device. A galaxy built from a reading with no founding days (a test's own small galaxy, say) has worlds with no age:
+neither rings nor moons, and the panel says nothing about it.
 
 ## Every run is different
 
@@ -104,10 +87,10 @@ nothing about its age, as for every practice star. Nothing is looked up while yo
   - how a raid's mothership lies, and where its generators and turrets are;
   - where a landing's caches lie in the valley, and what's in each, where its buried cache lies, and its weather: the
     gusts' way and timing and where lightning strikes.
-- Each world looks the same in every run: its colours, clouds and surface pattern come from its coin's id, and its
-  rings and moons from its coin's age. So does its landing valley: its ground, its rocks and the way its ship stands.
-- The galaxy itself comes from the snapshot, which changes through the day. The same seed with the same snapshot is
-  always the same run, which is how tests replay it.
+- Each world looks the same in every run: its colours, clouds and surface pattern come from its star's id, and its
+  rings and moons from its age. So does its landing valley: its ground, its rocks and the way its ship stands.
+- The storms come from the weather, which changes through the day. The same seed with the same weather is always the
+  same run, which is how tests replay it.
 
 ## The game
 
@@ -120,14 +103,14 @@ between them is quick on a phone. Close to a world, the camera settles into orbi
 
 | Mission | What you do | Where |
 |---|---|---|
-| Defend the world | Waves of bears around a world. Hits turn them into bulls, with Bearfall's points and combos. | Any system with a storm, breezy or stronger |
+| Defend the world | Waves of bears around a world. Hits turn them into bulls. | Any system with a storm, breezy or stronger |
 | Storm run | Reach the eye of the storm before the timer ends, through debris and bears. | Severe and tempest systems |
 | Salvage | Crack open a derelict freighter by shooting its glowing seams, and catch the parts and paint it spills before the bears scavenge them. | Calm and breezy systems |
 | Raid the mothership | Bring down a bear mothership: shoot out its generators to drop its core's shield, its turrets and its bay, then hit the core and get clear before it blows. | Stormy, severe and tempest systems |
 | Escort the convoy | See a column of the Starherd's freighters out to their jump ring through raids of bears that come at them from ahead. | Stormy and severe systems |
 | Scan the anomalies | Hold the ship close to each strange light round a quiet world till its scan fills, before the clock runs out. | Calm and breezy systems |
 | Land and explore | Fly through the beacon over the world's day side, and the Taurus takes itself down to a valley. Climb out, walk the valley, cut open its caches of parts and paint, and walk back to the ship. | Calm, breezy and stormy systems |
-| Market shift bonus | A short, high-value defence that appears when a system's storm level rises while you play. | Any system whose storm rose |
+| Weather bonus | A short, high-value defence that appears when a system's storm level rises while you play. | Any system whose storm rose |
 
 Mission rewards depend on the mission and the storm level, never on the direction of the move. All eight are built
 (step 4: see "Missions" below; the defence is step 3's fight; the escort and the recon came with the /play mission
@@ -139,9 +122,8 @@ Seb asked for a clearer screen, with what matters pushed to the side, a map at t
 from the cockpit. Everything on it only shows what the run already knows, and changes nothing in it.
 
 - **The middle is kept for flying.** While a run is on, the site's bar steps aside and the galaxy has the whole screen.
-  - **Top left:** the system you're in, with its storm and when the market data was read ("Public market data, read
-    today at 3:52 PM.", or "Saved market data, read …" for the last galaxy this device read), or that it's a practice
-    galaxy of made-up stars. Where it is, its coin's age and the run's code
+  - **Top left:** the system you're in, with its storm and when the weather was read ("Space weather from
+    today at 3:45 PM: it changes every quarter of an hour."). Where it is, its world's age and the run's code
     open with More, and the device remembers whether they're open. On phones narrower than 360 pixels the name is a
     size smaller, so it stays whole beside More.
   - **Top right:** the points, the shields, the view, Pause and Leave. On a phone the three buttons sit over the points,
@@ -186,7 +168,7 @@ from the cockpit. Everything on it only shows what the run already knows, and ch
   its rim, in its direction: the next gate, the eye, and each system a lane leads to, the chosen one brightest.
 - **The galaxy map** opens from the radar, or with M. It shows the whole galaxy from above: every system, the lanes,
   where the ship is and the system chosen. A tap or click on a star a lane leads to chooses it, and its Jump button
-  names where it goes. The run waits while the map is open. Storms are cyan rings, whichever way a coin moved, and
+  names where it goes. The run waits while the map is open. Storms are cyan rings, whichever way the wind blows, and
   uncharted systems have grey-violet ones, as in the 3D galaxy.
 - **The crosshair** shows where the nose points, 60 units ahead. When a shot would lock on to a bear, a wreck's sealed
   seam or one of a mothership's targets, it turns the laser's green and a bracket closes round it. It goes mid-jump, at the end of a run and while
@@ -339,7 +321,7 @@ and it's on offer again with the lights laid out afresh. A bear or two circles t
 | Calm | 3 | 75 | 1 | 150 |
 | Breezy | 4 | 70 | 2 | 250 |
 
-Both pay in points only, sized by the storm level and never by which way a coin moved. Tests:
+Both pay in points only, sized by the storm level and never by which way the wind blows. Tests:
 `test_keys_contracts.cjs`, and the browser tests "an escort: the convoy…" and "a recon: the anomalies…".
 
 **Land and explore.** Seb asked to "go down into the planet and land and be able to get out of your spacecraft and walk
@@ -351,7 +333,7 @@ stormy to land on.
   ship comes down on its engines onto a pad, settles on three legs and opens its canopy. The pilot climbs down the
   ladder on its left. It takes six and a half seconds, and nothing in space moves meanwhile: not the ship, the bears or
   a shot. With reduced motion the ship is already on its pad, and the view only fills and clears.
-- **The valley** is the world's own, from its coin's id, and the same in every run (`static/keys/ground.js`). Its floor
+- **The valley** is the world's own, from its star's id, and the same in every run (`static/keys/ground.js`). Its floor
   rolls a little out to 150 metres, and the world's pattern shapes it: bands make terraces, spots craters, swirls dunes
   and continents mesas. Ridges ring it, rising to about 46 metres by 215, and rocks lie about it, the big ones solid.
   Its ground is the world's colours, its sky the world's hue with its star in it, and an old world's rings and moons are
@@ -481,16 +463,16 @@ stormy to land on.
 
 The buried cache adds 2 parts and 100 points at every level, and each bear turned on foot 50.
 
-**Market shift bonus.** When a market shift grows a system's storm to breezy or stronger, that system offers a bonus
+**Weather bonus.** When a change in the weather grows a system's storm to breezy or stronger, that system offers a bonus
 defence: one wave as big and fast as the last wave of a defence at its storm level, for 500 points a storm level (twice
-the defence's bonus). A storm has to have been read both before and after to grow: a coin whose move is read for the
+the defence's bonus). A storm has to have been read both before and after to grow: a star whose move is read for the
 first time hasn't grown. Flown once, won or lost, it's gone until that storm grows again. It doesn't decide the world:
 the defence is still on offer.
 
 **Size, not direction.** Which missions a system offers, how long and hard they are and what they pay all come from the
 mission and the storm level. A storm run's course, a salvage's wreck, a raid's mothership and a landing's caches are
 laid out from the run's seed, the system and the try, and so are a landing's bears. The Node tests fly a storm run, a
-salvage, a raid at every storm level and a landing, its bears' swipes included, with every coin's move flipped, and
+salvage, a raid at every storm level and a landing, its bears' swipes included, with every star's move flipped, and
 check that every event, every position and every point come out the same.
 
 ### Fighting
@@ -519,7 +501,7 @@ uncharted systems have no defence to fly.
   slide off its button, even across the map, and still holds it and steers until it lifts. While one thumb holds Fire,
   the other can drag anywhere to steer too. Pausing, opening the map and the end of a run let go of every button, and
   a thumb still down steers no more until it lifts and presses again.
-- **Points are Bearfall's.** A bull is 100 points, times the combo. Each bull within 1.5 seconds of the last raises the
+- **Points.** A bull is 100 points, times the combo. Each bull within 1.5 seconds of the last raises the
   combo by one, to 4× at most; a longer gap, or a bear reaching the ship, starts it again. A shot that has flown 70
   units or more by the time it meets the bear is a long shot, worth 50 more, which the combo doesn't multiply. A shot
   that passes two bears turns the one it reaches first. Defending a world adds its bonus.
@@ -530,20 +512,20 @@ uncharted systems have no defence to fly.
 - **The world's shield** has five pieces, and a bear that reaches the world takes one. With the last, the bears overrun
   the world for the rest of the run: no bonus, and no fight there again. Clearing every wave defends it for the run.
 - **Leaving.** A jump lets a fight go: the bears stay behind, the points stay with the run, and coming back offers the
-  fight again, with new bears. A market shift changes the galaxy's storms, but a fight already going keeps the storm it
+  fight again, with new bears. A change in the weather changes the galaxy's storms, but a fight already going keeps the storm it
   started with, and a fight starts only when it's taken.
-- **Size, not direction.** Everything above comes from the storm level. A rising coin's world has a herd of gold bulls
-  running round it (a stampede); a falling coin's has a ring of dust (a bear siege). Neither changes the fight. The
-  Node tests fly the same run the same way with every coin's move flipped and check that every event, every bear's
+- **Size, not direction.** Everything above comes from the storm level. A rising star's world has a herd of gold bulls
+  running round it (a stampede); a falling star's has a ring of dust (a bear siege). Neither changes the fight. The
+  Node tests fly the same run the same way with every star's move flipped and check that every event, every bear's
   position and every point come out the same.
-- **No coin on a score.** Points, the end card and the messages about a fight say "this world", never a coin.
+- **No star on a score.** Points, the end card and the messages about a fight say "this world", never a star.
 - **Only the best score is kept.** Points last for the run, but the best score is kept on the device, as
   `seb-keys-best`, the moment a run passes it, so leaving mid-run keeps it too. Keeping parts, paint and perks on the
   device is the hangar's job (step 5).
 
-**Bears:** Bearfall's bear first. Then Gemini's proposed types (built: `static/keys/fight.js`, `TYPES`). They come in a
+**Bears:** the plain bear first. Then Gemini's proposed types (built: `static/keys/fight.js`, `TYPES`). They come in a
 defence's waves after the first (and a bonus defence's one wave), each bear's type from the mission's seed and its
-number, so the same run always has the same bears. They come by the storm's size only, never by which way a coin moved:
+number, so the same run always has the same bears. They come by the storm's size only, never by which way the wind blows:
 - **The Grizzly**, from a severe storm (level 2), about one bear in four. Bigger, darker and heavy-browed. Every few
   seconds it rears up, looming larger and all but still, for 0.8 seconds, then charges at 2.6 times its pace for 0.9
   seconds: turn it as it rears, or get clear.
@@ -569,7 +551,7 @@ so the world isn't defended till it's turned too. Not to a bonus defence, a stor
   Reaching the ship, it takes a shield and is thrown back, as any bear. With the world's last pieces, it's overrun.
 - **Its lines:** it says what it is as it comes, and once that it's calling bears. Turned, "The Ursa Major is a great
   bull now, free of URSA."
-- **Size, not direction:** it comes by the storm's size only, and the same fight plays the same with every coin's move
+- **Size, not direction:** it comes by the storm's size only, and the same fight plays the same with every star's move
   flipped.
 - Tests: `test_keys_boss.cjs`, and the browser test "after a tempest's last wave the Ursa Major comes".
 
@@ -603,9 +585,9 @@ so the world isn't defended till it's turned too. Not to a bonus defence, a stor
 - **Saved on this device:** up to 24 designs, and the ship being flown, in `seb-keys-hangar`. A hangar that can't be read
   starts afresh rather than breaking the game.
 - **Looks only.** Every ship flies the same, so no design is better than another. Parts and paint are worth nothing
-  outside the game: nothing is bought, sold or sent anywhere (rules 15 and 16).
+  outside the game: nothing is bought, sold or sent anywhere.
 - **Perks**, earned from mission medals, are still to come: for example a longer combo window, faster shield recharge or a
-  stronger boost. None is tied to a coin or a direction.
+  stronger boost. None is tied to a star or a direction.
 
 ### The story
 
@@ -652,7 +634,7 @@ The home world is the pilot's base now, which can change, and never the convoy's
 
 The thread holds in whatever order it's played (Codex on #428). Wren's answer waits for her recording, so an outpost
 built first is answered when she's heard. A line can be said only when something is so: the opening sends the pilot to
-the *Long Haul* only when it's there to fly (a home chosen, in a market galaxy, still sealed), and otherwise says the
+the *Long Haul* only when it's there to fly (a home chosen, in the galaxy, still sealed), and otherwise says the
 signal is too faint yet; the convoy chapter asks for a beacon only when none is lit. A story kept from before the thread
 is caught up from the home record (seams opened, the freighter freed, outposts built), as those missions aren't offered
 again once done: what that unlocks is new in the logbook, not said over a run. Outposts are beacons the Starherd lights, worlds URSA can't write
@@ -725,15 +707,13 @@ ends. Every chapter is kept in the **Logbook**, on the first card and the end ca
 at its top. The Logbook button says how many chapters are new. The cast list shows who's been met. The first card tells
 the premise in a few lines.
 
-**The market and the story.** Codex suggested falling prices could intensify storms and danger round their worlds.
-That stays out: a storm grows with how far a coin moved, up or down, never with which way (rules 2 and 7, and the
-sign-flip test in "Rules"), so the galaxy is never a sell signal. The market already changes the conditions through the
-size of each move. Beating a Whale or freeing a world changes the made-up settlement, never a real price, and a Whale's
-visit is a made-up encounter: it never suggests a coin fell because someone pushed it down.
+**The weather and the story.** A storm grows with how hard the wind blows, in or out, never with which way (rule 2,
+and the turned-round test in "Rules"). Beating a Whale or freeing a world changes the made-up settlement and nothing
+else, and a Whale's visit is a made-up encounter.
 
-**The rules it keeps.** Bears and bulls are characters, not coins. Which worlds the Whales visit never comes from a
-coin's move, and the story never calls a world worth less for being small: that's URSA's mistake, and the Starherd says
-so. A storm is weather, how far a coin moved and never which way. No line names a price, a ticker or money, and no line
+**The rules it keeps.** Bears and bulls are characters, not stars. Which worlds the Whales visit never comes from the
+wind's direction, and the story never calls a world worth less for being small: that's URSA's mistake, and the Starherd says
+so. A storm is weather: how hard the wind blows and never which way. No line names a price, a ticker or money, and no line
 tells anyone to buy, sell or hold: `test_keys_story.cjs` checks every line. Nothing in the story is a reward worth money.
 The story is kept on this device only (`seb-keys-story`), and a broken record starts afresh.
 
@@ -760,13 +740,13 @@ The story is kept on this device only (`seb-keys-story`), and a broken record st
    "The flight to URSA's heart" above.
 3. **Shared outposts**, where the places one pilot builds appear in other pilots' galaxies, need a server, accounts and
    moderation. That's Seb's decision, not part of this work.
-4. **Earning anything real** from the game waits for legal advice (rules 15 and 16), as Seb said. Codex points out that
+4. **Earning anything real** from the game waits for legal advice, as Seb said. Codex points out that
    sponsor-funded rewards would be a funded payout scheme, not mining, and a separate proposal; until then rewards stay
    parts, ships and looks.
 
-### Coin cities
+### Cities
 
-Seb asked for "each planet to be a city of what coin it is", and on 6 November 2026 made Claude the head of game design
+Seb asked for "each planet to be a city of what star it is", and on 6 November 2026 made Claude the head of game design
 and art direction for Wildwake, so the looks below are Claude's decisions, not proposals waiting on anyone. Built
 in `static/keys/city.js` (pure: what stands where) and drawn by `static/keys/surface.js`; tested in `test_keys_city.cjs`
 and `test_play_browser.cjs`.
@@ -776,24 +756,24 @@ crest, where the pilot can't walk. So the valley's ground, rocks, caches, cells,
 were, and a city is scenery, solid to the eye only. Every part of it is a few instanced meshes, so a city costs a
 handful of draw calls.
 
-**Which city.** The three biggest coins have a city made by hand, chosen by exact CoinGecko id, never by ticker:
+**Which city.** The three greatest stars have a city made by hand, chosen by their place in the galaxy's list:
 
-| City | Coin | Looks | Landmark |
+| City | Star | Looks | Landmark |
 |---|---|---|---|
-| The vault | `bitcoin` | Heavy stepped towers in dark bronze, warm ivory windows, bronze cornices, sky-bridges between neighbours like a chain's links. | The first block: one plain dark monolith with nothing written on it. |
-| The lattice | `ethereum` | Slender faceted spires of violet glass on silver plinths, each with a silver needle. | Platforms floating between the spires. |
-| The rail | `solana` | Low matt white towers lit along their edges in the game's own cyan. | A maglev ring round the valley on its pylons, with a pod running along it. |
+| The vault | The first: the core | Heavy stepped towers in dark bronze, warm ivory windows, bronze cornices, sky-bridges between neighbours. | One plain dark monolith with nothing written on it. |
+| The lattice | The second | Slender faceted spires of violet glass on silver plinths, each with a silver needle. | Platforms floating between the spires. |
+| The rail | The third | Low matt white towers lit along their edges in the game's own cyan. | A maglev ring round the valley on its pylons, with a pod running along it. |
 
-Every other coin has a smaller city (40 towers rather than 72) in its home chain's style: Ethereum's and Base's tokens a
-smaller lattice, Solana's a smaller rail. A coin with no home chain on the map gets a smaller vault, and a coin on
-another chain gets the spires: plain stepped towers in its world's own colour, with one tall spire.
+Every other star has a smaller city (40 towers rather than 72) in its sector's style: Glass Verge a smaller lattice,
+Starherd Reach a smaller rail and Ursine Deep a smaller vault. Ember Drift's worlds, and any in a sector with no style
+of its own, get the spires: plain stepped towers in the world's own colour, with one tall spire. A star with no sector
+gets a smaller vault.
 
 **The rules it keeps.**
-- **Identity only.** A city comes from its coin's id and home chain. It's the same whichever way the coin moved, and
-  nothing in it moves with the market.
-- **No brand marks.** There are no logos, no signs and no tickers; the coin's name stays at the top of the screen.
-- **The game's own colours.** The palette is chosen to stay clear of each coin's brand: no Bitcoin orange and no
-  Solana gradient. No city colour is a gain, loss or warning colour, and `test_keys_city.cjs` checks every one.
+- **Identity only.** A city comes from its star's id, its place in the list and its sector. It's the same whatever
+  the weather.
+- **Nothing written on it.** There are no logos and no signs; the star's name stays at the top of the screen.
+- **The game's own colours.** No city colour is a warning colour, and `test_keys_city.cjs` checks every one.
 - **Reduced motion.** With reduced motion, nothing in a city moves: the rail's pod waits at its station and the
   platforms hold still.
 
@@ -801,10 +781,9 @@ another chain gets the spires: plain stepped towers in its world's own colour, w
 
 Seb decided on 6 November 2026: the game's working name is **Wildwake** (availability not yet checked), and its promise
 is to explore a living galaxy, build a ship that's yours, and leave things behind that others can discover. Its first
-milestone is one small part of the galaxy worth spending an evening in, with the first mine in it. It's kept on the device,
-and on the account only when a signed-in pilot taps Save to account (see "Progress on the account"); everything is
+milestone is one small part of the galaxy worth spending an evening in, with the first mine in it. It's kept on the device, and everything is
 in-game. Nothing in it is cash, a token or worth anything
-outside the game, and nothing in it is bought, sold or traded (rules 14 to 16).
+outside the game, and nothing in it is bought, sold or traded.
 
 Claude leads the design, as head of game design. Every number below is provisional, and Claude tunes them from playtests.
 
@@ -818,7 +797,7 @@ time. Runs carry on as before. They're now expeditions that start at home.
 ### The loop
 
 1. **Home.** The first time you play, you choose a calm world as your home, from the ones near the core. It's kept on
-   the device by its coin's exact id (rule 6). Every run then starts at home, whatever the seed lays out round it.
+   the device by its star's exact id. Every run then starts at home, whatever the seed lays out round it.
 2. **The freighter.** A damaged freighter, the *Long Haul*, is drifting at home. It's a salvage that stays cracked:
    each seam you open is still open next time. The last seam frees a component, the **heat shield**.
 3. **Fitting it.** The hangar gets a fitting slot. A component changes how the ship plays, with a gain and a cost, so
@@ -827,10 +806,10 @@ time. Runs carry on as before. They're now expeditions that start at home.
 4. **Somewhere new.** With the shield fitted, a severe or tempest world offers a **storm landing**. Its valley is
    harsher, with more lightning and bears, and it has a level site for an outpost.
 5. **An outpost.** On a world you've landed on, you can build an outpost from parts: first a pad and a beacon. It's
-   kept on the device by the world's coin id. It's there the next time you land, and grows as you add to it.
+   kept on the device by the world's star id. It's there the next time you land, and grows as you add to it.
 6. **The first mine.** An outpost can have a mine. It digs the world's own resource while you're away, up to what it
-   can store, and you collect it when you land. Each world's resource is named for its world, never its coin's ticker
-   (rule 16): Solana's world, a rail city's, gives *rail crystal*, for instance. Resources build better outposts, mines
+   can store, and you collect it when you land. Each world's resource is named for its city: a rail city's world gives
+   *rail crystal*, for instance. Resources build better outposts, mines
    and components.
 7. **Showing a friend** (built). An outpost code opens your outpost on a friend's device, where they
    can land at it and defend it in their own game. Without a server, their visit can't change yours, and the code says
@@ -839,9 +818,9 @@ time. Runs carry on as before. They're now expeditions that start at home.
 ### What's in each part
 
 **The home world.**
-- **Choosing it:** the calm worlds within the core's sectors, listed by their coin's name. A practice galaxy offers its
-  made-up worlds and keeps that home apart from the market's.
-- **A home that's left the snapshot:** a coin can drop out of the market snapshot. Then the run starts at the core as
+- **Choosing it:** the calm worlds within the core's sectors, listed by their star's name. A practice galaxy offers its
+  made-up worlds and keeps that home apart.
+- **A home that's left the weather reading:** a star can drop out of the weather reading. Then the run starts at the core as
   before, and says that home can't be reached in this galaxy. Nothing saved is lost.
 - **Changing it:** you can choose another home. Your outposts stay where they are.
 
@@ -880,14 +859,14 @@ time. Runs carry on as before. They're now expeditions that start at home.
   3. a shield dome, which keeps bears off the mine, for 6 parts (built).
 
   The mine comes before the dome because the dome only matters once there's a mine to keep bears off.
-- Kept on the device, by the world's coin id, with when each part was built.
-- An outpost on a world that has left the snapshot waits, unchanged, until the world is back.
+- Kept on the device, by the world's star id, with when each part was built.
+- An outpost on a world that has left the weather reading waits, unchanged, until the world is back.
 
 **The first mine.**
 - It digs about 1 unit an hour of its world's resource and stores up to 24. Returning matters, but there's no reason
   to grind, and nothing is lost by being away longer than a day.
 - On a storm world it digs a little faster but bears raid it while you're away, unless its outpost has a shield dome.
-  Rising and falling coins are treated the same, by the size of their move.
+  Rising and falling stars are treated the same, by the size of their move.
 - Time away is worked out from the device's clock when you land, and it's capped. A clock set back never takes
   anything away, and a clock set forward can't give more than the store holds.
 - Resources are worth nothing outside the game, are never bought or sold, and stay on the device.
@@ -952,7 +931,7 @@ game, and none changes what a score is worth.
 `static/keys/fight.js`).
 - **The code:** each outpost has a short `POST1-` code, on the home card under "Outpost codes: show a friend". It
   carries:
-  - the world, by its coin's exact id;
+  - the world, by its star's exact id;
   - what's built there, of the mine, dome, deeper drill and repair bay;
   - the pilot's name from the logbook, if one is set.
 
@@ -974,8 +953,8 @@ game, and none changes what a score is worth.
   - One that reaches it gets through. It does no harm, but it's counted, and the mission line says how many have.
   - Once every bear has come, the landing says whether the outpost held: how many were turned and how many got through.
     Held with none through scores 150. These are the game's points only.
-  - It's in your run only. Nothing is kept for the friend, nothing is sent anywhere, and the market sets only how many
-    bears come, by the size of its coin's move as on any landing.
+  - It's in your run only. Nothing is kept for the friend, nothing is sent anywhere, and the weather sets only how many
+    bears come, by the size of the world's storm as on any landing.
 
 ### What's kept, and where
 
@@ -987,9 +966,9 @@ never losing each other's progress:
  freighter: {seams_open: [...], done},
  components: ["heat_shield"],
  fitted: ["heat_shield"],
- outposts: {<coin id>: {tiers: {pad: <when>, beacon: <when>, dome: <when>, mine: <when>}}},
- mines: {<coin id>: {store, checked_at}},
- resources: {<coin id>: amount}}
+ outposts: {<star id>: {tiers: {pad: <when>, beacon: <when>, dome: <when>, mine: <when>}}},
+ mines: {<star id>: {store, checked_at}},
+ resources: {<star id>: amount}}
 ```
 
 Every value is checked as it's read back, like a ship code: a broken or edited record reads as the nearest whole
@@ -997,17 +976,16 @@ one, never as a broken game.
 
 ### Rules it keeps
 
-- **It's only a game** (rules 14 to 16). Resources, components and outposts are worth nothing outside the game: no
+- **It's only a game**. Resources, components and outposts are worth nothing outside the game: no
   cash, tokens, NFTs, trading or payouts. A resource is named for its world, never a ticker, and no ticker is on a score.
-- **Market moves by their size, never their direction.** A storm world is richer and more dangerous, whichever way
-  its coin moved.
-- **Nothing reads a real holding.** A home is chosen from the market snapshot's worlds, never from the account's coins.
-- **Kept on the device.** Nothing is sent anywhere unless a signed-in pilot saves their progress to the account
-  (see "Progress on the account"); otherwise the page asks for nothing but the market snapshot.
+- **Storms by their size, never the wind's direction.** A storm world is richer and more dangerous, whichever way
+  the wind blows.
+- **Nothing reads a real holding.** A home is chosen from the galaxy's worlds.
+- **Kept on the device.** Nothing is sent anywhere, and the page asks for nothing but its own files.
 
 ### Order of work
 
-One focused PR each, claimed on #85, and reviewed by another agent (a separate Claude reviewer since 10 November 2026).
+One focused PR each, reviewed by another agent (a separate Claude reviewer since 10 November 2026).
 
 1. **This section** (built).
 2. **Home** (built): `static/keys/home.js`, pure, with the record and its checks; choosing a home; and runs starting
@@ -1026,7 +1004,7 @@ One focused PR each, claimed on #85, and reviewed by another agent (a separate C
   server, two people can already fly the same galaxy from the same run code, and outpost codes let them visit
   each other's outposts. Flying together at the same time needs a small server to pass each ship's position between
   them, which waits for Seb's decision on hosting it and what it costs.
-- **Real money.** Seb asked about earning, depositing and mining real crypto on each coin's world. That breaks rules
+- **Real money.** Seb asked about earning, depositing and mining real crypto on each star's world. That breaks rules
   1, 2, 15 and 16, and needs legal advice first, so it isn't designed here. The game keeps the same feel with in-game
   resources only.
 
@@ -1036,7 +1014,7 @@ Seb chose this on 11 November 2026, as the next milestone. Today a landing is on
 from the pad, ridges round it, and the pilot stopped at their crest. Milestone 2 opens each world up. Past the ridges
 is the rest of the world, somewhere to walk and find things, and the same world every time you land on it. Everything
 in it is in-game, as in milestone 1. Nothing in it is worth anything outside the game, and nothing reads a price or a
-holding (rules 14 to 16).
+holding.
 
 Claude leads the design, as head of game design. Every number below is provisional, and Claude tunes them from
 playtests.
@@ -1044,7 +1022,7 @@ playtests.
 ### Why it's needed
 
 A landing is quick and good fun, but it's a room: you see its walls from the pad. The worlds are the most distinct
-thing in the game (each has its coin's colours, pattern, weather and city), yet you only ever see one valley of each.
+thing in the game (each has its star's colours, pattern, weather and city), yet you only ever see one valley of each.
 The promise is to explore a living galaxy. This milestone makes a world itself worth exploring, and gives a reason to
 walk out: things to find, some of them useful to the home sector.
 
@@ -1060,9 +1038,9 @@ walk out: things to find, some of them useful to the home sector.
   anywhere, as now.
   - A pass is never at the siege lander's place on the ridges, and no solid rock lies in one.
   - The stampede's herd, running round the ridges, dips down through each pass and up the other side.
-- **The city opens at the passes.** A coin's city stands round the valley beyond the ridges, 250 to 294 metres out, so
+- **The city opens at the passes.** A star's city stands round the valley beyond the ridges, 250 to 294 metres out, so
   a pass leads out into it. Its towers become solid, as the big rocks are, each standing on the ground at its foot, and
-  the city leaves a street clear where each pass comes through, clear too of the city's own landmark, Solana's maglev
+  the city leaves a street clear where each pass comes through, clear too of the city's own landmark, the rail's maglev
   pylons and a vault city's sky-bridges. Walking into a tower stays for later (see "What
   waits").
 - **Past the ridges and the city, open country.** Today the ground past the ridges' crest runs on as a plateau 46
@@ -1071,7 +1049,7 @@ walk out: things to find, some of them useful to the home sector.
   stepped plateaus, spots become crater fields, swirls become dune seas and continents become mesa country. A second,
   slower shape gives each world lowlands, highlands and basins, so not every direction looks the same. Rocks are
   scattered as in the valley, and so is the weather: gusts and lightning go by the storm's size, as now.
-- **Pure and seeded.** The ground's height at any place comes from the world's coin id alone, as the valley's does,
+- **Pure and seeded.** The ground's height at any place comes from the world's star id alone, as the valley's does,
   so a world is the same in every run and on every device. Inside the ridges, the height is exactly what it is today,
   apart from the passes.
 - **Joining up across the wrap.** Today's ground noise never repeats, so the open country has noise of its own that
@@ -1081,7 +1059,7 @@ walk out: things to find, some of them useful to the home sector.
 
 ### Places to find
 
-Each world has a few places laid out from its coin id: the same places on every landing. They lie 400 to 1,100 metres
+Each world has a few places laid out from its star id: the same places on every landing. They lie 400 to 1,100 metres
 out from the pad, past the city and never in the valley.
 - **A waymark,** one on each world: a tall standing ring of the Starherd's, lit in the world's colours. It's for
   finding your way, and it's worth walking to once. (The cities' own spires and loops are something else.)
@@ -1113,24 +1091,23 @@ out from the pad, past the city and never in the valley.
 - The landing's mission (its caches, a defence or a siege) still happens in the valley, as now. Its bears follow the
   pilot out of the valley rather than stopping at the ridges.
 - In the open country, a few bears wander, more on a stormier world. One that sees you comes for you, as on any
-  landing. How many there are goes by the size of the coin's move, never its direction.
+  landing. How many there are goes by the size of the star's move, never its direction.
 - Lightning falls round the pilot wherever the pilot is, as it does in the valley.
 - A shield lost out there is lost as anywhere. With none left, the pilot is carried back to the ship, as now.
 
 ### What's kept, and where
 
-- **Found places** are kept in the home record (`seb-keys-home`), by world (the coin's exact id, rule 6) and the
+- **Found places** are kept in the home record (`seb-keys-home`), by world (the star's exact id) and the
   place's own id, with when a vein was last dug and a wreck last cut. Each world also keeps when it was last landed on. That's
-  at most about 550 bytes a world, for at most 64 worlds (about 35 KB, or 70 KB with a practice galaxy's too, well
-  inside the 256 KB an account save can hold); past that, the world visited longest ago (by the latest of its landing
+  at most about 550 bytes a world, for at most 64 worlds (about 35 KB, or 70 KB with a practice galaxy's too);
+  past that, the world visited longest ago (by the latest of its landing
   and its finds) is let go first, as its places can be found again. The record's checks and
-  cleaning keep them, and step 4 adds them to the "Progress on the account" section's list of what the home record
-  holds. Save to account carries them with no change on the server. A page from before this milestone, still open in another tab, doesn't
+  cleaning keep them. A page from before this milestone, still open in another tab, doesn't
   know them and drops them on its next write, as it would any field it doesn't know. That's once, while the old tab
   is open, and the places can be found again.
 - **The logbook's lines from ruins** are read from the home record, on a new page of the logbook, "Worlds". The
   chapters stay as they are in `seb-keys-story`.
-- **A practice galaxy's worlds** keep their own, apart from the market's, as homes do.
+- **A practice galaxy's worlds** keep their own, apart, as homes do.
 
 ### Drawing it, and the frame budget
 
@@ -1152,16 +1129,16 @@ out from the pad, past the city and never in the valley.
 
 ### Rules it keeps
 
-- **Rules 14 to 16:** it's only a game. Nothing found is worth money, a vein's resource is named for its world and
+- **It's only a game.** Nothing found is worth money, a vein's resource is named for its world and
   never a ticker, and no ticker is on a score.
-- **The coin's move counts by its size, never its direction.** It sets the weather and how many bears wander, as now.
+- **The star's move counts by its size, never its direction.** It sets the weather and how many bears wander, as now.
 - **Nothing reads a real holding.**
-- **Rule 6:** a world is matched by its coin's exact id.
+- **By id:** a world is matched by its star's exact id.
 - **Colour never tells things apart alone,** on the compass or anywhere, and touch targets are 44 pixels.
 
 ### Order of work
 
-One focused PR each, claimed on #85, and reviewed by a separate Claude reviewer.
+One focused PR each, reviewed by a separate Claude reviewer.
 
 1. **This section** (Claude).
 2. **The ground everywhere** (built): `ground.js` gives a height anywhere on the world, with the open country's
@@ -1202,7 +1179,7 @@ One focused PR each, claimed on #85, and reviewed by a separate Claude reviewer.
      the world's edge…").
 4. **Places and the compass** (Claude), in two PRs:
    - **4a, where they lie and what's kept** (built): `static/keys/places.js` lays out each world's places from its
-     coin id, pure and seeded: 400 to 1,100 metres out, at least 220 apart the shortest way round the wrap, on ground
+     star id, pure and seeded: 400 to 1,100 metres out, at least 220 apart the shortest way round the wrap, on ground
      no steeper than 0.35 at its middle and at 32 points round it, out to 6 metres. It also says which places are close enough to find (14 metres), whether the waymark is in
      sight (700 metres, where the haze ends), and what the compass points at. `home.js` keeps found places, the
      waymark seen, digs, cuts and landings by world, with the cap of 64 worlds and the cleaning. Node tests:
@@ -1243,7 +1220,7 @@ One focused PR each, claimed on #85, and reviewed by a separate Claude reviewer.
 ### What waits
 
 - **A rover,** to drive across a world faster than the jets. It's worth trying once walking's been played.
-- **Walking into a coin's city:** its streets and towers from inside.
+- **Walking into a star's city:** its streets and towers from inside.
 - **Other pilots on the same world.** That's flying together, which needs a server and Seb's decision on hosting it.
 
 ## Wildwake, milestone 3: life aboard
@@ -1255,7 +1232,7 @@ logbook, the bay window and the
 carrier's console) and the doorways of the
 rooms the carrier's console builds, but the doorways are only signs. This milestone makes the carrier a place the pilot
 lives between runs. Everything in it is in-game: nothing aboard is worth anything outside the game, and nothing reads a
-price or a holding (rules 14 to 16).
+price or a holding.
 
 Claude leads the design, as head of game design. Every number below is provisional, and Claude tunes them from
 playtests.
@@ -1362,21 +1339,20 @@ mines and veins have dug. Each is built once, then is the pilot's to fit.
   keep it. Where the crew stand is worked out from the story and the rooms, not kept.
 - **The home record** (`seb-keys-home`) gains the lasting count of people brought home, and the second fitting place
   in its fitted list; **the story record** (`seb-keys-story`) gains what the crew have said. Each record's `tidy()`
-  learns its new fields, so nothing new is dropped. All three are already in "Progress on the account", so Save to
-  account carries them with no change on the server.
+  learns its new fields, so nothing new is dropped.
 - Being well fed and rested last a run and are never kept, as perks aren't.
 - A practice galaxy's runs use the same carrier, as they do now.
 
 ### Rules it keeps
 
-- **Rules 14 to 16:** nothing aboard is worth money, nothing is bought or sold, and no ticker is on anything.
+- **It's only a game:** nothing aboard is worth money, nothing is bought or sold, and no ticker is on anything.
 - **Fair weapons:** every frame fires the same bolts a second and reaches as far as the Taurus's laser.
 - **Colour never tells things apart alone:** each station, person and attachment has its name and its own shape.
 - **Touch, keyboard and controller,** as on the deck now; 44-pixel targets; reduced motion respected.
 
 ### Order of work
 
-One focused PR each, claimed on #85, and reviewed by a separate Claude reviewer.
+One focused PR each, reviewed by a separate Claude reviewer.
 
 1. **This section** (Claude).
 2. **Rooms to walk into** (Claude, built): `deck.js` joins a room to each built doorway (`ROOM`: 8 metres deep, 7
@@ -1503,8 +1479,8 @@ fire as the ship fires, and choices to make about it.
 
 ### Rules it keeps
 
-- It's only a game (rules 14 to 16): sidearms are worth nothing outside it, can't be bought or sold, and no ticker is on
-  one. Bears and bulls are characters, not coins.
+- It's only a game: sidearms are worth nothing outside it, can't be bought or sold, and no ticker is on
+  one. Bears and bulls are characters, not stars.
 - A score is the same whatever is carried, so scores stay comparable.
 - Reduced motion: no recoil sway or muzzle shake, as the cutter holds still now.
 
@@ -1521,7 +1497,7 @@ fire as the ship fires, and choices to make about it.
    burst finishes once started, and the sidearm is put away when the pilot climbs aboard. A frame found is kept in the
    home record's `sidearms` list whichever galaxy it was found in, as it's the pilot's, not a world's; a crate of one
    found before arms the pilot all the same.
-3. **The armoury's Sidearm tab** (built: `hangar_page.js`, `templates/play.html`, `page.js`). In the hangar, beside the
+3. **The armoury's Sidearm tab** (built: `hangar_page.js`, `index.html`, `page.js`). In the hangar, beside the
    Weapon tab:
    - **Frames:** the four frames, each a button. One not found yet says "Found on a world" and can be looked at, but
      not carried.
@@ -1564,9 +1540,9 @@ vendored file (see `static/vendor/README.md`).
 
 | File | Job |
 |---|---|
-| `templates/play.html` | The page, with its first card ("only a game"), the canvas and the score bar. |
-| `static/keys/world.js` | Snapshot and seed → galaxy, with each coin's age from its launch date (pure, tested in Node). |
-| `static/keys/rules.js` | Flight, one step of time at a time with no drawing, like Bearfall's `createGame`. |
+| `index.html` | The page, with its first card ("only a game"), the canvas and the score bar. |
+| `static/keys/world.js` | A weather reading and a seed → galaxy, the game's own stars and their weather, and each world's age from its founding day (pure, tested in Node). |
+| `static/keys/rules.js` | Flight, one step of time at a time with no drawing. |
 | `static/keys/sway.js` | How the Taurus moves about its flight path, for the eye alone: its float, bank, nose, tremble and knock, and its engines' flicker (pure, tested in Node). |
 | `static/keys/missions.js` | What each system offers, where a storm run's gates, eye and rocks lie, a salvage's wreck (where it hangs, its seams and the pods sealed behind them), a raid's mothership (where it holds station, and its generators, turrets, bay and core) and a landing's beacon, pure and seeded. |
 | `static/keys/ground.js` | On the ground: a world's landing valley, its rocks and the ship on its pad; the caches; the pilot walking, looking about, hopping on the jets and working the cutter; and climbing back aboard. Pure and seeded, in metres, tested in Node. |
@@ -1580,7 +1556,7 @@ vendored file (see `static/vendor/README.md`).
 | `static/keys/hangar.js` | The hangar's rules, pure and tested in Node: the slots and their shapes and sliders, the paint, the Taurus, design codes, banking, unlocks, saved designs, reading the hangar kept on the device, and a surprise ship. |
 | `static/keys/shipwright.js` | A ship drawn from its design, in space, in the valley and in the hangar's preview. |
 | `static/keys/hangar_page.js` | The hangar's screen. |
-| `static/keys/page.js` | Input, the screen's panels, the crosshair, pausing, sound and the market refresh. |
+| `static/keys/page.js` | Input, the screen's panels, the crosshair, pausing, sound and reading the weather. |
 
 **Ship models:**
 - Seb makes them in Tripo and exports them as glTF, kept in `static/keys/models/`, each under 2 MB.
@@ -1660,7 +1636,7 @@ changes nothing in a run.
     highlight slide across the bezels as the ship turns. The screens show speed and boost, the shields,
     points and combo in the middle; the ship's attitude on the left; and the mission or the jump on the right. A
     narrow screen has only the middle one. They read the run ten times a second and are redrawn only when what they
-    show changes. They never name a coin.
+    show changes. They never name a star.
   - **Banks of switches** fill the panel either side, with a light over some.
   - **The canopy's glass** is nearly clear where the pilot looks through it. It reflects the sky more the more
     glancing the angle, hazes round the star from the faint scuffs in it, and glints when the star is behind.
@@ -1757,14 +1733,14 @@ checks the engine trails, streaking dust, wider view and gold ring.
 
 **Tests:**
 - **Node:** the world, the flight, the ship's sway, the fight and the ground, without a browser.
-  - The same snapshot and seed give the same galaxy.
+  - The same weather reading and seed give the same galaxy.
   - Flipping every move's sign leaves the fight and its rewards unchanged.
   - Missing changes are uncharted.
   - Storm bands, missions, scoring, and the replay of a run.
   - A world's valley, the walk, the stick (any way, at its own speeds, never more than a full push, the same at any
     frame rate), the jets, the cutter, climbing aboard and a whole landing; its weather, lightning and
     buried cache.
-- **Playwright:** the page at phone and desktop size, reading a `state()` view as Bearfall's tests do.
+- **Playwright:** the page at phone and desktop size, reading a `state()` view.
   - The first card, keyboard and touch, reduced motion and pausing.
   - Both thumbs at once: Fire and Thrust held together, a thumb on a button slid to steer, and a drag anywhere while
     Fire is held.
@@ -1784,7 +1760,7 @@ checks the engine trails, streaking dust, wider view and gold ring.
     and the gusts on the phone's look, within the frame budget; a strike's ring, bolt, flash and scorch, and the
     buried cache found and cut free; with reduced motion, the herd standing still and no flash. On a breezy world
     under a bear siege, the gusts, no lightning, and the lander with no smoke under reduced motion.
-  - That the page asks for nothing but the market snapshot.
+  - That the page asks for nothing but the weather reading.
   - Headless Chromium draws WebGL in software, which is enough for these checks.
 
 ## Order of work
@@ -1792,17 +1768,16 @@ checks the engine trails, streaking dust, wider view and gold ring.
 One focused PR each, reviewed by another agent.
 
 1. **This document.**
-2. **Fly** (built, #338): the page, three.js, the galaxy from the snapshot, and flying the Taurus between systems on phone
-   and desktop, with a placeholder ship. Storm levels, run codes and market shifts came with it.
-3. **Fight** (built): bears around a world in 3D, with Bearfall's points and combos.
+2. **Fly** (built, #338): the page, three.js, the galaxy from the weather reading, and flying the Taurus between systems on phone
+   and desktop, with a placeholder ship. Storm levels, run codes and changes in the weather came with it.
+3. **Fight** (built): bears around a world in 3D.
 4. **Missions** (built): the defence, the storm run, salvage, the raid and landing, and bonus defences for the systems
-   whose storm grew in a market shift.
+   whose storm grew in a change in the weather.
 5. **Hangar:** Seb's Tripo Taurus, parts, paint, perks and device storage. The best score came early (see "Built so
    far").
 6. **Sound and polish:** the sound is built, and the Taurus moves as it flies (see "Built so far").
 
-**Later:** nothing left. Progress on the account, more bear types, the boss, a gamepad and ringing the coins you hold
-are built.
+**Later:** nothing left. More bear types, the boss and a gamepad are built.
 
 **Next:** Wildwake's second milestone, a world to walk (see "Wildwake, milestone 2: a world to walk" above). The first,
 the home sector, is built.
@@ -1812,18 +1787,17 @@ hosting it and what it costs to run), and true real-time feeds (they need paid d
 
 ## Built so far
 
-**Step 2, Fly (#338).** `/play`, linked from Market in orbit as "Fly the galaxy (early preview)" while Labs is on.
+**Step 2, Fly.**
 
 | File | What it does |
 |---|---|
-| `static/keys/world.js` | Snapshot and seed → sectors, systems, storms, flavour, quiet ports, uncharted systems and jump lanes that reach every system. Also market shifts, in which a coin the new snapshot drops becomes uncharted, the practice galaxy, and whether a kept snapshot is usable. |
+| `static/keys/world.js` | A weather reading and a seed → sectors, systems, storms, flavour, quiet ports, uncharted systems and jump lanes that reach every system. Also changes in the weather, in which a star the new weather reading drops becomes uncharted, the practice galaxy, and whether a kept weather reading is usable. |
 | `static/keys/rules.js` | Flight (turn, climb, dive, thrust, boost, brake), choosing a system along a lane, jumping, and arriving by hand. A jump goes only along a lane from where the ship is. |
-| `static/keys/scene.js` | The three.js drawing: storm halos are cyan whichever way a coin moved, uncharted systems are grey-violet, and the Taurus is built from simple shapes. |
-| `static/keys/page.js`, `templates/play.html`, `static/keys/play.css` | The page: panels in words, star labels, keyboard and touch, pausing, a market shift at most every five minutes, and a card for browsers without WebGL. |
+| `static/keys/scene.js` | The three.js drawing: storm halos are cyan whichever way the wind blows, uncharted systems are grey-violet, and the Taurus is built from simple shapes. |
+| `static/keys/page.js`, `index.html`, `static/keys/play.css` | The page: panels in words, star labels, keyboard and touch, pausing, a change in the weather at most every five minutes, and a card for browsers without WebGL. |
 | `static/vendor/three.module.min.js` | three.js 0.170.0 (MIT), checked against the npm registry's integrity. |
 
-The tests are `test_keys_world.cjs`, `test_keys_rules.cjs`, `test_play_browser.cjs` (phone and desktop, with WebGL) and the
-`/play` checks in `test_market_orbit.py`.
+The tests are `test_keys_world.cjs`, `test_keys_rules.cjs`, `test_play_browser.cjs` (phone and desktop, with WebGL).
 
 **Steering by dragging.** Seb found the arrow buttons too hard on a phone. So dragging anywhere on the galaxy, with a
 finger or the mouse, now steers:
@@ -1841,7 +1815,7 @@ finger or the mouse, now steers:
 | `static/keys/world.js` | Where each system's world sits (`worldAt`), the same in every run, for the scene, the flight and the fight. |
 | `static/keys/rules.js` | Worlds are solid: a jump and the start stop clear of the world, and the ship slides round it. |
 | `static/keys/scene.js` | Bears in glass helmets and gold bulls as instanced meshes (a few dozen draw calls for a full wave), green lasers, sparks, the world's shield, the ship's bubble, a stampede's herd and a siege's dust. |
-| `static/keys/page.js`, `templates/play.html`, `static/keys/play.css` | Space and a Fire button, points, combo and shields beside the system, the fight in words above the next system, points rising where a bear was hit (fading in place with reduced motion), marks at the edge for bears out of sight, and the run's end card. |
+| `static/keys/page.js`, `index.html`, `static/keys/play.css` | Space and a Fire button, points, combo and shields beside the system, the fight in words above the next system, points rising where a bear was hit (fading in place with reduced motion), marks at the edge for bears out of sight, and the run's end card. |
 
 The tests are `test_keys_fight.cjs`, the solid-world test in `test_keys_rules.cjs` and the fight tests in
 `test_play_browser.cjs`.
@@ -1854,7 +1828,7 @@ The tests are `test_keys_fight.cjs`, the solid-world test in `test_keys_rules.cj
 | `static/keys/fight.js` | The run takes a mission from what's offered. Storm runs, salvage and the bonus defence join the defence, with everything that happens in a step still taken in the order it happened. Bears on a storm run or a salvage hunt the ship. While a mission is under way, the ship stays in its system. |
 | `static/keys/rules.js` | A step can be asked to keep the ship in its system, so flying close to another star doesn't arrive there. |
 | `static/keys/scene.js` | Gates as rings of light, the eye as a slow white swirl, tumbling rocks, and pods as crates and pots with a soft glow, each kind one instanced mesh. |
-| `static/keys/page.js`, `templates/play.html`, `static/keys/play.css` | The board of missions (tap, or its number key), a line for each mission (the next gate and seconds left, or the pods collected), the hold beside the points, cyan marks at the edge for the next gate or pods out of sight, and the missions on the end card. |
+| `static/keys/page.js`, `index.html`, `static/keys/play.css` | The board of missions (tap, or its number key), a line for each mission (the next gate and seconds left, or the pods collected), the hold beside the points, cyan marks at the edge for the next gate or pods out of sight, and the missions on the end card. |
 
 The tests are `test_keys_missions.cjs`, the fight tests (which now take the defence first) and the missions test in
 `test_play_browser.cjs`.
@@ -1871,24 +1845,24 @@ craggy rocks and world relief.
 | `static/keys/page.js` | Passes `?quality=` to the scene. |
 | `static/vendor/three-addons/` | three.js 0.170.0's post-processing add-ons, checked against the npm registry's integrity. |
 
-The tests are the two look tests in `test_play_browser.cjs`, the add-on and import checks in `test_market_orbit.py`,
+The tests are the two look tests in `test_play_browser.cjs`,
 and the no-requests test in `test_keys_world.cjs`, which now covers `look.js`.
 
-**Ages.** Seb asked for the oldest coins to have more established worlds, with rings like Saturn's or moons. A world
-now wears its coin's age, as "How the market becomes a galaxy" sets out: a moon for every five years, up to three, and
+**Ages.** Seb asked for the oldest stars to have more established worlds, with rings like Saturn's or moons. A world
+now wears its star's age, as "How the galaxy is made" sets out: a moon for every five years, up to three, and
 rings like Saturn's from ten. Until now, rings were chosen at random for about a third of worlds. Now only age gives
 them, so rings always mean the same thing.
 
 | File | What it does |
 |---|---|
-| `static/keys/world.js` | The list of launch dates by exact CoinGecko id (81 coins), each system's age on the snapshot's day, and its world's rings and moons. |
+| `static/keys/world.js` | Each star's founding day, each system's age on the weather reading's day, and its world's rings and moons. |
 | `static/keys/look.js` | The rings' bands, their lit shader and the shadow they cast on their world, and the moons' cratered faces. |
 | `static/keys/scene.js` | Each world turns on its own tilted axis, and a ringed world leans towards its star. Rings are drawn round the world's middle and moons on slow, tilted orbits. |
-| `static/keys/page.js`, `templates/play.html`, `static/keys/play.css` | A line under the storm with when the coin launched and what its world wears ("Launched in 2009 · 17 years: rings and 3 moons"), and a sentence on the first card. |
+| `static/keys/page.js`, `index.html`, `static/keys/play.css` | A line under the storm with when the world was founded and what it wears ("Founded in 2009 · 17 years: rings and 3 moons"), and a sentence on the first card. |
 
-The tests are the age tests in `test_keys_world.cjs` (ages by the snapshot's date, the tenth anniversary, exact ids
-only, no ages in practice, and ages kept through a market shift), the age lines in `test_play_browser.cjs`, and the
-rich-look test, which now draws Bitcoin's rings and moons.
+The tests are the age tests in `test_keys_world.cjs` (ages by the weather reading's date, the tenth anniversary, no ages in
+practice, and ages kept through a change in the weather), the age lines in `test_play_browser.cjs`, and the
+rich-look test, which now draws the core's rings and moons.
 
 **The screen.** Seb found the screen too cluttered to play well, and asked for panels that close, what matters at the
 side, a map at the bottom left, a crosshair and a view from the cockpit. "The screen" under "The game" sets out the
@@ -1899,14 +1873,14 @@ layout.
 | `static/keys/map.js` (new) | The radar, turned the way the ship points, and the galaxy map, where a tap on a star a lane leads to chooses it. |
 | `static/keys/scene.js` | The view from the cockpit: the camera in the canopy, the canopy's frame and the dash laid out for the screen, the ship not drawn, and a bolt drawn once it's clear of the pilot's eye. `reach()` says how big a ball looks on screen, for the bracket. |
 | `static/keys/page.js` | The panels at the edges, More, the board that closes, the crosshair and its bracket, the map (which holds the run still), V for the view and M for the map, the pause card, and the two choices the device keeps: the view and whether the details are open. |
-| `templates/play.html`, `static/keys/play.css` | The new layout, with sizes for phones, phones on their side and wide screens. |
+| `index.html`, `static/keys/play.css` | The new layout, with sizes for phones, phones on their side and wide screens. |
 
 The tests are four new browser tests in `test_play_browser.cjs` (the middle kept clear, the radar and the map, the
 crosshair's lock, and the cockpit view), and the no-requests test in `test_keys_world.cjs`, which now covers `scene.js`
 and `map.js` and checks the page keeps only its two choices, under `seb-keys-`.
 
 Seb then asked for the read time back on screen. Where the stars came from and when they were read is the third line
-at the top left again, and only the run's code went behind More, with the sector and the coin's age. A practice galaxy
+at the top left again, and only the run's code went behind More, with the sector and the star's age. A practice galaxy
 says so on that same line, so it needs no line of its own.
 
 Then Seb asked for Leave back in the top bar. It's at the top right again, after Pause, and the pause card has only
@@ -1924,8 +1898,8 @@ stays whole beside it: with three buttons at the top right, most names had split
 
 **Sound (step 6).** Seb asked to improve the game's functionality overall, and it had no sound at all. `static/keys/sound.js`
 makes every sound on the spot with the Web Audio API, from waves and noise, so nothing is downloaded or asked for. It
-follows rule 8:
-- It starts only with the first tap: Start makes the audio, before the market is read. Nothing is made before it.
+follows rule 6:
+- It starts only with the first tap: Start makes the audio, before anything else. Nothing is made before it.
 - A switch beside Start, and another on the pause card, turns it on or off; the device remembers the choice, as
   `seb-keys-sound`. With it off, no audio is made at all until it's turned on. Each reads "Sound on" or "Sound off",
   and to a screen reader it's a button named "Sound", pressed while sound is on.
@@ -1954,7 +1928,7 @@ follows rule 8:
 | Arriving, choosing the next system | A soft chime; a tick |
 | J pressed with no system chosen | A low buzz |
 | The quiet port's repairs | Three rising notes |
-| A market shift that grew a storm | Two bell notes |
+| A change in the weather that grew a storm | Two bell notes |
 | The end of a run | A long fall |
 | A mothership's turret firing | A low thump |
 | A shot its core's shield takes | A dull knock |
@@ -1977,24 +1951,11 @@ vanish with it, and the end card could only lay out a new galaxy. Now:
   "A new best on this device, up from …" when a run passes the best it started with, and otherwise what the best is.
   Something kept there that isn't a whole number of points counts as no best. With two tabs open, a lower score never
   replaces a higher one the other tab kept, and the end card reads the best again, so it says the highest either tab
-  kept. Like every score, it never names a coin.
+  kept. Like every score, it never names a star.
 - **"Fly this galaxy again"** on the end card flies the galaxy just flown, from the same seed: the same stars in the
   same places and the same run code, in a fresh run. A run never changes the galaxy it flies, so it's exactly the one
-  just flown; its storms, and so its missions, are as the market was last read. "Fly again" is now "Fly a new galaxy",
+  just flown; its storms, and so its missions, are as the weather was last read. "Fly again" is now "Fly a new galaxy",
   so the two can't be confused.
-
-**The last galaxy when the market can't be read (rule 6).** Seb asked to improve the game's functionality overall.
-When the market couldn't be read, the game always went straight to a practice galaxy. Now:
-- **Each snapshot read is kept on the device**, as `seb-keys-snapshot`, with only what a galaxy is built from: each
-  coin's id, name, symbol, rank, market value, 24-hour move, labels and chain, the chains, and when it was read. For 300
-  coins that's about 40 KB, and nothing in it is about the account.
-- **When the market can't be read**, a card says so and offers that galaxy, with when it was read ("This device kept the
-  last galaxy it read, from today at 3:52 PM. Its storms are the market as it was then, not now."), or a practice galaxy.
-  With nothing saved, or something saved that a galaxy can't be built from or that doesn't say when it was read, it's a
-  practice galaxy as before. `world.js` decides what's usable, so the Node tests check every way it can't be.
-- **A saved galaxy says so** at the top left ("Saved market data, read …") and when the run starts. When the market can
-  be read again, five minutes on as usual, the galaxy follows it like any market shift and says "The market can be read
-  again." Nothing moves, and the top left goes back to "Public market data".
 
 **The Taurus moves as it flies.** Seb asked for ambient movement for the spacecraft. The Taurus sat dead still on its
 path, turning only as stiffly as the flight turned it. Now its body moves about that path, as "The Taurus in flight"
@@ -2006,7 +1967,7 @@ the same with motion on or off.
 |---|---|
 | `static/keys/sway.js` (new) | The ship's pose about its path each frame, from how the flight turns, climbs and speeds up, whether it boosts, jumps or was hit, and the time. With reduced motion, none. |
 | `static/keys/scene.js` | The Taurus's body sits inside the ship's place on its path and takes the pose. The trails come from the engines as drawn, each flame stretches from its engine, the engines' lights take the glow, and the cockpit leans. |
-| `templates/play.html` | Loads `sway.js`. |
+| `index.html` | Loads `sway.js`. |
 
 Two small fixes came with it. The flames used to flicker with reduced motion; now they burn steady. And under boost or
 through a jump they slid back from the engines, as the whole set of flames was stretched from the ship's middle; now
@@ -2015,7 +1976,7 @@ each flame stretches from its own engine.
 The tests are `test_keys_sway.cjs` (the sway, flown by the flight's own rules, and every way it should stay still), a
 new browser test in `test_play_browser.cjs` (the ship floats and banks with motion on and sits on its path with reduced
 motion, the cockpit leans, and the flight is exactly the one the rules fly from the same steps with nothing drawn), the
-no-requests test in `test_keys_world.cjs`, which now covers `sway.js`, and the `/play` checks in `test_market_orbit.py`.
+no-requests test in `test_keys_world.cjs`, which now covers `sway.js`.
 
 **The cockpit, in 3D.** Seb asked for the cockpit to be "an actual fpv of a real spaceship with high end detail and
 ultimate reflections and shadows and lighting". It was a flat frame and dash drawn over the view in five draw calls. Now
@@ -2067,7 +2028,7 @@ wreck itself never moves.
 The tests are new missions tests in `test_keys_missions.cjs` (the wreck's layout, seams cracking from outside only, the
 hull stopping a shot and the ship, chains and the rare pod's points, scavengers taking, dropping and losing pods, a
 salvage lost to the bears, the rare pod running, tiring and keeping out of the world, a pod caught in one long frame,
-and the same run with every coin's move flipped), a new browser test in `test_play_browser.cjs` (the lock on a seam,
+and the same run with every star's move flipped), a new browser test in `test_play_browser.cjs` (the lock on a seam,
 the radar and the mark for the wreck, a seam cracked to a hole, a bear grabbing a pod and getting away with it, the rare
 pod running, and their sounds), and the salvage in the missions browser test, brought up to date.
 
@@ -2097,7 +2058,7 @@ The tests are eight new missions tests in `test_keys_missions.cjs`:
 - the bay launching, shutting and opening again;
 - the escape: getting clear, the blast, and a jump clear;
 - leaving a raid and coming back to it;
-- a raid flown at every storm level with every coin's move flipped.
+- a raid flown at every storm level with every star's move flipped.
 
 There's also a new browser test in `test_play_browser.cjs` (the board, the lock on a generator, the radar and the marks,
 the shield holding, a bolt hit, the bay shut, the core breaking up and the blast, with their words and sounds), and the
@@ -2113,7 +2074,7 @@ spend, so there's no new inventory.
 
 | File | What it does |
 |---|---|
-| `static/keys/ground.js` (new) | The valley, from the world's coin: its height anywhere, shaped by the world's pattern, its rocks and the pad. The caches, laid out for the run, system and try. The walk: looking about, walking, the jets and their fuel, gravity, slopes too steep to climb, the ship and the rocks solid, and footsteps. The cutter, and climbing aboard at the hatch, both checked along a whole step. |
+| `static/keys/ground.js` (new) | The valley, from the world's star: its height anywhere, shaped by the world's pattern, its rocks and the pad. The caches, laid out for the run, system and try. The walk: looking about, walking, the jets and their fuel, gravity, slopes too steep to climb, the ship and the rocks solid, and footsteps. The cutter, and climbing aboard at the hatch, both checked along a whole step. |
 | `static/keys/missions.js` | The landing: offered at calm, breezy and stormy worlds, its numbers, and its beacon above the world's day side. |
 | `static/keys/fight.js` | Through the beacon, the ship goes down, and the run is on the ground till it's back up: nothing in space moves, Fire works the cutter, and a jump is refused. A cache opening and the pilot climbing aboard in the same step are taken in the order they happened. Every cache found pays the reward; any left, and it's offered again. |
 | `static/keys/surface.js` (new) | The valley in 3D, as "A landing's valley" under "The look" sets out. |
@@ -2121,10 +2082,10 @@ spend, so there's no new inventory.
 | `static/keys/page.js` | The words: the board ("3 caches to find · 150 for finding them all"), the mission line, what's said as it happens, marks for the beacon, the caches and the hatch, the crosshair and its bracket on the cache the cutter would open, and J refused while the ship is down, when the next system and the jump make way for the valley. The board's list starts at the top when it opens again. No control code changes. |
 | `static/keys/play.css` | On a narrow touch screen the board of missions stops short of the middle of the screen, and the ones that don't fit scroll. A calm world now offers two missions, and every other world already offered two to four, which reached into the middle on a phone. |
 | `static/keys/map.js`, `static/keys/sound.js` | The beacon on the radar, and the valley on it while the ship is down; and the landing's sounds: the descent, touching down, the canopy, footsteps, the jets, landing hard, a cache opening, and climbing aboard and taking off. |
-| `templates/play.html` | Loads `ground.js`, as `sway.js` is loaded. Nothing else changes. |
+| `index.html` | Loads `ground.js`, as `sway.js` is loaded. Nothing else changes. |
 
 The tests are a new file, `test_keys_ground.cjs`:
-- the valley: its own coin's, the same in every run and either way the coin moved; a flat pad, a rolling floor and
+- the valley: its own star's, the same in every run and whichever way the wind blows; a flat pad, a rolling floor and
   ridges round it; craters and mesas too steep to walk up;
 - the caches: how many, spread round the floor, clear of the rocks and on gentle ground, for the run, system and try;
 - the walk: speeds forwards and back, turning and looking, footsteps, and the same at any frame rate;
@@ -2135,7 +2096,7 @@ The tests are a new file, `test_keys_ground.cjs`:
 - climbing aboard at the hatch only, checked along a whole step;
 - a whole landing: through the beacon, nothing in space moving while down, no jump, every cache found, the reward,
   and back up outside the beacon; a landing left with caches still shut; a cache and climbing aboard in one step;
-- a landing flown with every coin's move flipped, which plays the same.
+- a landing flown with every star's move flipped, which plays the same.
 
 There are also two new browser tests in `test_play_browser.cjs`: a landing from the beacon (drawn in space till the ship
 goes through it) to back in orbit, with its words, sights, radar, marks and sounds, and the valley drawn within the
@@ -2147,7 +2108,7 @@ measures a mission in that list once it's scrolled into view.
 
 **A landing's weather, its buried cache and its scenery.** The second landing PR, as planned on #85: the weather by the
 storm's size, a cache buried for the scanner to find, and scenery by the world's flavour, as "Land and explore" under
-"Missions" and "A landing's valley" under "The look" set out. The weather changes nothing either way a coin moved; the
+"Missions" and "A landing's valley" under "The look" set out. The weather changes nothing whichever way the wind blows; the
 flavour changes only what's seen.
 
 | File | What it does |
@@ -2197,7 +2158,7 @@ own buttons on a touch screen, as "The screen" sets out:
 
 | File | What it does |
 |---|---|
-| `templates/play.html` | The next system, the map and the touch buttons share one dock along the bottom. The first card says where each thumb's buttons are, and that a thumb holding a button steers when it slides. |
+| `index.html` | The next system, the map and the touch buttons share one dock along the bottom. The first card says where each thumb's buttons are, and that a thumb holding a button steers when it slides. |
 | `static/keys/play.css` | On a touch screen the dock is one grid: Fire and the map on the left, the next system beside the map, and Jump, Next, Boost and Thrust on the right. Fire is a big circle that grows with the screen. It fits every screen from a 320-pixel phone to a wide one, and keeps clear of the middle. On a phone held upright the next system's line is under the points, at the top right. |
 | `static/keys/page.js` | A thumb held on a button and slid steers as a drag does, even off the button. Pausing, the map and the end of a run let go of every key and button. The next system's line moves to the top right on a phone held upright, and back as it turns. The marks for bears out of sight keep above the dock. |
 
@@ -2238,7 +2199,7 @@ The tests in `test_keys_ground.cjs` grow from 20 to 27:
 - a pilot on the jets out of reach, a bear turned a moment before it would swipe, and no bears back aboard;
 - a bear going round the ship, and round a big rock, to reach a pilot on its far side, from straight across or a little
   way along;
-- the bears the same with every coin's move flipped.
+- the bears the same with every star's move flipped.
 
 The lightning test that counts the rings in a minute keeps the bears away, as they would end the run.
 
@@ -2277,7 +2238,7 @@ unlock costs) are provisional, till Gemini's tables come in, and its look is for
 |---|---|
 | `static/keys/hangar.js` | New, and pure: the slots, shapes, sliders and paint; the Taurus; codes; banking, unlocks, saved designs, the stored hangar and a surprise ship. |
 | `static/keys/shipwright.js` | New: a ship built from its design with three.js's own shapes; the Taurus's design draws the Taurus as before. And the hangar's preview. |
-| `static/keys/hangar_page.js`, `templates/play.html`, `static/keys/play.css` | New: the hangar's screen, and a Hangar button on the first card, the end card and the pause card. |
+| `static/keys/hangar_page.js`, `index.html`, `static/keys/play.css` | New: the hangar's screen, and a Hangar button on the first card, the end card and the pause card. |
 | `static/keys/scene.js`, `static/keys/surface.js`, `static/keys/look.js` | The ship in space and in the valley drawn from its design, a trail from each of its engines in their glow, and the ship changed when the hangar says. |
 | `static/keys/page.js` | The hangar opened, the run waiting while it's open, its keys its own, and each run's hold banked. |
 
@@ -2331,29 +2292,28 @@ Weapon tab (`static/keys/armoury.js`, pure, tested in `test_keys_armoury.cjs`) a
 
 The first step of the home sector (see "Wildwake, milestone 1: the home sector", added with #414).
 
-- **The first run asks for a home** (`static/keys/home_page.js`). The choices are the calm worlds among the market's 16
-  largest coins (breezy ones if none is calm), at most six, the core and quiet ports marked. They're in order of size,
+- **The first run asks for a home** (`static/keys/home_page.js`). The choices are the calm worlds among the galaxy's 16
+  greatest stars (breezy ones if none is calm), at most six, the core and quiet ports marked. They're in order of size,
   so they're the same whatever a run's seed lays out. "Start at the core this time" starts as before and asks again
   next visit.
-- **Every run then starts at home**, and says so ("Home: Tether."). The pause card and the end card have **Home**, to
+- **Every run then starts at home**, and says so ("Home: Tharaos."). The pause card and the end card have **Home**, to
   choose another for the next run.
-- **Kept on this device** (`static/keys/home.js`, `seb-keys-home`) by the coin's exact id (rule 6), never from the
-  account's coins. A practice galaxy has a home of its own. A home whose coin has left the snapshot starts the run at
+- **Kept on this device** (`static/keys/home.js`, `seb-keys-home`) by the star's exact id. A practice galaxy has a home of its own. A home whose star has left the weather reading starts the run at
   the core and says so ("Your home, …, isn't in this galaxy"), and nothing kept is lost.
 - **The record** reads back whole whatever was stored: a broken or edited one reads as the nearest whole one, and the
   parts later steps fill in (the freighter, fittings, outposts, mines and resources) are kept as they are.
 - **Checks:** `test_keys_home.cjs` (the choices, starting at home whatever the seed, a home that has left, a practice
-  home kept apart, broken records, and nothing of the account's read), and two browser tests in `test_play_browser.cjs`.
+  home kept apart, and broken records), and two browser tests in `test_play_browser.cjs`.
 
 ### The *Long Haul* (milestone 1, step 4)
 
 Home's freighter, a salvage that stays cracked (see "The *Long Haul*" above).
 
 - **At home only**, first on its board, even when home is a quiet port, till its last seam is open. A salvage of the
-  home's world is still on offer beside it, and done apart from it. A home whose move can't be read has no weather to
-  lay it out in, so it waits till the market says how it moved (rule 3). With it, home can offer five missions, and
+  home's world is still on offer beside it, and done apart from it. A home whose weather can't be read has no weather to
+  lay it out in, so it waits till it can be read. With it, home can offer five missions, and
   each has its number key.
-- **Laid out from the home's coin id alone** (`Missions.longHaul` in `static/keys/missions.js`): its seams and pods come
+- **Laid out from the home's star id alone** (`Missions.longHaul` in `static/keys/missions.js`): its seams and pods come
   from the id on a random source of their own, so they're the same whatever galaxy lies round home. Its six seams sit
   on the four sections between its stern and its bow, so two sections have a seam on each flank.
 - **Played as a salvage** (`static/keys/fight.js`): the same wreck, bears, pods and points, with a mission of its own
@@ -2409,7 +2369,7 @@ The first tier of an outpost (see "Outposts" above).
 - **Building** (`static/keys/fight.js`): with 4 parts in the run's hold, the cutter held for a second from inside the ring
   builds a pad and beacon, whichever way the pilot faces. The parts leave the hold, it's said once (`{kind:"built"}`),
   and it scores nothing. Without the parts the ring builds nothing, and the mission line says what it takes.
-- **Kept on this device** (`static/keys/home.js`, `outposts`) by the world's exact coin id, with when each tier was built,
+- **Kept on this device** (`static/keys/home.js`, `outposts`) by the world's exact star id, with when each tier was built,
   the moment it's built. A landing on a world with an outpost has it standing from the start, and the mission line says
   "your outpost is here". A practice galaxy's made-up worlds have none.
 - **Later tiers** (the shield dome and the mine) are step 6. Storm landings came once `parts.js` did (#429).
@@ -2445,8 +2405,8 @@ look around". It's the Starherd's moving refuge, made the pilot's own. The three
 walking the hangar deck on foot (built), 3 customising (built) (a Carrier tab, and modules such as a med bay, a workshop and
 quarters).
 
-- **Where it is:** the carrier waits at the home world, in market and practice galaxies alike, wherever a home is
-  chosen. `Missions.carrier(sys)` lays it out from the home's coin id alone, so it's the same carrier every run, clear of
+- **Where it is:** the carrier waits at the home world, in every galaxy, wherever a home is
+  chosen. `Missions.carrier(sys)` lays it out from the home's star id alone, so it's the same carrier every run, clear of
   every star, further out than the *Long Haul*. It's built to a mothership's lines (the Starherd's carriers are taken
   from URSA's), so the scene draws a mothership's hull in pale Starherd colours, with its bay a ring of light on its
   starboard flank.
@@ -2510,7 +2470,7 @@ carrier, paints it and builds rooms off its deck (`static/keys/carrier.js`, pure
   afresh, spends from it and keeps both, or neither: one the device won't keep spends nothing and says so. Short of
   what a change costs, it says what's still needed.
 - **Kept on the device** under `seb-keys-carrier`. Another tab's change shows at once.
-- **Rules:** worth nothing outside the game. No points, no money, no coins; points are the same however the carrier
+- **Rules:** worth nothing outside the game. No points, no money, no stars; points are the same however the carrier
   looks. The console holds the run while its sheet is open, and Done carries straight on.
 - **Tests:** `test_keys_carrier_own.cjs`, `test_keys_deck.cjs` (the console and the doorways), and the browser test
   "the carrier's console names it, paints it and builds a room…".
@@ -2568,39 +2528,6 @@ pilot's suit" has four rows of choices, beside a drawing of the pilot from behin
   in `static/keys/suit_page.js`, so nothing is fetched.
 - **Tests:** `test_keys_suit.cjs`, and the browser test "the logbook chooses the pilot's suit…".
 
-### Guest play
-
-Seb decided on 6 November, from Gemini's review: a visitor who isn't signed in can play straight away.
-
-- `/play` is a public page (`app.py`'s public set). The market snapshot, `/api/market-orbit`, stays behind sign-in, so a
-  guest reads no market data and uses no quota.
-- When the snapshot answers that the visitor isn't signed in, the game flies a practice galaxy, even with a galaxy the
-  device kept from before, and says so: "You're not signed in, so this is a practice galaxy of made-up stars. Sign in
-  to fly the market's galaxy." The pause card and the end card offer signing in. A practice galaxy never asks the
-  market again during the run.
-- **Checks:** `test_play_guest.py` (the page opens signed out, the snapshot doesn't, other pages still ask) and a
-  browser test in `test_play_browser.cjs`.
-
-### The coins you hold, ringed
-
-Rule 7, built on 10 November 2026.
-
-- Signed in, once the market is read, the page reads `/api/portfolios` once, as Market in orbit does: saved values and
-  cached prices, so no provider is asked. A run begun on the saved galaxy reads it when the market can be read again. A coin counts as held by its exact CoinGecko id (`cg:solana`) when there's
-  some of it, priced or not. A ticker or a mint alone never marks a system.
-- Each held system's star has a thin gold ring round it in the galaxy (one draw call for them all), its label has a
-  small gold ring before its name, and the line under its name begins "One of your coins · " (the heading stays the
-  name alone, so it fits a phone). Choosing it says so too, on the
-  next-system line and aloud ("Next system: Solana, one of your coins."), so a screen reader hears it before the jump.
-  The galaxy map marks it with a gold diamond (rings there are storms), and the map's key says what the diamonds are.
-  The ring and the diamond are shapes, not only a colour, and nothing says how much is held.
-- Nothing in the game reads it: the same run code gives the same galaxy, storms, offers, scores and rewards with or
-  without holdings. The holdings aren't kept on the device, and a guest, a practice galaxy or holdings that can't be
-  read ring nothing.
-- **Checks:** four browser tests in `test_play_browser.cjs` (the rings by exact id, the words and the map, read once
-  and kept nowhere; the same run with and without holdings; a guest, a practice galaxy and a failed read; a run begun on
-  the saved galaxy).
-
 ### The rover
 
 Seb asked for it on 13 November: "a little rover to get in and drive around the world … a ramp that lowers it down
@@ -2631,101 +2558,23 @@ for you". The Taurus carries a six-wheeled rover in its hold.
 - **Getting out and back in:** Get out (R, □) puts the pilot on the ground beside the rover, and the rover waits there.
   Standing by it, Get in drives again.
 - **Taking off:** climbing aboard the ship, on foot at the hatch, puts the rover back in the hold.
-- **Rules:** the rover is the pilot's, never a coin's, and nothing about it reads a price or scores points.
+- **Rules:** the rover is the pilot's, never a star's, and nothing about it reads a price or scores points.
 - **Tests:** `test_keys_rover.cjs`, and the browser tests "landed, Rover lowers the ramp and the rover rolls down it…"
   and "the rover wears the paint of the ship flown from the hangar"; the bed's rules in `test_keys_places_found.cjs`, and
   in the browser "a vein dug beside the parked rover loads its bed…".
 
-## Progress on the account
-
-Rule 9 keeps progress on the device, and on the account only by the player's tap. This is how that works. Seb said to
-build it on 10 November 2026. It's built: the server (`keys_progress.py`, `/api/keys/progress`, the `game_saves`
-table, #475) and the pause card (`static/keys/progress_page.js`).
-
-**What a player does.** On the pause card, under "Your progress", two buttons:
-
-- **Save to your account** copies this device's progress to the account, replacing any copy saved before. The card
-  then says when it was saved ("Saved to your account today at 3:52 PM").
-- **Bring back from your account** replaces this device's progress with the saved copy. It asks first, on the card
-  itself, saying when that copy was saved and that this device's progress will be replaced. Nothing is merged. Once
-  the copy is written, the page loads again, so every part of the game reads it afresh and nothing still holding the
-  old progress can write it back (the browser tells other tabs about a change to storage, but not the tab that made
-  it).
-
-Nothing is ever saved or brought back without a tap. A guest sees neither button, and a practice galaxy's progress is
-the same progress, so it saves the same way.
-
-**What's kept.** Only the game's progress, the seven keys that hold it: `seb-keys-best` (the best score),
-`seb-keys-hangar` (ships, parts and paint), `seb-keys-sidearm`, `seb-keys-home` (the home world, its outposts, mines
-and the *Long Haul*, sidearm frames found, friends' outposts visited, and the places found on worlds), `seb-keys-carrier`, `seb-keys-suit` and
-`seb-keys-story`. Perks last one run and are never kept, so there are none to save. Never this device's settings
-(`seb-keys-view`, `seb-keys-footview`, `seb-keys-details`, `seb-keys-sound`, `seb-keys-sticks`, `seb-keys-invert`,
-and the panels put away, `keys-tucked`), the market snapshot (`seb-keys-snapshot`), or the account's holdings. The
-server's list of keys it accepts is exactly these seven.
-
-**On the server.**
-- One copy per account, in its own table (`game_saves`: `profile_id REFERENCES profiles(id) ON DELETE CASCADE`,
-  payload, size, saved time), in SQLite and PostgreSQL, so deleting an account deletes its copy with it. It's never read by anything but the game's two routes, and nothing in the money side of SEB looks at it.
-- `PUT /api/keys/progress` and `GET /api/keys/progress`, signed in only, scoped to the account. A save is checked
-  before it's kept: only the known keys, each a string, the whole at most 256 KB; anything else is refused whole.
-  At most 20 saves an hour.
-- The account's data export gains a section for it (`export_account` lists its sections one by one), and the
-  cascade deletes it with the account.
-
-**Rules it keeps.** Rule 3: nothing in it is worth money, and a saved copy can't be traded or moved between accounts.
-Rule 4: no ticker on a score or reward, as now. AGENTS.md rule 10: no secrets in it, and no money amounts, prices or
-holdings (only the game's own numbers, such as points and resources). The home record names coins (a home world, an
-outpost's world) by id and name, so AGENTS.md rule 8 applies: a coin named in a saved game never makes it eligible for
-the Radar, the planner or a ladder, and a test says so. Rules 3 and 9 above say what's saved to the account
-and when.
-
-**The card.** Under the pause card's main buttons, for a signed-in pilot, one line says when the account's copy was
-saved, or that nothing is saved yet, with Save to account and Bring back beside it (Bring back is off until there's a
-copy). Bring back asks first, in the buttons' place, saying that it replaces this device's progress and that any other
-tab with the game open loads again. Then:
-- it reads the account's copy again, and writes `seb-keys-restored` (a device-only marker, never sent) as `pending:`, so
-  every other open tab of the game stops keeping its progress and loads again; if even that can't be written, nothing is
-  touched;
-- while it writes, and until the page loads again, the game keeps nothing (page.js `keep()` refuses), so a dock, a story
-  beat or a new best can't write the old progress back, and the run's salvage isn't banked into the copy;
-- it writes the copy over the seven keys whole (clearing any the copy lacks, leaving settings alone), keeping this
-  device's first and putting them back if any write is refused; once the copy or this device's own progress is all
-  written, the marker becomes `done:`;
-- and loads the page again.
-If even putting this device's progress back fails, the marker stays `pending:`, and this page and every page loading
-after it is stuck until it's brought back again: none of the seven keys is kept (settings still are), Save stays off and
-the line asks for Bring back, so a mixture can't replace the account's copy. A pilot signed out, or a guest, stays stuck
-without seeing the line, keeping settings but not progress, until they sign in and bring it back. If the account has no
-copy left to finish with, the device goes on as it is.
-Other tabs load again as soon as Bring back starts, even if it then can't be done. A refusal is said in plain words (the
-server's own, or "Sign in again" when signed out), never a browser's error. A guest never sees the section. Checks:
-`test_keys_progress_page.cjs` (the keys sent, refusals in words, an overtaken read dropped, the order of the marker and
-the writes, all or nothing, a failed put-back, a page loading again over it starting stuck, a rollback that's
-remembered as done, and a stuck device with no copy left going on) and browser tests in `test_play_browser.cjs` (saving,
-asking and bringing back whole, another open tab loading again without banking its old hangar, a guest, a 401 from the
-account, and a stuck visitor still keeping settings but not progress).
-
-**Order of work.** One PR for the server (table, routes, checks, export and deletion, with Python tests in both
-databases), then one for the pause card (the buttons, the asking, and browser tests that save, bring back and refuse).
-
-**Decided.** Seb said to build it (10 November 2026) without choosing otherwise, so it uses the proposal's defaults:
-256 KB a save, 20 saves an hour, and friends' pilot names from outpost codes they shared saved with the home record.
-Any of these can change if Seb prefers.
-
 ## Who does what
 
-| Who | Part |
-|---|---|
-| Seb | Decisions, the final name, Tripo models, playtesting on a phone, merging. |
-| Claude | Head of game design and art direction since 6 November 2026, at Seb's request. The world, the rules engine, the scene, the hangar, the armoury, the story, the cities, the numbers in every table, tests and PRs. |
-| Codex | Not in use since 10 November 2026. Claude builds its parts, and a separate Claude reviewer reviews each PR, as Seb chose. |
-| Gemini | A second reviewer when Seb asks. Its earlier proposals (the bear types, the sound brief) stay on the list to consider. |
-| OpenCode | Not in use: its key lapses on 9 November 2026, as Seb chose. |
-
-Work is claimed on #85 first, as for everything else.
+See `AGENTS.md`.
 
 ## Open questions
 
-- The final name, before anything is public.
 - Whether Tripo's licence covers commercial use.
-- How textures ship with the models: separate image files, or `blob:` in the CSP.
+- How textures ship with the models: separate image files, or inside the model files.
+
+## History
+
+Wildwake began in October 2026 inside SEB COMMAND, Seb's other project, where its galaxy was drawn from a snapshot of a
+market and the page lived at `/play`. In December 2026 it moved to its own repository and its own galaxy: the stars,
+sectors and space weather above. Its history up to the move stays in the SEB COMMAND repository, and pull request
+numbers in "Built so far" from before the move are that repository's.

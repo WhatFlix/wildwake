@@ -7,7 +7,7 @@ const World=require('./static/keys/world.js');
 
 const coin=(id,rank,change,home,extra={})=>({id,name:id[0].toUpperCase()+id.slice(1),symbol:id.slice(0,3),rank,price:1,
  market_cap:2e12/Math.pow(rank,1.8),change_24h:change,labels:[],home,...extra});
-// A labelled, made-up snapshot in the shape /api/market-orbit answers.
+// A small made-up galaxy's weather, in the shape World.own gives.
 function snapshot(changes={}){
  const coins=[coin('corvane',1,1.2,null),coin('elthera',2,-2.5,'glass-verge'),coin('harbren',3,.01,'glass-verge',{labels:['Port']}),
   coin('sunmere',4,-6.4,'starherd-reach'),coin('quayside',5,0,'glass-verge',{labels:['Port']}),coin('dapple',6,12,null),
@@ -50,7 +50,7 @@ test('size, not direction: flipping every move leaves storms, places, sizes and 
  for(let i=0;i<up.systems.length;i++)assert.equal(down.systems[i].flavour,swap[up.systems[i].flavour]);
 });
 
-test('sectors: SEB\'s own networks first, then the rest, then deep space; the largest coin is the core',()=>{
+test('sectors: the galaxy\'s own first, then the rest, then deep space; the greatest star is the core',()=>{
  const g=World.build(snapshot(),3);
  assert.deepEqual(g.sectors.map(s=>s.name),['Glass Verge','Starherd Reach','Ember Drift','Far Shoal','Deep space']);
  const core=g.systems[0];assert.equal(core.id,'corvane');assert.equal(core.core,true);assert.deepEqual([core.x,core.y,core.z],[0,0,0]);
@@ -60,7 +60,7 @@ test('sectors: SEB\'s own networks first, then the rest, then deep space; the la
  assert.ok(sol.star.size>pelham.star.size);assert.ok(Math.hypot(sol.x,sol.z)<Math.hypot(pelham.x,pelham.z));
 });
 
-test('dollar stablecoins are quiet ports, with no storm story',()=>{
+test('quiet ports have no storm story',()=>{
  const g=World.build(snapshot(),3);
  for(const id of ['harbren','quayside']){const s=g.systems.find(x=>x.id===id);assert.equal(s.port,true);assert.equal(s.flavour,null);}
  assert.equal(g.systems.find(s=>s.id==='elthera').port,false);
@@ -79,7 +79,7 @@ test('a market shift changes storms where the coins are, moves nothing, and list
  const g=World.build(snapshot(),5);
  const next=snapshot({elthera:{change_24h:-11},sunmere:{change_24h:1},brindle:{change_24h:6},pelham:{change_24h:null},harbren:{change_24h:9}});
  next.coins.push(coin('newcoin',13,50,'ember-drift'));next.fetched_at='2026-10-24T12:05:00Z';
- // Dapple drops out of the new snapshot (it keeps only up to 300 coins with a price and a market value).
+ // Dapple drops out of the new reading.
  next.coins=next.coins.filter(c=>c.id!=='dapple');
  const {galaxy,rose}=World.shift(g,next);
  assert.deepEqual(rose.sort(),['brindle','elthera']);
@@ -105,39 +105,69 @@ test('the practice galaxy is made up, says so, and builds the same way each time
  assert.ok(a.systems.every(s=>s.age===null&&!s.world.rings&&s.world.moons===0));
 });
 
-test('older coins have older worlds: a moon for every five years, up to three, and rings like Saturn\'s from ten',()=>{
- const g=World.build(snapshot(),4),marks=id=>{const s=g.systems.find(x=>x.id===id);return {years:s.age&&s.age.years,rings:s.world.rings,moons:s.world.moons};};
- // On 24 October 2026. Corvane launched on 3 January 2009, Harbren on 6 October 2014, Elthera on 30 July 2015, Quayside
- // on 26 September 2018 and Sunmere on 16 March 2020.
+test('older worlds wear their age: a moon for every five years, up to three, and rings like Saturn\'s from ten',()=>{
+ const founded={corvane:'2009-02-11',harbren:'2014-05-19',elthera:'2015-08-02',quayside:'2018-06-30',sunmere:'2020-01-09'};
+ const g=World.build(snapshot(Object.fromEntries(Object.entries(founded).map(([id,day])=>[id,{founded:day}]))),4);
+ const marks=id=>{const s=g.systems.find(x=>x.id===id);return {years:s.age&&s.age.years,rings:s.world.rings,moons:s.world.moons};};
+ // On 24 October 2026.
  assert.deepEqual(marks('corvane'),{years:17,rings:true,moons:3});
  assert.deepEqual(marks('harbren'),{years:12,rings:true,moons:2});
  assert.deepEqual(marks('elthera'),{years:11,rings:true,moons:2});
  assert.deepEqual(marks('quayside'),{years:8,rings:false,moons:1});
  assert.deepEqual(marks('sunmere'),{years:6,rings:false,moons:1});
- assert.equal(g.systems.find(s=>s.id==='corvane').age.launched,'2009-01-03');
- // A coin whose launch isn't on record has neither, whatever its age.
+ assert.equal(g.systems.find(s=>s.id==='corvane').age.launched,'2009-02-11');
+ // A world whose founding isn't known has neither.
  for(const id of ['tamsin','brindle','aerowen','dellin','pelham','orrin'])assert.deepEqual(marks(id),{years:null,rings:false,moons:0},id);
 });
 
-test('a coin is a year older on each anniversary of its launch, counted on the snapshot\'s date, and with no date it has no age',()=>{
- // Zephra launched on 28 October 2016.
- const zephra=at=>World.build({...snapshot(),coins:[coin('zephra',1,2,null)],fetched_at:at},1).systems[0];
+test('a world is a year older on each anniversary of its founding, counted on the day its weather was read, and with no date it has no age',()=>{
+ const zephra=at=>World.build({...snapshot(),coins:[coin('zephra',1,2,null,{founded:'2016-10-28'})],fetched_at:at},1).systems[0];
  const before=zephra('2026-10-27T23:59:59Z'),on=zephra('2026-10-28T00:00:00Z');
  assert.deepEqual([before.age.years,before.world.rings,before.world.moons],[9,false,1]);
  assert.deepEqual([on.age.years,on.world.rings,on.world.moons],[10,true,2]);
  for(const at of [null,undefined,'','not a date','2016-10-27T00:00:00Z']){const s=zephra(at);assert.deepEqual([s.age,s.world.rings,s.world.moons],[null,false,0],String(at));}
- // Every launch date on record is a real day, under a lower-case CoinGecko id.
- for(const [id,day] of Object.entries(World.LAUNCHED)){
-  assert.match(id,/^[a-z0-9]+(?:-[a-z0-9]+)*$/,id);assert.equal(new Date(day+'T00:00:00Z').toISOString().slice(0,10),day,id);
- }
+ // A founding that isn't a day written as year-month-day is no founding.
+ for(const founded of [undefined,null,2016,'2016','28 October 2016','yesterday',{}]){
+  const s=World.build({...snapshot(),coins:[coin('zephra',1,2,null,{founded})]},1).systems[0];assert.equal(s.age,null,String(founded));}
 });
 
-test('an age belongs to a coin\'s exact CoinGecko id, never to a coin with a similar name or symbol',()=>{
- const g=World.build({...snapshot(),coins:[coin('corvane-cash',1,1,null,{name:'Corvane Cash',symbol:'bch'}),coin('wrapped-corvane',2,1,'glass-verge',{name:'Wrapped Corvane'}),
-  coin('corvane-on-base',3,1,'ember-drift',{name:'Corvane',symbol:'btc'}),coin('Corvane',4,1,null),coin('constructor',5,1,null),coin('__proto__',6,1,null)]},2);
- const years=Object.fromEntries(g.systems.map(s=>[s.id,s.age&&s.age.years]));
- // Corvane Cash split off on 1 August 2017; Wrapped Corvane launched in January 2019.
- assert.deepEqual(years,{'corvane-cash':9,'wrapped-corvane':7,'corvane-on-base':null,Corvane:null,constructor:null,['__proto__']:null});
+test('the game\'s own stars: 60 of them, each with a name and a real founding day, in four sectors round a core, three of them quiet ports',()=>{
+ assert.equal(World.STARS.length,60);assert.equal(new Set(World.STARS.map(s=>s.id)).size,60);
+ for(const star of World.STARS){
+  assert.match(star.id,/^[a-z]+$/,star.id);assert.equal(star.name.toLowerCase(),star.id);
+  assert.equal(new Date(star.founded+'T00:00:00Z').toISOString().slice(0,10),star.founded,star.id);
+  assert.ok(star.founded<'2026-01-01',star.id);
+ }
+ assert.deepEqual(World.STARS.map(s=>s.rank),Array.from({length:60},(_,i)=>i+1));
+ assert.equal(World.STARS[0].home,null);
+ assert.deepEqual([...new Set(World.STARS.slice(1).map(s=>s.home))].sort(),World.SECTORS.map(s=>s.id).sort());
+ assert.equal(World.STARS.filter(s=>s.labels.includes('Port')).length,3);
+});
+
+test('the galaxy\'s weather is the same for everyone at the same time, changes every quarter of an hour, and moves nothing',()=>{
+ const T=Date.parse('2026-12-03T10:07:00Z'),a=World.own(T),b=World.own(T+60e3),later=World.own(T+World.WEATHER_MS);
+ assert.deepEqual(a,b);assert.equal(a.fetched_at,'2026-12-03T10:00:00.000Z');assert.equal(later.fetched_at,'2026-12-03T10:15:00.000Z');
+ assert.equal(World.usable(a),a);
+ assert.notDeepEqual(a.coins.map(c=>c.change_24h),later.coins.map(c=>c.change_24h));
+ const g=World.build(a,11),next=World.shift(g,later).galaxy;
+ assert.deepEqual(next.systems.map(s=>[s.id,s.x,s.y,s.z,s.world,s.age]),g.systems.map(s=>[s.id,s.x,s.y,s.z,s.world,s.age]));
+ assert.equal(g.systems.length,60);assert.deepEqual(g.sectors.map(s=>s.name),['Starherd Reach','Ursine Deep','Glass Verge','Ember Drift','Deep space']);
+ assert.equal(g.systems[0].core,true);
+ // A quiet port is always calm and has no storm story; a wind that can't be read is uncharted, never calm.
+ for(let i=0;i<200;i++){
+  const w=World.build(World.own(T+i*World.WEATHER_MS),1);
+  for(const s of w.systems){
+   if(s.port){assert.equal(s.storm.level,0);assert.equal(s.flavour,null);}
+   if(s.coin.change===null)assert.equal(s.uncharted,true);
+  }
+ }
+ // Over a day and a night most stars are calm or breezy, some are stormy or worse, and a few are uncharted.
+ const seen={calm:0,rough:0,lost:0,all:0};
+ for(let i=0;i<96;i++)for(const s of World.build(World.own(T+i*World.WEATHER_MS),1).systems){
+  seen.all++;if(s.uncharted)seen.lost++;else if(s.storm.level>=2)seen.rough++;else seen.calm++;}
+ assert.ok(seen.calm>seen.all*.5,'calm '+seen.calm);assert.ok(seen.rough>seen.all*.1,'rough '+seen.rough);assert.ok(seen.lost>0&&seen.lost<seen.all*.1,'lost '+seen.lost);
+ // A time that isn't a number reads the first window, never throws.
+ assert.equal(World.own(NaN).fetched_at,'1970-01-01T00:00:00.000Z');
 });
 
 test('a kept snapshot is used only if a galaxy can be built from it and it says when it was read',()=>{
@@ -160,9 +190,9 @@ test('the galaxy, the flight, the ship\'s sway, the missions, the ground, the fi
  }
 });
 
-test('the page keeps only the view (in the ship, on foot and at the rover\'s wheel), whether the details are open, the sound switch, the controls, the best score and the last snapshot read, under its own name',()=>{
+test('the page keeps only the view (in the ship, on foot and at the rover\'s wheel), whether the details are open, the sound switch, the controls, and the best score, under its own name',()=>{
  const source=fs.readFileSync('static/keys/page.js','utf8'),uses=source.match(/localStorage\.\w+\([^)]*\)/g);
  assert.deepEqual(uses,['localStorage.getItem("seb-keys-"+key)','localStorage.setItem("seb-keys-"+key,value)']);
- assert.deepEqual([...source.matchAll(/\bkeep\("(\w+)"/g)].map(m=>m[1]).sort(),['best','details','driveview','footview','invert','snapshot','sound','sticks','view']);
- assert.deepEqual([...source.matchAll(/\bkept\("(\w+)"/g)].map(m=>m[1]).sort(),['best','details','driveview','footview','invert','snapshot','sound','sticks','view']);
+ assert.deepEqual([...source.matchAll(/\bkeep\("(\w+)"/g)].map(m=>m[1]).sort(),['best','details','driveview','footview','invert','sound','sticks','view']);
+ assert.deepEqual([...source.matchAll(/\bkept\("(\w+)"/g)].map(m=>m[1]).sort(),['best','details','driveview','footview','invert','sound','sticks','view']);
 });

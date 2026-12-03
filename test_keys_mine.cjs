@@ -5,20 +5,20 @@ const test=require('node:test');const assert=require('node:assert/strict');
 const Mine=require('./static/keys/mine.js'),Home=require('./static/keys/home.js'),City=require('./static/keys/city.js');
 
 const HOUR=3600e3,T0=Date.parse('2026-11-08T12:00:00Z');
-const sys=(id,home,level=0)=>({id,coin:{id,name:id,home},storm:level===null?null:{level,name:'x'}});
+const sys=(id,home,level=0,rank=99)=>({id,coin:{id,name:id,home,rank},storm:level===null?null:{level,name:'x'}});
 
-test('each world\'s resource is named for its city, never its coin\'s ticker, and is the same whichever way its coin moved',()=>{
- assert.equal(Mine.resourceOf(sys('sunmere',null)).name,'rail crystal');
- assert.equal(Mine.resourceOf(sys('corvane',null)).name,'vault bronze');
- assert.equal(Mine.resourceOf(sys('elthera',null)).name,'lattice glass');
+test('each world\'s resource is named for its city, and is the same whatever its weather',()=>{
+ assert.equal(Mine.resourceOf(sys('sunmere','starherd-reach',0,3)).name,'rail crystal');
+ assert.equal(Mine.resourceOf(sys('corvane',null,0,1)).name,'vault bronze');
+ assert.equal(Mine.resourceOf(sys('elthera','glass-verge',0,2)).name,'lattice glass');
  assert.equal(Mine.resourceOf(sys('brindle','starherd-reach')).name,'rail crystal');
- assert.equal(Mine.resourceOf(sys('dellin','ember-drift')).name,'lattice glass');
+ assert.equal(Mine.resourceOf(sys('dellin','glass-verge')).name,'lattice glass');
  assert.equal(Mine.resourceOf(sys('kessin',null)).name,'vault bronze');
  assert.equal(Mine.resourceOf(sys('astrel','far-shoal')).name,'spire stone');
  // Every city style has one, and no name carries a ticker or a money word.
  for(const style of Object.keys(City.STYLES)){const r=Mine.RESOURCES[style];assert.ok(r&&r.name);
   assert.doesNotMatch(r.name,/\b(btc|eth|sol|brindle|usd|coin|token|price|profit|cash|reward)\b/i);}
- assert.deepEqual(Mine.resourceOf(sys('sunmere',null,4)),Mine.resourceOf(sys('sunmere',null,0)));
+ assert.deepEqual(Mine.resourceOf(sys('sunmere','starherd-reach',4)),Mine.resourceOf(sys('sunmere','starherd-reach',0)));
 });
 
 test('a mine digs about 1 an hour, stores up to 24, and nothing is lost by being away longer than a day',()=>{
@@ -69,7 +69,7 @@ test('the home record builds a shield dome and a mine on an outpost, keeps each 
  r=Home.buildTier(r,'sunmere','dome',T0+2*HOUR);assert.ok(r.outposts.sunmere.tiers.dome);
  assert.deepEqual(Home.buildTier(r,'sunmere','pad',T0),r,'only the dome and the mine');
  // Collected on landing: what's dug is banked under the world's id.
- const out=Home.collect(r,sys('sunmere',null,0),T0+6*HOUR);
+ const out=Home.collect(r,sys('sunmere','starherd-reach',0),T0+6*HOUR);
  assert.equal(out.got,5);assert.equal(out.resource.name,'rail crystal');
  assert.equal(out.record.resources.sunmere,5);assert.equal(out.record.mines.sunmere.store,0);
  assert.equal(Home.collect(out.record,sys('sunmere',null,0),T0+6*HOUR).got,0);
@@ -102,7 +102,7 @@ test('dug the same whether looked at every second, every few seconds or once, an
 });
 // Codex on #453: an edited record keyed by a name every object inherits drops only that entry.
 test('a mine or an outpost keyed by an inherited name drops only itself, keeping the rest of the record',()=>{
- const text=JSON.stringify({home:{id:'starherd-reach',name:'Starherd Reach'},outposts:{sunmere:{tiers:{pad:'2026-11-08T12:00:00Z'}},constructor:{tiers:{pad:'2026-11-08T12:00:00Z'}}},
+ const text=JSON.stringify({home:{id:'sunmere',name:'Sunmere'},outposts:{sunmere:{tiers:{pad:'2026-11-08T12:00:00Z'}},constructor:{tiers:{pad:'2026-11-08T12:00:00Z'}}},
   mines:{constructor:{store:2,checked_at:'2026-11-08T12:00:00Z'},toString:{store:1,checked_at:'2026-11-08T12:00:00Z'}},resources:{hasOwnProperty:3}});
  const r=Home.read(text);
  assert.equal(r.home.id,'sunmere');assert.ok(r.outposts.sunmere);assert.deepEqual(Object.keys(r.mines),[]);

@@ -21,4 +21,4 @@ The browser tests need `@playwright/test` 1.58.2 and its Chromium (`npm install`
 
 ## Working on it
 
-`AGENTS.md` has the rules every contributor follows. The game's design is in `docs/WILDWAKE.md` and its story in `docs/STORY.md`. Everything made by someone else is credited in `docs/CREDITS.md`.
+`AGENTS.md` has the rules every contributor follows. The game's design and story are in `docs/WILDWAKE.md`, and what comes next in `docs/PLAN.md`. Everything made by someone else is credited in `docs/CREDITS.md`.

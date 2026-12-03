@@ -1,6 +1,6 @@
 # Working on Wildwake
 
-Every coding agent on this repository reads this first. It says who does what, how work passes between agents, and the rules nobody breaks. How the game works is in `docs/WILDWAKE.md` (the game's design) and `docs/STORY.md`. If this file and the code disagree, the code on current `main` wins; say what you found.
+Every coding agent on this repository reads this first. It says who does what, how work passes between agents, and the rules nobody breaks. How the game works, and its story, is in `docs/WILDWAKE.md`; what comes next is in `docs/PLAN.md`. If this file and the code disagree, the code on current `main` wins; say what you found.
 
 ## Who does what
 
