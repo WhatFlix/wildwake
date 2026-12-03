@@ -1363,7 +1363,8 @@ test('on a stormy world lightning lights a ring where it will strike, and a pilo
  await strikeIn(page,999);
  // Within the scanner's reach, it finds the buried cache, which rises out of the ground, gold, on the radar too.
  await nearBuried(page,12);now=await until(page,s=>s.fight.buried.seen);
- await expect(page.locator('#keys-say')).toHaveText('The scanner has found something buried close by. Cut it free.');
+ // (In this valley the waymark can come into sight at the same moment, and its line follows the scanner's.)
+ await expect(page.locator('#keys-say')).toHaveText(/^The scanner has found something buried close by\. Cut it free\.( The waymark's in sight: .+)?$/);
  expect(now.scene.ground.buried).toBe('rising');expect(now.radar.buried).toBe(true);
  now=await until(page,s=>s.scene.ground.buried==='shut');expect(now.scene.ground.buried).toBe('shut');
  // Cut free, it pays 2 parts and 100 points, and isn't one of the landing's caches.
