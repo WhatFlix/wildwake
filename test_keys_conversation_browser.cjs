@@ -1,5 +1,7 @@
 // Real /play modules with fictional local fixtures only. Missions injected below test the page event boundary.
 const {test,expect}=require('@playwright/test'),fs=require('node:fs');
+// A test that sets its own time gets it scaled as the config scales the default: three times on CI's slower runners.
+const {SLOW}=require('./playwright.config.cjs'),allow=ms=>test.setTimeout(ms*SLOW);
 const snapshot={ok:true,available:true,fetched_at:'2026-11-12T12:00:00Z',constellations:[{id:'sector',name:'Fictional sector',supported:true}],coins:[
  {id:'haven',name:'Haven',rank:1,price:1,market_cap:100000,change_24h:1,labels:[],home:'sector'},
  {id:'wild',name:'Wild',rank:2,price:1,market_cap:50000,change_24h:15,labels:[],home:'sector'}]};
@@ -33,7 +35,7 @@ async function face(page,id){await page.evaluate(id=>{const r=SebKeysView.run.st
 async function event(page,e){await page.evaluate(e=>{const run=SebKeysView.run,step=run.step;run.step=(...a)=>{step(...a);run.state.events.push(e);run.step=step;};},e);await page.clock.runFor(100);}
 
 test('crew conversation pauses, offers choices, saves a favour and only turns it in after a successful new mission',async({page})=>{
- test.setTimeout(60000);const errors=await open(page);await deck(page);await face(page,'tam');
+ allow(60000);const errors=await open(page);await deck(page);await face(page,'tam');
  await page.keyboard.press('e');await expect(page.locator('#keys-conversation')).toBeVisible();
  expect(await page.evaluate(()=>SebKeysView.state().paused)).toBe(true);
  await page.keyboard.press('Tab');await expect(page.locator('[data-conversation=weather]')).toBeFocused();
@@ -55,7 +57,7 @@ test('crew conversation pauses, offers choices, saves a favour and only turns it
 test('every person aboard is talkable; gamepad navigation works and a blocked save never accepts a favour',async({page})=>{
  // Eleven conversations on the deck, each drawn at the window's size: about 45 seconds on a phone and 85 on a desktop
  // window on a fast machine, and longer on GitHub's runner.
- test.setTimeout(180000);const errors=await open(page);await deck(page);
+ allow(180000);const errors=await open(page);await deck(page);
  for(const id of ['isa','tam','pip','marlow','wren','ade','bryn','cass','dov','effie','fen']){
   await face(page,id);await page.locator('#keys-talk').click();expect(await page.evaluate(()=>SebKeysView.conversation().person)).toBe(id);
   await expect(page.locator('#keys-conversation-choices button')).toHaveCount(2);await expect(page.locator('[data-conversation=accept]')).toBeVisible();
