@@ -123,6 +123,10 @@ function build(snapshot,seed,{packed=false}={}){
 // corona, its world a fixed way out and the world's moons, clear of the next system's. The core stays where it is, and
 // the pushes are the same for the same galaxy, so a galaxy's code still makes the same galaxy. A galaxy built packed
 // (build's third argument) is left as placed, as every galaxy was before: the tests use it for crowded layouts.
+//
+// It holds for galaxies of up to about 200 systems, which is far more than the game flies. Past about 250 the disc is
+// full: the rounds run out with some stars still a little closer than SPACING, and every round compares every pair, so
+// it gets slow as well. A much bigger galaxy would want a bigger disc first.
 const SPACING=150;
 function spread(systems){
  const rim=GALAXY.rim*1.35;

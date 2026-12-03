@@ -99,11 +99,31 @@ test('Wildwake starts on a card that says it\'s only a game, then builds the gal
 
 // The sky is the Milky Way (static/keys/sky/milky_way.webp, ESA's Gaia map; docs/CREDITS.md): loaded from the game's own
 // files, drawn behind the galaxy, and reflected where the look is rich.
-test('the sky is the Milky Way, from the game\'s own files',async({page})=>{
+test('the sky is the Milky Way, from the game\'s own files, and the rich look reflects it',async({page})=>{
  allow(60000);
+ const asked=[];page.on('request',r=>{if(r.url().includes('/sky/'))asked.push(new URL(r.url()).pathname);});
  const {errors}=await open(page,()=>snapshot(),'?quality=high');
  await begin(page);const now=await until(page,s=>s.scene&&s.scene.milkyWay);
- expect(now.scene).toMatchObject({milkyWay:true,sky:true});expect(errors).toEqual([]);
+ expect(now.scene).toMatchObject({milkyWay:true,sky:true,reflects:true});expect(asked).toEqual(['/static/keys/sky/milky_way.webp']);expect(errors).toEqual([]);
+});
+
+test('the low look, for a browser drawing without a graphics card, never asks for the sky\'s picture and has no sky to pay for',async({page})=>{
+ allow(60000);
+ const asked=[];page.on('request',r=>{if(r.url().includes('/sky/'))asked.push(new URL(r.url()).pathname);});
+ const {errors}=await open(page,()=>snapshot(),'?quality=low');
+ await begin(page);await page.clock.runFor(1000);
+ const now=await view(page);expect(now.scene).toMatchObject({quality:'low',milkyWay:false,sky:false,reflects:false});
+ expect(asked).toEqual([]);expect(errors).toEqual([]);
+});
+
+test('when the sky\'s picture can\'t be had, the baked nebula sky stands in, and the rich look reflects that',async({page})=>{
+ allow(60000);
+ // The picture is asked for under a name that isn't among the game's files, so the answer is a 404.
+ await page.addInitScript(()=>{const d=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');
+  Object.defineProperty(HTMLImageElement.prototype,'src',{configurable:true,get(){return d.get.call(this);},set(v){d.set.call(this,String(v).includes('/sky/')?v+'.missing':v);}});});
+ const {errors}=await open(page,()=>snapshot(),'?quality=high');
+ await begin(page);const now=await until(page,s=>s.scene&&s.scene.sky);
+ expect(now.scene).toMatchObject({milkyWay:false,sky:true,reflects:true});expect(errors).toEqual([]);
 });
 
 test('arrow keys turn and W thrusts; T chooses the next system along a lane and J jumps there',async({page})=>{

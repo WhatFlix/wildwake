@@ -1,0 +1,15 @@
+milky_way.webp
+
+Gaia's sky in colour (equirectangular projection), from the European Space Agency:
+https://sci.esa.int/web/gaia/-/60196-gaia-s-sky-in-colour-equirectangular-projection
+File: ESA_Gaia_DR2_AllSky_Brightness_Colour_Cartesian_2000x1000.png
+
+Credit: ESA/Gaia/DPAC
+Acknowledgement: Gaia Data Processing and Analysis Consortium (DPAC); A. Moitinho / A. F. Silva / M. Barros /
+C. Barata, University of Lisbon, Portugal; H. Savietto, Fork Research, Portugal.
+
+Licence: Creative Commons Attribution-ShareAlike 3.0 IGO (CC BY-SA 3.0 IGO)
+https://creativecommons.org/licenses/by-sa/3.0/igo/
+
+Changed: saved as WebP, which loses a little detail. Nothing else: not cropped, recoloured, retouched or reprojected.
+This WebP file is shared under the same licence.

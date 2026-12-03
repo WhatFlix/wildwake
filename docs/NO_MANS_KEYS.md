@@ -1607,7 +1607,9 @@ vendored file (see `static/vendor/README.md`).
 
 **The look** (`static/keys/look.js`). Seb asked for the game to look really high end. Everything here is decorative and
 changes nothing in a run.
-- **The sky:** a nebula of indigo, violet and teal gas with dark lanes of dust, a faint warm glow at the heart of a
+- **The sky:** ESA's Gaia map of the Milky Way (`static/keys/sky/milky_way.webp`, credited in `docs/CREDITS.md`), its
+  bright band along the galaxy's disc, the same in every run; the rich look's metal and glass reflect it. The low look
+  never loads it. If the picture can't be had, the sky is the one baked on the device, different for each run: a nebula of indigo, violet and teal gas with dark lanes of dust, a faint warm glow at the heart of a
   band of stars, and thousands of faint stars. It is drawn on the graphics card once per galaxy into a cube map, and
   the ship's metal and glass reflect it.
 - **Light:** filmic tone mapping, so bright lights roll off to white rather than clipping, and bloom, so stars,

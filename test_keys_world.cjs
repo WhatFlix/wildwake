@@ -189,6 +189,14 @@ test('every two stars have room, every world is clear of the next system, and a 
  // Packed as before, practice galaxy 181 has a world inside another system's star: the case this guards against.
  assert.ok(roomy(World.practice(181,{packed:true})).worlds<0);assert.ok(roomy(World.practice(181)).worlds>=60);
  assert.deepEqual(World.practice(7),World.practice(7));assert.deepEqual(World.build(big(100),5),World.build(big(100),5));
+ // A lopsided galaxy, nearly all of it in one sector, has room too.
+ const lopsided={...big(200),coins:big(200).coins.map((c,i)=>({...c,home:i?(i%20?'ch-a':'ch-b'):null}))};
+ for(const seed of [1,2,3]){const {stars,worlds}=roomy(World.build(lopsided,seed));assert.ok(stars>=World.SPACING-.05,'lopsided '+seed+': '+stars.toFixed(2));assert.ok(worlds>=60);}
+ // The lanes are laid after the stars are spread, and still reach every system; new weather keeps every star where it is.
+ for(const g of galaxies){const seen=new Set([0]),todo=[0];while(todo.length){const i=todo.pop();for(const n of World.neighbours(g,i))if(!seen.has(n)){seen.add(n);todo.push(n);}}
+  assert.equal(seen.size,g.systems.length,g.code);}
+ const before=World.build(big(100),9),after=World.shift(before,{...big(100),coins:big(100).coins.map(c=>({...c,change_24h:-c.change_24h*3})),fetched_at:'2026-12-01T00:05:00Z'}).galaxy;
+ assert.deepEqual(after.systems.map(s=>[s.x,s.y,s.z]),before.systems.map(s=>[s.x,s.y,s.z]));assert.deepEqual(after.lanes,before.lanes);
  // The core stays at the middle, and nothing is pushed far past the rim.
  for(const g of galaxies){assert.deepEqual([g.systems[0].x,g.systems[0].z],[0,0]);
   for(const s of g.systems)assert.ok(Math.hypot(s.x,s.z)<=World.GALAXY.rim*1.35+.01);}
