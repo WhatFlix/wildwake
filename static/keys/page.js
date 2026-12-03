@@ -362,7 +362,7 @@ function hud(){
  el("keys-storm").textContent=storyOf(sys);
  const age=el("keys-age"),line=ageLine(sys);age.hidden=!line;age.textContent=line;
  // When the space weather was read is always on screen. The run's code is behind More.
- el("keys-source").textContent="Space weather from "+when(galaxy.at)+": it changes every quarter of an hour.";
+ el("keys-source").textContent="Space weather, read "+when(galaxy.at)+".";
  el("keys-run").textContent="Run "+galaxy.code+".";
  const t=g.jump?g.jump.to:g.target,jump=el("keys-jump");
  if(t===null||t===undefined){el("keys-target").textContent=phone?"Next system: tap Next, or a star a lane leads to.":"Next system: press T, or click a star a lane leads to.";jump.disabled=true;}

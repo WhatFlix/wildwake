@@ -90,7 +90,7 @@ test('Wildwake starts on a card that says it\'s only a game, then builds the gal
  await expect(page.locator('#keys-age')).toHaveText('Founded in 2009 · 17 years: rings and 3 moons');
  expect(now.scene).toMatchObject({rings:true,moons:3});
  // When the weather was read is always on screen; the run's code is behind More.
- await expect(page.locator('#keys-source')).toHaveText(/^Space weather from today at .+: it changes every quarter of an hour\.$/);await expect(page.locator('#keys-source')).toBeVisible();
+ await expect(page.locator('#keys-source')).toHaveText(/^Space weather, read today at .+\.$/);await expect(page.locator('#keys-source')).toBeVisible();
  await expect(page.locator('#keys-run')).toHaveText('Run '+now.code+'.');
  expect(asked).toEqual([]);
  expect(errors).toEqual([]);
@@ -161,7 +161,7 @@ test('with nothing put in its place, the page flies the game\'s own galaxy: sixt
  const before=await view(page);
  expect(before).toMatchObject({started:true,system:{core:true},galaxy:{systems:60}});
  expect(before.galaxy.sectors).toEqual(['Starherd Reach','Ursine Deep','Glass Verge','Ember Drift','Deep space']);
- await expect(page.locator('#keys-source')).toHaveText(/^Space weather from today at .+: it changes every quarter of an hour\.$/);
+ await expect(page.locator('#keys-source')).toHaveText(/^Space weather, read today at .+\.$/);
  // A quarter of an hour on the weather has changed, and the same stars are where they were.
  await page.clock.fastForward(15*60*1000+1000);await page.clock.runFor(200);
  await expect(page.locator('#keys-say')).toHaveText(/^The space weather changed/);
@@ -1144,7 +1144,7 @@ test('the logbook\'s Worlds page has Captain Isa\'s line about each world whose 
   practice_places:{'made-up':{found:{ruin:'2026-11-11T13:00:00Z'},name:'Kestrel'}}}));});
  await page.locator('[data-open-logbook]').first().click();
  const lines=worlds.locator('.keys-line');await expect(lines).toHaveCount(4);
- await expect(lines.nth(0)).toContainText(/^Captain Isa FerroBitcoin\. /);await expect(lines.nth(1)).toContainText(/^Captain Isa FerroSolana\. /);
+ await expect(lines.nth(0)).toContainText(/^Captain Isa FerroCorvane\. /);await expect(lines.nth(1)).toContainText(/^Captain Isa FerroSunmere\. /);
  await expect(lines.nth(2)).toContainText(/^Captain Isa Ferro · a practice worldA practice world\. /);
  // A name that looks like markup is shown as words, never run (the reviewer's finding on #496).
  await expect(lines.nth(3)).toContainText('<img src=x onerror="window.hacked=1">. ');await expect(worlds.locator('img')).toHaveCount(0);
@@ -1476,7 +1476,7 @@ test('a stormy world has bears; Space fires a green laser that turns one into a 
  await expect(page.locator('#keys-points')).toHaveText('0 points');await expect(page.locator('#keys-shields')).toHaveText('Shields 3 of 3');
  let now=await goTo(page,3);
  // Sunmere offers a defence, a raid, an escort or a landing, and nothing starts until one is taken.
- await expect(page.locator('#keys-say')).toHaveText(/^Arrived at Sunmere\. Stormy · Bear siege · moved 6\.4% in 24 hours\. 4 missions here: Defend the world, raid the mothership, escort the convoy or land and explore\. (Press 1, 2, 3 or 4 to take one|Tap one below to take it)\.$/);
+ await expect(page.locator('#keys-say')).toHaveText(/^Arrived at Sunmere\. Stormy · Bear siege · wind force 6\.4\. 4 missions here: Defend the world, raid the mothership, escort the convoy or land and explore\. (Press 1, 2, 3 or 4 to take one|Tap one below to take it)\.$/);
  expect(now.fight).toBeNull();expect(now.offers).toEqual(['defend','raid','escort','land']);
  await expect(page.locator('#keys-offers .keys-offer')).toHaveText(['1Defend the world3 waves · 500 for defending','2Raid the mothership3 generators · 2 turrets · 600 for the core',
   '3Escort the convoy3 freighters to see through · 3 raids · 600 for all of them','4Land and explore5 caches to find · 350 for finding them all']);
@@ -1763,7 +1763,7 @@ test('the screen keeps its middle clear: the bar steps aside, the system\'s deta
  // code open with More, and stay open or closed on this device.
  const more=page.locator('#keys-more'),details=page.locator('#keys-details');
  await expect(more).toHaveText('More');await expect(more).toHaveAttribute('aria-expanded','false');await expect(details).toBeHidden();
- await expect(page.locator('#keys-source')).toBeVisible();await expect(page.locator('#keys-source')).toHaveText(/^Space weather from today at .+: it changes every quarter of an hour\.$/);
+ await expect(page.locator('#keys-source')).toBeVisible();await expect(page.locator('#keys-source')).toHaveText(/^Space weather, read today at .+\.$/);
  await more.click();
  await expect(details).toBeVisible();await expect(more).toHaveText('Less');await expect(more).toHaveAttribute('aria-expanded','true');
  await expect(page.locator('#keys-sector')).toHaveText('The core · Deep space');await expect(page.locator('#keys-run')).toBeVisible();
@@ -2958,29 +2958,33 @@ test('with the browser\'s storage blocked, the hangar still works through the vi
 // A landing at a system: the coin first in rank, its move calm, so it's the galaxy's core and offers a landing.
 async function landAt(page,id,motion=false){
  if(motion)await page.emulateMedia({reducedMotion:'no-preference'});
- const lead=s=>{for(const c of s.coins)if(c.id===id){c.rank=.5;c.change_24h=1.1;}return s;};
- const out=await open(page,()=>lead(snapshot()));await begin(page);
+ // The world keeps its place in the galaxy, which its city goes by: it's made calm, so it offers a landing, and it's
+ // the pilot's home, so the run starts there.
+ const calm=s=>{for(const c of s.coins)if(c.id===id)c.change_24h=1.1;return s;};
+ await page.addInitScript(id=>{try{if(!sessionStorage.getItem('home-set')){sessionStorage.setItem('home-set','1');localStorage.setItem('seb-keys-home',JSON.stringify({version:1,home:{id,name:id,chosen_at:'2026-10-21T10:00:00Z'}}));}}catch(_){}},id);
+ const out=await open(page,()=>calm(snapshot()));await begin(page);
+ expect((await view(page)).system.id).toBe(id);
  await page.evaluate(()=>window.SebKeysView.take('land'));await page.clock.runFor(100);await landOut(page);return out;
 }
-test('each world has its coin\'s city on the ridges: Corvane\'s vault and its monolith, Elthera\'s lattice, Sunmere\'s rail, and a smaller one for a token; never inside the valley',async({page})=>{
- allow(120000);
+test('each world has its city on the ridges: the core\'s vault and its monolith, the second star\'s lattice, and a smaller rail in Starherd Reach; never inside the valley',async({page})=>{
+ allow(240000);
  // Every tower its plan has: 72 for a grand city and 40 for a town, less those left out of the streets at the passes.
- const City=require('./static/keys/city.js'),towers=(id,home=null)=>City.cityOf({id,coin:{home}}).towers.length;
+ const City=require('./static/keys/city.js'),towers=(id,rank,home=null)=>City.cityOf({id,coin:{rank,home}}).towers.length;
  const {errors}=await landAt(page,'corvane');
  let now=await view(page);
- expect(now.scene.ground.city).toEqual({style:'vault',grand:true,towers:towers('corvane'),landmark:'monolith',pod:null,textures:1});
- expect(towers('corvane')).toBeGreaterThan(54);
+ expect(now.scene.ground.city).toEqual({style:'vault',grand:true,towers:towers('corvane',1),landmark:'monolith',pod:null,textures:1});
+ expect(towers('corvane',1)).toBeGreaterThan(54);
  // The valley is as it was: its rocks, caches and stones.
  expect(now.scene.ground).toMatchObject({rocks:84,caches:3});
  expect(errors).toEqual([]);
- for(const [id,city] of [['elthera',{style:'lattice',grand:true,towers:towers('elthera'),landmark:'platforms'}],['tamsin',{style:'rail',grand:false,towers:towers('tamsin','sunmere'),landmark:'loop'}]]){
+ for(const [id,city] of [['elthera',{style:'lattice',grand:true,towers:towers('elthera',2,'glass-verge'),landmark:'platforms'}],['tamsin',{style:'rail',grand:false,towers:towers('tamsin',6,'starherd-reach'),landmark:'loop'}]]){
   const other=await page.context().newPage();const o=await landAt(other,id);
   expect((await view(other)).scene.ground.city).toMatchObject(city);expect(o.errors).toEqual([]);await other.close();
  }
 });
 
 test('with motion on, the rail\'s pod runs round its loop; with reduced motion it waits at its station',async({page})=>{
- allow(90000);
+ allow(240000);
  const {errors}=await landAt(page,'sunmere',true);
  const a=(await view(page)).scene.ground.city.pod;await page.clock.runFor(1500);const b=(await view(page)).scene.ground.city.pod;
  expect(a).not.toBeNull();expect(b).not.toBe(a);

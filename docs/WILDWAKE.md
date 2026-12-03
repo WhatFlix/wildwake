@@ -122,8 +122,8 @@ Seb asked for a clearer screen, with what matters pushed to the side, a map at t
 from the cockpit. Everything on it only shows what the run already knows, and changes nothing in it.
 
 - **The middle is kept for flying.** While a run is on, the site's bar steps aside and the galaxy has the whole screen.
-  - **Top left:** the system you're in, with its storm and when the weather was read ("Space weather from
-    today at 3:45 PM: it changes every quarter of an hour."). Where it is, its world's age and the run's code
+  - **Top left:** the system you're in, with its storm and when the weather was read ("Space weather, read
+    today at 3:45 PM."). Where it is, its world's age and the run's code
     open with More, and the device remembers whether they're open. On phones narrower than 360 pixels the name is a
     size smaller, so it stays whole beside More.
   - **Top right:** the points, the shields, the view, Pause and Leave. On a phone the three buttons sit over the points,
