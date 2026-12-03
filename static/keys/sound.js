@@ -72,7 +72,19 @@ export function createSound(){
   s.connect(fl);fl.connect(g);g.connect(master);s.start(at);s.stop(at+dur+.02);
  }
  const SOUNDS={
-  fire:t=>tone(t,{type:"square",f:1250,to:260,dur:.075,gain:.05,filter:3200}),
+  fire:(t,e)=>{
+   if(e&&e.frame){
+    // On-foot sidearm: layered transient crack + low sub-thump + energy snap, tuned per weapon frame.
+    const heavy=e.frame==="scatter",rail=e.frame==="lance",fast=e.frame==="repeater";
+    rush(t,{dur:heavy?.16:rail?.14:.095,gain:heavy?.24:.16,type:"bandpass",f:rail?4200:heavy?1100:2600,to:heavy?240:650,q:.9,attack:.002});
+    tone(t,{type:"sine",f:heavy?155:rail?220:190,to:heavy?42:58,dur:heavy?.18:.10,gain:heavy?.32:fast?.17:.24,attack:.002});
+    tone(t,{type:rail?"sawtooth":"triangle",f:rail?1850:fast?980:780,to:rail?280:160,dur:rail?.12:.065,gain:rail?.11:.08,attack:.002,filter:3600});
+    return;
+   }
+   // Ship laser in space: crisp high-energy pulse with a subtle low punch.
+   tone(t,{type:"square",f:1250,to:260,dur:.075,gain:.05,filter:3200});
+   tone(t,{type:"sine",f:210,to:85,dur:.06,gain:.05,attack:.002});
+  },
   bull:(t,e)=>{
    const base=NOTE(76+(Math.min(4,e.combo||1)-1)*2);
    tone(t,{type:"triangle",f:base,dur:.16,gain:.15});tone(t+.055,{type:"triangle",f:base*1.5,dur:.22,gain:.11});

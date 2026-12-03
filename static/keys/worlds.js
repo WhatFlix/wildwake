@@ -273,3 +273,38 @@ export function generatePlanetMaps(sys,width=512,height=256){
  }
  return {profile,width,height,albedo,normal,night,clouds};
 }
+
+// Ground-level biome palettes matched 1-to-1 with each orbital archetype so landing on a temperate, oceanic, arid,
+// frozen or highland world feels like stepping onto that exact planet rather than the same monochrome bowl.
+const BIOMES={
+ temperate:{
+  zenith:"#123268",horizon:"#8bc2e8",sunGlow:"#ffe5b0",fog:"#9ecae6",
+  base:"#3f6638",drift:"#6a8248",vein:"#75664e",rock:"#4e504c",layer:"#727068",high:"#cdd8de",
+  roughness:.92,aurora:0,cloudTint:"#f4f8fc",prop:"meadow",propA:"#47783e",propB:"#6e914a",
+ },
+ oceanic:{
+  zenith:"#0c3866",horizon:"#86d2dc",sunGlow:"#fff0c4",fog:"#97d8e0",
+  base:"#c8b68e",drift:"#dfd2b0",vein:"#3a7882",rock:"#2a343e",layer:"#4c5a66",high:"#b8c6ce",
+  roughness:.82,aurora:0,cloudTint:"#f2fbfc",prop:"basalt",propA:"#2d3944",propB:"#487c86",
+ },
+ arid:{
+  zenith:"#1b3a60",horizon:"#e0b07e",sunGlow:"#ffd49a",fog:"#ddb48c",
+  base:"#b67746",drift:"#d6a168",vein:"#8c4a2e",rock:"#6a3a26",layer:"#c88b5a",high:"#dfd0b8",
+  roughness:.95,aurora:0,cloudTint:"#faefe2",prop:"mesa",propA:"#8f4c30",propB:"#c48454",
+ },
+ frozen:{
+  zenith:"#0b1a3d",horizon:"#9ec6e0",sunGlow:"#dff0ff",fog:"#a8cee6",
+  base:"#cad8e4",drift:"#e6f0f8",vein:"#4c80ac",rock:"#2e3c4c",layer:"#647a90",high:"#f2f8ff",
+  roughness:.76,aurora:1,cloudTint:"#e8f4fc",prop:"ice",propA:"#6ec0e8",propB:"#c8ecff",
+ },
+ highland:{
+  zenith:"#161c46",horizon:"#96a0d2",sunGlow:"#ffe2c2",fog:"#9fa8d2",
+  base:"#494b62",drift:"#69647c",vein:"#586678",rock:"#262632",layer:"#504e64",high:"#cfd6e4",
+  roughness:.90,aurora:0,cloudTint:"#eaeaf8",prop:"crag",propA:"#2c2d3a",propB:"#585a72",
+ },
+};
+export function surfaceBiome(sys){
+ const p=worldProfile(sys),b=BIOMES[p.archetype]||BIOMES.temperate;
+ return {archetype:p.archetype,...b,clouds:p.clouds.cover};
+}
+

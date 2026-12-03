@@ -47,7 +47,7 @@
 // don't tumble. A mothership's shield and cells don't pulse, it doesn't burn as it breaks up (its lights dim instead),
 // and its blast doesn't spread, only glowing and fading where it was.
 import * as THREE from "../vendor/three.module.min.js";
-import {QUALITY,qualityFor,bakeSky,createPost,corona,atmosphere,planetTextures,worldMaterial,cloudMaterial,rimMaterial,spikeTexture,rockGeometry,headlights,wreckParts,mothershipParts,ribbon,
+import {QUALITY,qualityFor,bakeSky,deepSpaceBackdrop,createPost,corona,atmosphere,planetTextures,worldMaterial,cloudMaterial,rimMaterial,spikeTexture,rockGeometry,headlights,wreckParts,mothershipParts,ribbon,
  ringBands,ringGeometry,ringMaterial,moonTexture} from "./look.js";
 import {createCockpit,COCKPIT_FOV} from "./cockpit.js";
 import {createSurface} from "./surface.js";
@@ -215,6 +215,8 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
  const deckScene=()=>{if(!deckView){deckView=createDeckView(renderer,{rich:Q.rich,shadow:Q.shadow,still,ship:deckShip,carrier:carrierMade,figure:buildCrew});deckView.setCrew(crewAboard);}return deckView;};
  // The crew aboard the carrier (static/keys/crew.js), drawn on the deck.
  function setCrew(list){crewAboard=Array.isArray(list)?list:[];deckView?.setCrew(crewAboard);}
+ // Deep-space starfield & subtle cosmic colour layered over the Gaia Milky Way so space feels luminous and deep.
+ const backdrop=Q.sky?deepSpaceBackdrop(17):null;if(backdrop)scene.add(backdrop);
  // A veil over the view in space, as the ship dives into its world's air and comes back out of it.
  const veil=new THREE.Mesh(new THREE.PlaneGeometry(4,4),new THREE.MeshBasicMaterial({color:"#ffffff",transparent:true,opacity:0,depthTest:false,depthWrite:false}));
  veil.position.z=-.3;veil.renderOrder=1000;veil.visible=false;camera.add(veil);
@@ -233,7 +235,7 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
    const cube=new THREE.WebGLCubeRenderTarget(Q.sky||512,{type:THREE.HalfFloatType}).fromEquirectangularTexture(renderer,map);map.dispose();
    let light=null;if(Q.sky){const pmrem=new THREE.PMREMGenerator(renderer);light=pmrem.fromCubemap(cube.texture);pmrem.dispose();}
    if(sky)sky.dispose();if(env)env.dispose();milky=cube;sky=Q.sky?cube:null;env=light;
-   scene.background=cube.texture;scene.backgroundIntensity=.7;scene.environment=env?env.texture:null;
+   scene.background=cube.texture;scene.backgroundIntensity=1.45;scene.environment=env?env.texture:null;
    cockpit.setSky(Q.sky?cube.texture:null,env?env.texture:null);picture="loaded";
   }catch(_){noPicture();}
  }
@@ -594,6 +596,7 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
    camera.position.copy(camPos);look.set(s.x+g.x*12,s.y+g.y*12-4,s.z+g.z*12);camera.lookAt(look);
   }
   camera.updateMatrixWorld();
+  if(backdrop)backdrop.position.copy(camera.position);
   // Each engine lays down its trail, bright while it thrusts; nothing is laid down mid-jump.
   const burn=state.jump?0:s.boosting?1:s.thrusting?.6:0;
   const nozzles=body.userData.nozzles;

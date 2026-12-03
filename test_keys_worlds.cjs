@@ -93,6 +93,27 @@ test('city lights shine on populated land only, never in the ocean, and stay off
  assert.equal(darkLit,0,'uninhabited world has dark night side with zero city lights');
 });
 
+test('surfaceBiome matches each orbital archetype 1-to-1 with distinct ground palettes, props and frozen aurora',async()=>{
+ const {worldProfile,surfaceBiome}=await worlds();
+ const seen=new Map();
+ for(let i=0;i<240;i++){
+  const sys={id:'probe-'+i,core:i===0,port:i===1,uncharted:i>120,coin:{rank:i+1},age:{years:(i%15)+1},world:{hue:(i*37)%360,clouds:i%2===0}};
+  const p=worldProfile(sys),b=surfaceBiome(sys);
+  assert.equal(b.archetype,p.archetype);
+  assert.deepEqual(b,surfaceBiome(sys),'deterministic per system');
+  if(!seen.has(b.archetype))seen.set(b.archetype,b);
+ }
+ for(const arch of ['temperate','oceanic','arid','frozen','highland']){
+  assert.ok(seen.has(arch),'covered archetype: '+arch);
+ }
+ const bases=new Set([...seen.values()].map(b=>b.base));
+ const props=new Set([...seen.values()].map(b=>b.prop));
+ assert.equal(bases.size,5,'every archetype has its own ground base colour');
+ assert.equal(props.size,5,'every archetype has its own surface prop silhouette');
+ assert.equal(seen.get('frozen').aurora,1,'frozen worlds show polar aurora');
+ assert.equal(seen.get('arid').aurora,0,'arid worlds have no aurora');
+});
+
 test('worlds.js reads and sends nothing and keeps no market or money words',()=>{
  const src=fs.readFileSync(path.join(__dirname,'static/keys/worlds.js'),'utf8');
  assert.ok(!/\b(fetch|XMLHttpRequest|WebSocket|localStorage|document|window)\b/.test(src.replace(/\/\/.*$/gm,'')));

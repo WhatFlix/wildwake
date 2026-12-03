@@ -106,6 +106,47 @@ export function constellations(r){
  }
  return out;
 }
+// Deep-space starfield and a whisper of cosmic colour layered additively over ESA's Gaia Milky Way sky so space
+// reads rich, deep and alive without modifying the Gaia file itself (CC BY-SA 3.0 IGO; docs/CREDITS.md).
+const MIST_VERTEX=`varying vec3 vDir;void main(){vDir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
+const MIST_FRAGMENT=`varying vec3 vDir;
+${NOISE}
+void main(){
+ vec3 d=normalize(vDir);
+ float band=exp(-pow(d.y*2.6+.25*sin(d.x*2.1+d.z*1.7),2.));
+ float n=fbm(d*2.2+vec3(1.3,2.7,4.1)),w=fbm(d*4.6+n*1.4);
+ vec3 cool=vec3(.02,.19,.28)*smoothstep(.35,.82,n)*(.35+.65*band);
+ vec3 deep=vec3(.07,.05,.24)*smoothstep(.30,.85,w)*(.45+.55*band);
+ vec3 warm=vec3(.24,.13,.06)*smoothstep(.58,.92,n*w)*band;
+ gl_FragColor=vec4((cool+deep+warm)*.65,1.);
+}`;
+export function deepSpaceBackdrop(seed=17){
+ const group=new THREE.Group();
+ // Subtle cosmic mist dome (BackSide, additive so the Milky Way's dust rifts stay sharp underneath).
+ const mist=new THREE.Mesh(new THREE.SphereGeometry(5200,36,20),new THREE.ShaderMaterial({
+  vertexShader:MIST_VERTEX,fragmentShader:MIST_FRAGMENT,side:THREE.BackSide,depthWrite:false,transparent:true,blending:THREE.AdditiveBlending}));
+ mist.renderOrder=-20;group.add(mist);
+ // 2,400 crisp astronomical stars across the whole sky, gently denser along the galactic band.
+ const N=2400,pos=new Float32Array(N*3),col=new Float32Array(N*3);
+ let s=(seed>>>0)||1;const rand=()=>(s=(Math.imul(s,1664525)+101394223)>>>0)/4294967296;
+ const palette=[[0.72,0.88,1.0],[0.62,0.95,1.0],[1.0,0.96,0.86],[1.0,0.84,0.62],[0.86,0.82,1.0]];
+ for(let i=0;i<N;i++){
+  const u=rand()*Math.PI*2;
+  let y=rand()*2-1;
+  if(rand()<.45)y*=y*Math.sign(y)*.48; // denser near the galactic equator
+  const r=Math.sqrt(Math.max(0,1-y*y)),R=5000;
+  pos[i*3]=Math.cos(u)*r*R;pos[i*3+1]=y*R;pos[i*3+2]=Math.sin(u)*r*R;
+  const tint=palette[Math.floor(rand()*palette.length)],mag=.38+Math.pow(rand(),2.6)*1.35;
+  col[i*3]=tint[0]*mag;col[i*3+1]=tint[1]*mag;col[i*3+2]=tint[2]*mag;
+ }
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute("position",new THREE.BufferAttribute(pos,3));geo.setAttribute("color",new THREE.BufferAttribute(col,3));
+ const stars=new THREE.Points(geo,new THREE.PointsMaterial({size:2.4,sizeAttenuation:false,vertexColors:true,transparent:true,opacity:.95,
+  blending:THREE.AdditiveBlending,depthWrite:false}));
+ stars.frustumCulled=false;stars.renderOrder=-19;group.add(stars);
+ return group;
+}
+
 // Draw the nebula sky once into a cube map: the sky a run has when the Milky Way's picture can't be had. The seed turns
 // the noise, places the two clouds and the constellations, so each such run's sky differs.
 export function bakeSky(renderer,size,seed=1){
