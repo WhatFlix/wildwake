@@ -97,6 +97,15 @@ test('Wildwake starts on a card that says it\'s only a game, then builds the gal
  expect(errors).toEqual([]);
 });
 
+// The sky is the Milky Way (static/keys/sky/milky_way.webp, ESA's Gaia map; docs/CREDITS.md): loaded from the game's own
+// files, drawn behind the galaxy, and reflected where the look is rich.
+test('the sky is the Milky Way, from the game\'s own files',async({page})=>{
+ allow(60000);
+ const {errors}=await open(page,()=>snapshot(),'?quality=high');
+ await begin(page);const now=await until(page,s=>s.scene&&s.scene.milkyWay);
+ expect(now.scene).toMatchObject({milkyWay:true,sky:true});expect(errors).toEqual([]);
+});
+
 test('arrow keys turn and W thrusts; T chooses the next system along a lane and J jumps there',async({page})=>{
  allow(60000);
  const {errors}=await open(page);await begin(page);

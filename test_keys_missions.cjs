@@ -218,8 +218,10 @@ test('passing another system never cuts a mission short: the ship stays in the m
  // With the run over, flying close to another star arrives there again.
  Object.assign(r.flight.ship,{x:star.x,y:star.y+10,z:star.z+10,vx:0,vy:0,vz:0,speed:0});
  run.step(.016,{});assert.equal(r.flight.system,near);
- // Practice galaxy 1 on run 1: salvaging at practice-30 takes the ship 3.2 units from practice-32's star.
- const galaxy=World.practice(1),home2=galaxy.systems.find(o=>o.id==='practice-30').index,other=galaxy.systems.find(o=>o.id==='practice-32');
+ // Practice galaxy 1 on run 1, packed as galaxies were before they were spread out (world.js, spread), so a saved or
+ // future layout can still bring a star this close: salvaging at practice-30 takes the ship 3.2 units from
+ // practice-32's star.
+ const galaxy=World.practice(1,{packed:true}),home2=galaxy.systems.find(o=>o.id==='practice-30').index,other=galaxy.systems.find(o=>o.id==='practice-32');
  const second=Fight.createRun({galaxy,seed:1,at:home2}),s=second.state;assert.equal(second.take('salvage'),true);
  const salvage=salvager(second),more=[];let closest=Infinity;
  for(let t=0;t<90&&s.fight;t+=.016){second.step(.016,salvage());more.push(...s.events);closest=Math.min(closest,dist(s.flight.ship,other));}
@@ -447,9 +449,10 @@ test('a raid\'s mothership: its core in its spine, its generators on its flanks 
    assert.ok(dist(h,f.world)>f.world.r+h.r+40,'clear of the world');
   }
  }
- // Practice galaxy 43 on run 43: tried only round its world at its usual distance, the mothership at practice-26 would
- // hang 56 units from practice-24's star, closer than it may. It's tried further out until it's clear of every star.
- const galaxy=World.practice(43),home=galaxy.systems.find(o=>o.id==='practice-26').index,other=galaxy.systems.find(o=>o.id==='practice-24');
+ // Practice galaxy 43 on run 43, packed as galaxies were before they were spread out: tried only round its world at
+ // its usual distance, the mothership at practice-26 would hang 56 units from practice-24's star, closer than it may.
+ // It's tried further out until it's clear of every star.
+ const galaxy=World.practice(43,{packed:true}),home=galaxy.systems.find(o=>o.id==='practice-26').index,other=galaxy.systems.find(o=>o.id==='practice-24');
  const lay=()=>{const run=Fight.createRun({galaxy,seed:43,at:home});assert.equal(run.take('raid'),true);return run.state.fight.mothership;};
  const clear=(m,o)=>dist(m,o)-World.starRadius(o);
  const rings=Missions.MOTHER.rings;let close;try{Missions.MOTHER.rings=1;close=lay();}finally{Missions.MOTHER.rings=rings;}const far=lay();

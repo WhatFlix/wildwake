@@ -166,3 +166,30 @@ test('the page keeps only the view (in the ship, on foot and at the rover\'s whe
  assert.deepEqual([...source.matchAll(/\bkeep\("(\w+)"/g)].map(m=>m[1]).sort(),['best','details','driveview','footview','invert','snapshot','sound','sticks','view']);
  assert.deepEqual([...source.matchAll(/\bkept\("(\w+)"/g)].map(m=>m[1]).sort(),['best','details','driveview','footview','invert','snapshot','sound','sticks','view']);
 });
+
+// Room for every system (world.js, spread). Placed at random in a sector, two stars could sit almost on top of each
+// other and a world inside the next system's star or world, and their lights flashed as each was drawn in front. So
+// every two stars are at least SPACING apart and every world is well clear of every other system's star and world, in
+// small and large galaxies alike; and the same seed still makes the same galaxy.
+test('every two stars have room, every world is clear of the next system, and a galaxy is still the same for its seed',()=>{
+ const roomy=g=>{const s=g.systems;let stars=Infinity,worlds=Infinity;
+  for(let i=0;i<s.length;i++)for(let j=i+1;j<s.length;j++){
+   const a=s[i],b=s[j],d=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y,p.z-q.z),wa=World.worldAt(a),wb=World.worldAt(b);
+   stars=Math.min(stars,d(a,b));
+   worlds=Math.min(worlds,d(wa,b)-wa.r-World.starRadius(b),d(wb,a)-wb.r-World.starRadius(a),d(wa,wb)-wa.r-wb.r);
+  }
+  return {stars,worlds};};
+ const big=n=>({ok:true,fetched_at:'2026-12-01T00:00:00Z',constellations:['a','b','c','d','e'].map(x=>({id:'ch-'+x,name:x,supported:true})),
+  coins:Array.from({length:n},(_,i)=>({id:'c'+i,name:'C'+i,symbol:'',rank:i+1,market_cap:1e12/Math.pow(i+1,1.4),change_24h:(i%9)-4,home:i?'ch-'+'abcde'[i%5]:null}))});
+ const galaxies=[...Array.from({length:40},(_,i)=>World.practice(i+1)),...[100,200].flatMap(n=>[1,2,3].map(seed=>World.build(big(n),seed)))];
+ for(const g of galaxies){const {stars,worlds}=roomy(g);
+  assert.ok(stars>=World.SPACING-.05,g.code+': two stars '+stars.toFixed(1)+' apart');
+  assert.ok(worlds>=60,g.code+': a world '+worlds.toFixed(1)+' from the next system');
+ }
+ // Packed as before, practice galaxy 181 has a world inside another system's star: the case this guards against.
+ assert.ok(roomy(World.practice(181,{packed:true})).worlds<0);assert.ok(roomy(World.practice(181)).worlds>=60);
+ assert.deepEqual(World.practice(7),World.practice(7));assert.deepEqual(World.build(big(100),5),World.build(big(100),5));
+ // The core stays at the middle, and nothing is pushed far past the rim.
+ for(const g of galaxies){assert.deepEqual([g.systems[0].x,g.systems[0].z],[0,0]);
+  for(const s of g.systems)assert.ok(Math.hypot(s.x,s.z)<=World.GALAXY.rim*1.35+.01);}
+});
