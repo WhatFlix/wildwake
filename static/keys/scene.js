@@ -69,7 +69,8 @@ const MAX_SEAMS=6;
 // A mothership's bolts and the light of its cells, core and shield are the bears' amber; a hit on one of its targets
 // throws hot amber-white.
 const BOLT=new THREE.Color("#ffb35c");SPARK.bolt=BOLT;SPARK.target=new THREE.Color("#ffe3b8");SPARK.shield=new THREE.Color("#ffe2b0");SPARK.core=new THREE.Color("#fff4dc");
-const MAX_TARGETS=12,MAX_BOLTS=12,MAX_FIRES=8;
+SPARK.hush=new THREE.Color("#c8e8ff");SPARK.shatter=new THREE.Color("#f0d8ff");
+const MAX_TARGETS=12,MAX_BOLTS=12,MAX_FIRES=8,MAX_HUSH=16,MAX_LANCES=16;
 
 // A world's surface, drawn once on a small canvas from the coin's own seed: bands, spots, swirls or continents.
 function worldTexture(sys){
@@ -958,7 +959,101 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
   for(const [mesh,n] of [[freighterMesh,ships],[anomalyMesh,lights],[reachMesh,rings]]){mesh.count=n;mesh.visible=n>0;mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;}
   gateMesh.count=gates;gateMesh.visible=gates>0;gateMesh.instanceMatrix.needsUpdate=true;if(gateMesh.instanceColor)gateMesh.instanceColor.needsUpdate=true;
   podGlowGeo.setDrawRange(0,glows);podGlowGeo.attributes.position.needsUpdate=true;podGlowGeo.attributes.color.needsUpdate=true;podGlow.visible=glows>0;
-  counts={...counts,gates,convoy:ships,anomalies:lights,beacon:beaconRing.visible,eye:eye.visible,rocks,pods:parts+paints+rares,rare:rares,...wreckDraw(salvage?f:null,t,game.time),...whaleLight(f,t),...motherDraw(f&&f.mothership?f:null,t,game),...carrierDraw(game,t)};
+  counts={...counts,gates,convoy:ships,anomalies:lights,beacon:beaconRing.visible,eye:eye.visible,rocks,pods:parts+paints+rares,rare:rares,...wreckDraw(salvage?f:null,t,game.time),...whaleLight(f,t),...motherDraw(f&&f.mothership?f:null,t,game),...hushDraw(f&&f.shoal?f:null,t,game),...carrierDraw(game,t)};
+ }
+ // The Hush (docs/PLAN.md, "The aliens: the Hush"): grown crystalline prisms with three angled glass blades, sleek
+ // darting shards, two-segment refracting light lances with a crystal bend node, and frost spines clinging to the ship.
+ function prismGeometry(){
+  const parts=[new THREE.OctahedronGeometry(1,0).scale(.76,1.48,.76)];
+  for(let i=0;i<3;i++){
+   const a=i/3*Math.PI*2,fin=new THREE.OctahedronGeometry(.58,0);
+   fin.scale(.22,1.15,.55);fin.rotateZ(.32);fin.rotateY(a);fin.translate(Math.cos(a)*.74,0,Math.sin(a)*.74);
+   parts.push(fin);
+  }
+  const p=[],n=[];
+  for(const raw of parts){
+   const g=raw.index?raw.toNonIndexed():raw,pa=g.attributes.position,na=g.attributes.normal;
+   for(let i=0;i<pa.count;i++){p.push(pa.getX(i),pa.getY(i),pa.getZ(i));n.push(na.getX(i),na.getY(i),na.getZ(i));}
+   raw.dispose();if(g!==raw)g.dispose();
+  }
+  const out=new THREE.BufferGeometry();
+  out.setAttribute("position",new THREE.Float32BufferAttribute(p,3));
+  out.setAttribute("normal",new THREE.Float32BufferAttribute(n,3));
+  return out;
+ }
+ const hushPrismMesh=new THREE.InstancedMesh(prismGeometry(),new THREE.MeshStandardMaterial({color:"#9ecbff",metalness:.84,roughness:.07,emissive:"#483cb8",emissiveIntensity:.68,envMapIntensity:2.6,flatShading:true}),MAX_HUSH);
+ const hushCoreMesh=new THREE.InstancedMesh(new THREE.OctahedronGeometry(.48,0),new THREE.MeshBasicMaterial({color:"#ffffff",transparent:true,opacity:.92,blending:THREE.AdditiveBlending,depthWrite:false}),MAX_HUSH);
+ const hushShardMesh=new THREE.InstancedMesh(new THREE.OctahedronGeometry(1,0).scale(.44,.38,1.7),new THREE.MeshStandardMaterial({color:"#b8a8ff",metalness:.85,roughness:.06,emissive:"#5a50d8",emissiveIntensity:.75,envMapIntensity:2.6,flatShading:true}),MAX_HUSH);
+ const hushLanceMesh=new THREE.InstancedMesh(new THREE.CylinderGeometry(1,1,1,6,1,true).rotateX(Math.PI/2),new THREE.MeshBasicMaterial({color:"#ffffff",transparent:true,opacity:.88,blending:THREE.AdditiveBlending,depthWrite:false}),MAX_LANCES);
+ const hushNodeMesh=new THREE.InstancedMesh(new THREE.OctahedronGeometry(.72,0),new THREE.MeshBasicMaterial({color:"#ffffff",transparent:true,opacity:.92,blending:THREE.AdditiveBlending,depthWrite:false}),MAX_LANCES/2);
+ for(const mesh of [hushPrismMesh,hushCoreMesh,hushShardMesh,hushLanceMesh,hushNodeMesh]){mesh.count=0;mesh.visible=false;mesh.frustumCulled=false;scene.add(mesh);}
+ hushCoreMesh.setColorAt(0,SPARK.hush);hushLanceMesh.setColorAt(0,SPARK.hush);hushNodeMesh.setColorAt(0,SPARK.shatter);
+ // Translucent Hush crystal growth spines clinging to the Taurus when grazed or lanced.
+ const frostGroup=new THREE.Group();frostGroup.visible=false;
+ {const fMat=new THREE.MeshStandardMaterial({color:"#c8ecff",emissive:"#78b8ff",emissiveIntensity:1.9,metalness:.5,roughness:.1,transparent:true,opacity:.86,flatShading:true});
+  const fGeo=new THREE.ConeGeometry(.26,1.45,5);
+  for(const [x,y,z,rx,ry,rz,s] of [[-1.35,.22,-.3,.25,0,1.05,1.15],[1.35,.22,-.3,.25,0,-1.05,1.15],[-.72,.38,-1.55,-.65,.2,.48,.92],[.72,.38,-1.55,-.65,-.2,-.48,.92],[-1.05,-.12,.85,.45,-.25,1.18,1.0],[1.05,-.12,.85,.45,.25,-1.18,1.0],[0,.48,-.65,-.35,0,0,.85]]){
+   const sp=new THREE.Mesh(fGeo,fMat);sp.position.set(x,y,z);sp.rotation.set(rx,ry,rz);sp.scale.setScalar(s);frostGroup.add(sp);
+  }}
+ ship.add(frostGroup);
+ const HUSH_COOL=new THREE.Color("#7ad0ff").multiplyScalar(1.6),HUSH_RING=new THREE.Color("#f0c8ff").multiplyScalar(2.7),
+  HUSH_CHARGE=new THREE.Color("#9e94ff").multiplyScalar(1.05),HUSH_FIRE=new THREE.Color("#8ce0ff").multiplyScalar(2.35),
+  lanceMid=new THREE.Vector3(),lanceDir=new THREE.Vector3();
+ function hushDraw(f,t,game){
+  const frost=game&&game.frost>0?game.frost:0;
+  frostGroup.visible=frost>.04&&view!=="cockpit";
+  if(frostGroup.visible){const s=.35+frost*.95;frostGroup.scale.setScalar(s);}
+  if(!f||!f.shoal){
+   hushPrismMesh.count=hushCoreMesh.count=hushShardMesh.count=hushLanceMesh.count=hushNodeMesh.count=0;
+   hushPrismMesh.visible=hushCoreMesh.visible=hushShardMesh.visible=hushLanceMesh.visible=hushNodeMesh.visible=false;
+   return {hush:null};
+  }
+  let np=0,ns=0,ringing=0;
+  for(const u of f.shoal.units){
+   if(u.kind==="prism"&&np<MAX_HUSH){
+    const pulse=u.ringing>0&&!still?1+.12*Math.sin(t*28):1;
+    axis.set(Math.sin(u.phase*.5)*.2,1,Math.cos(u.phase*.5)*.2).normalize();
+    spin.setFromAxisAngle(axis,still?u.phase:u.phase+t*.75);
+    hushPrismMesh.setMatrixAt(np,place.compose(pos.set(u.x,u.y,u.z),spin,scale.setScalar(u.r*.92*pulse)));
+    hushCoreMesh.setMatrixAt(np,place.compose(pos.set(u.x,u.y,u.z),spin,scale.setScalar(u.r*(u.ringing>0?.82:.52)*pulse)));
+    hushCoreMesh.setColorAt(np,u.ringing>0?HUSH_RING:HUSH_COOL);
+    if(u.ringing>0)ringing++;
+    np++;
+   }else if(u.kind==="shard"&&ns<MAX_HUSH){
+    const sp=Math.hypot(u.vx,u.vy,u.vz);
+    if(sp>.5){aim.set(u.vx/sp,u.vy/sp,u.vz/sp);spin.setFromUnitVectors(Z,aim);}
+    else spin.setFromAxisAngle(axis.set(0,1,0),still?u.phase:u.phase+t*2);
+    hushShardMesh.setMatrixAt(ns++,place.compose(pos.set(u.x,u.y,u.z),spin,scale.setScalar(u.r*.9)));
+   }
+  }
+  hushPrismMesh.count=hushCoreMesh.count=np;hushShardMesh.count=ns;
+  hushPrismMesh.visible=hushCoreMesh.visible=np>0;hushShardMesh.visible=ns>0;
+  hushPrismMesh.instanceMatrix.needsUpdate=hushCoreMesh.instanceMatrix.needsUpdate=hushShardMesh.instanceMatrix.needsUpdate=true;
+  if(hushCoreMesh.instanceColor)hushCoreMesh.instanceColor.needsUpdate=true;
+  let nl=0,nn=0;
+  const seg=(a,b,rad,col)=>{
+   if(nl>=MAX_LANCES)return;
+   lanceDir.set(b.x-a.x,b.y-a.y,b.z-a.z);const d=lanceDir.length();if(d<.1)return;
+   lanceDir.divideScalar(d);q.setFromUnitVectors(Z,lanceDir);
+   lanceMid.set((a.x+b.x)*.5,(a.y+b.y)*.5,(a.z+b.z)*.5);
+   hushLanceMesh.setMatrixAt(nl,place.compose(lanceMid,q,scale.set(rad,rad,d)));
+   hushLanceMesh.setColorAt(nl++,col);
+  };
+  for(const lc of f.shoal.lances){
+   const fire=lc.phase==="fire",rad=fire?.19:.055,col=fire?HUSH_FIRE:HUSH_CHARGE;
+   seg(lc.from,lc.bend,rad,col);seg(lc.bend,lc.to,rad,col);
+   if(nn<MAX_LANCES/2){
+    spin.setFromAxisAngle(axis.set(.4,1,.3).normalize(),still?lc.id:t*4+lc.id);
+    hushNodeMesh.setMatrixAt(nn,place.compose(pos.set(lc.bend.x,lc.bend.y,lc.bend.z),spin,scale.setScalar(fire?1.25:.72)));
+    hushNodeMesh.setColorAt(nn++,fire?HUSH_FIRE:HUSH_COOL);
+   }
+  }
+  hushLanceMesh.count=nl;hushNodeMesh.count=nn;
+  hushLanceMesh.visible=nl>0;hushNodeMesh.visible=nn>0;
+  hushLanceMesh.instanceMatrix.needsUpdate=hushNodeMesh.instanceMatrix.needsUpdate=true;
+  if(hushLanceMesh.instanceColor)hushLanceMesh.instanceColor.needsUpdate=true;
+  if(hushNodeMesh.instanceColor)hushNodeMesh.instanceColor.needsUpdate=true;
+  return {hush:{prisms:np,shards:ns,lances:f.shoal.lances.length,ringing,frost:+frost.toFixed(2)}};
  }
  // The mothership, placed once for each raid: its hull and lamps, a mount under each generator and turret, the bay's
  // doors while it's shut, the generators' cells and the core, the turrets' heads, the shield over the core while any

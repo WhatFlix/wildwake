@@ -30,7 +30,8 @@ const FOR={fire:"fire",bull:"bull",hit:"hit",landed:"landed",wave:"wave",mission
  lost:"lost",runs:"runs",bolt:"bolt",shielded:"shielded",struck:"clank",generator:"down",turret:"crack",bay:"shut",reopened:"open",
  launched:"launch",breaking:"rumble",landing:"descent",touchdown:"touchdown",out:"open",footstep:"step",jets:"jets",touch:"thump",
  cache:"cache",aboard:"aboard",grounded:"refused",warning:"crackle",strike:"thunder",scanned:"ping",dug:"dug",prowler:"wave",cell:"pod",pulse:"crack",guarded:"shielded",shot:"fire",tagged:"clank",armed:"pod",swapped:"target",departed:"lose",docked:"repaired",bayshut:"refused",disembarked:"open",embarked:"aboard",station:"target",
- raiders:"wave",rammed:"landed",freighter:"lost",through:"gate",anomaly:"ping"};
+ raiders:"wave",rammed:"landed",freighter:"lost",through:"gate",anomaly:"ping",
+ ring:"ring",shatter:"shatter",hushsplit:"hushsplit",recombined:"recombine",lance:"lance",frost:"frost",shard:"shard"};
 // The engine's top speed under boost (static/keys/rules.js), for how loud and bright it hums.
 const TOP=200;
 
@@ -138,6 +139,18 @@ export function createSound(){
   dug:t=>{rush(t,{dur:.14,gain:.12,f:1400});[79,86,91].forEach((n,i)=>tone(t+.05+i*.1,{type:"triangle",f:NOTE(n),dur:i===2?.4:.18,gain:.09}));},
   aboard:t=>{rush(t,{dur:.16,gain:.14,f:500});tone(t,{f:150,to:90,dur:.2,gain:.12});
    rush(t+1.5,{dur:3,gain:.16,type:"bandpass",f:180,to:1600,q:.9,attack:.8});tone(t+1.5,{type:"sawtooth",f:50,to:110,dur:2.8,gain:.07,filter:600,attack:.6});},
+  // The Hush: pure glassy resonance overtones, crystalline shatter bursts and cold refracted lances.
+  ring:t=>{tone(t,{f:1046,dur:.7,gain:.08,attack:.004});tone(t,{f:2882,dur:.55,gain:.035,attack:.004});},
+  shatter:t=>{rush(t,{dur:.24,gain:.2,type:"highpass",f:3400,to:1400,attack:.002});
+   [104,99,92,88].forEach((n,i)=>tone(t+i*.035,{f:NOTE(n),dur:.22,gain:.08,attack:.002}));},
+  hushsplit:t=>{rush(t,{dur:.12,gain:.12,type:"bandpass",f:2800,q:2,attack:.002});
+   tone(t,{f:NOTE(88),to:NOTE(95),dur:.16,gain:.07});tone(t+.04,{f:NOTE(81),to:NOTE(76),dur:.18,gain:.06});},
+  recombine:t=>{tone(t,{f:NOTE(74),to:NOTE(86),dur:.42,gain:.07,attack:.05});tone(t+.06,{f:NOTE(81),to:NOTE(93),dur:.38,gain:.05,attack:.05});},
+  lance:(t,e)=>{const fire=e&&e.phase==="fire";
+   tone(t,{type:"triangle",f:fire?1920:760,to:fire?620:1480,dur:fire?.24:.38,gain:fire?.11:.045,attack:.005});
+   if(fire)rush(t,{dur:.16,gain:.1,type:"highpass",f:2800,attack:.003});},
+  frost:t=>{rush(t,{dur:.18,gain:.12,type:"highpass",f:4200,attack:.002});tone(t,{f:1680,to:980,dur:.14,gain:.05});},
+  shard:t=>{rush(t,{dur:.11,gain:.1,type:"highpass",f:3600,attack:.002});tone(t,{f:NOTE(96),dur:.16,gain:.07});},
  };
  // A sound plays only with the switch on, after a tap, and while the page is in view. The same sound again within a
  // few hundredths of a second waits its turn a little, so a burst doesn't stack into one loud click.
@@ -171,9 +184,10 @@ export function createSound(){
  }
  // Each frame: how fast the ship goes, and whether the run is going. Small changes are let be, so the engine isn't
  // told the same thing sixty times a second.
- function drive(ship,going){
+ function drive(ship,going,quiet=false){
   const s=going&&ship?Math.min(1,(ship.speed||0)/TOP):0,boost=going&&ship&&ship.boosting;
-  const next=going&&on&&started?(.002+s*.009)*((ship&&ship.thrusting)||boost?1.25:1):0;
+  const hushScale=quiet?.32:1;
+  const next=going&&on&&started?(.002+s*.009)*((ship&&ship.thrusting)||boost?1.25:1)*hushScale:0;
   if(!hum||!ctx){level=next;return;}
   const t=ctx.currentTime,pitch=46*(1+s*.5+(boost?.25:0)),bright=180+s*380+(boost?160:0);
   if(Math.abs(next-level)>.0004){hum.g.gain.setTargetAtTime(next,t,.12);level=next;}

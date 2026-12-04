@@ -178,6 +178,50 @@ test('a damaged ship vents sparks and vapour with motion on, and stays still at 
  expect(errors).toEqual([]);
 });
 
+// The Hush in space (docs/PLAN.md, Step 6): silent crystalline shoal, splitting/recombining, refracting lances,
+// crystal frost on the hull, and the First silence story chapter unlocking when the shoal breaks.
+test('the Hush shoal draws in 3D within budget, refracts lances, slows the hull with crystal frost and unlocks First silence',async({page})=>{
+ allow(120000);
+ const {errors}=await open(page,()=>snapshot(),'?quality=high&hush=1');await begin(page);
+ const start=await view(page);expect(start.hush).toBeTruthy();
+ // Travel along the lanes to the silent world cleanly (matching the rich-look jump test pattern).
+ await page.evaluate(id=>{
+  const run=window.SebKeysView.run,W=window.SebKeysWorld,g=run.state.flight.galaxy;
+  const to=g.systems.findIndex(s=>s.id===id);
+  const prev=new Map([[run.state.flight.system,null]]),todo=[run.state.flight.system];
+  while(todo.length){const i=todo.shift();for(const n of W.neighbours(g,i))if(!prev.has(n)){prev.set(n,i);todo.push(n);}}
+  const path=[];for(let i=to;i!==run.state.flight.system;i=prev.get(i))path.unshift(i);
+  for(const h of path){run.target(h);run.jump();for(let k=0;k<400&&run.state.flight.jump;k++)run.step(.016,{});}
+ },start.hush);
+ await page.clock.runFor(100);
+ let now=await view(page);expect(now.offers).toContain('hush');
+ await page.keyboard.press(String(now.offers.indexOf('hush')+1));await page.clock.runFor(200);
+ now=await view(page);
+ expect(now.fight).toMatchObject({kind:'hush',hush:{quiet:true}});
+ expect(now.fight.hush.prisms).toBeGreaterThanOrEqual(3);
+ expect(now.scene.hush.prisms).toBe(now.fight.hush.prisms);
+ expect(now.radar.hush).toBe(now.fight.hush.prisms);
+ expect(now.scene.calls).toBeLessThan(200);expect(now.scene.triangles).toBeLessThan(150000);
+ // Position near a prism to trigger a refracting lance, then reduce to one ringing prism and deliver the final shot via tick().
+ await page.evaluate(()=>{
+  const r=window.SebKeysView.run.state,f=r.fight,u=f.shoal.units[0];
+  u.nextLance=r.time+.05;
+  Object.assign(r.flight.ship,{x:u.x+35,y:u.y,z:u.z,vx:0,vy:0,vz:0,speed:0});
+ });
+ await page.clock.runFor(300);
+ now=await view(page);expect(now.scene.hush.lances).toBeGreaterThan(0);
+ await page.evaluate(()=>{
+  const run=window.SebKeysView.run,r=run.state,f=r.fight;run.setTuned(true);
+  f.shoal.units.length=1;const u=f.shoal.units[0];u.hp=1;u.ringing=2;
+  Object.assign(r.flight.ship,{x:u.x,y:u.y,z:u.z+20,vx:0,vy:0,vz:0,speed:0,yaw:0,pitch:0});
+ });
+ await page.keyboard.down(' ');await page.clock.runFor(300);await page.keyboard.up(' ');
+ now=await view(page);expect(now.fight).toBeNull();
+ const st=await page.evaluate(()=>window.SebKeysView.story());
+ expect(st.unlocked).toContain('hush');
+ expect(errors).toEqual([]);
+});
+
 test('arrow keys turn and W thrusts; T chooses the next system along a lane and J jumps there',async({page})=>{
  allow(60000);
  const {errors}=await open(page);await begin(page);

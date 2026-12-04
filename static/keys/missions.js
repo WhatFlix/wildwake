@@ -52,6 +52,10 @@ const MISSIONS={
  // take them, and before the Whale moves on, taking everyone left. It's never destroyed. The reward is shared out by the
  // people brought out, for each storm level, as a salvage's is.
  whale:{name:"The Whale",harvesters:5,hits:6,pods:2,bears:{1:3,2:4,3:5,4:6},seconds:75,reward:400,perLevel:150},
+ // The Hush (docs/PLAN.md, "The aliens: the Hush"): a crystalline shoal from beyond the dark rifts, orbiting one silent
+ // world a run. Prisms split into darting shards that drift back together and recombine; ringing a prism's glass with
+ // rapid hits (or tuned light once learnt in the story) shatters it outright without splitting.
+ hush:{name:"The Hush",prisms:{0:3,1:3,2:4,3:4,4:5},reward:450,perLevel:120},
  land:{name:"Land and explore",caches:{0:3,1:4,2:5,3:6,4:7},perCache:50,reward:150,perLevel:100,down:5,out:1.5,climb:1.5,up:4.5},
  // Beyond the core (the story's ending, docs/WILDWAKE.md "The story"): offered at the core once the Starherd has
  // argued over what to do with URSA. A line of lights leads out beyond the core to URSA's heart, with its drones after
@@ -93,10 +97,11 @@ const along=(p,d,k)=>({x:p.x+d.x*k,y:p.y+d.y*k,z:p.z+d.z*k});
 // A ship whose launch fitting allows storm landings (static/keys/parts.js: the heat shield) is offered a landing on
 // severe and tempest worlds too.
 // heart: whether the story has reached the argument with no choice made yet, so the core offers the flight to URSA.
-function offers(sys,{decided={},done={},bonus={},haul=null,stormLanding=false,whale=null,heart=false}={}){
+function offers(sys,{decided={},done={},bonus={},haul=null,stormLanding=false,whale=null,hush=null,heart=false}={}){
  if(!sys)return [];
  const out=heart===true&&sys.core&&!done["heart:"+sys.id]?["heart"]:[];
  if(typeof whale==="string"&&sys.id===whale&&sys.storm&&!sys.port&&!sys.uncharted&&!done["whale:"+sys.id])out.push("whale");
+ if(typeof hush==="string"&&sys.id===hush&&sys.storm&&!sys.port&&!sys.uncharted&&!done["hush:"+sys.id])out.push("hush");
  if(typeof haul==="string"&&sys.id===haul&&sys.storm&&!sys.uncharted&&!done["haul:"+sys.id])out.push("haul");
  if(sys.port||sys.uncharted||!sys.storm)return out;
  const level=sys.storm.level;
@@ -120,6 +125,7 @@ function brief(kind,level){
  if(kind==="salvage")return {seams:m.seams[level],pods:m.pods[level],bears:m.bears[level]};
  if(kind==="haul")return {seams:m.seams,pods:m.seams*m.pods,bears:m.bears};
  if(kind==="whale")return {harvesters:m.harvesters,people:m.harvesters*m.pods,seconds:m.seconds};
+ if(kind==="hush")return {prisms:m.prisms[level]||3};
  if(kind==="raid")return {generators:m.generators[level],turrets:m.turrets[level],core:m.hits.core[level]};
  if(kind==="land")return {caches:m.caches[level]};
  if(kind==="escort")return {ships:m.ships[level],raids:m.raids[level],bears:m.raids[level]*m.raiders[level]};

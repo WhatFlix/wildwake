@@ -23,7 +23,7 @@ const INK={rim:"rgba(207,227,255,.22)",ring:"rgba(207,227,255,.08)",ship:"#f2f6f
  bear:"#d9b28a",locked:"#5dff9a",part:"#7debe8",paint:"#b49cff",gate:"rgba(125,235,232,.45)",next:"#bff6ff",eye:"#e8f6ff",
  lane:"rgba(125,235,232,.16)",near:"rgba(125,235,232,.42)",chosen:"#bff6ff",storm:"#7debe8",lost:"#9a94b8",dot:"rgba(242,237,228,.85)",
  wreck:"rgba(217,207,184,.7)",seam:"#fff1d6",rare:"#f4f1e8",mother:"rgba(201,165,133,.72)",energy:"#ffc27a",core:"#ffd9a0",bolt:"#ffb35c",
- text:"rgba(242,237,228,.92)",muted:"rgba(207,200,187,.72)",buried:"#ffd76a",strike:"#ffb35c",cell:"#ff9ae0"};
+ text:"rgba(242,237,228,.92)",muted:"rgba(207,200,187,.72)",buried:"#ffd76a",strike:"#ffb35c",cell:"#ff9ae0",hush:"#d8ecff",hushRing:"#c6a8ff"};
 // How far the radar sees, in the game's units: enough for a fight round a world and a salvage's pods; and on the
 // ground, in metres, most of the valley's floor.
 const RANGE=200,GROUND=160;
@@ -47,7 +47,7 @@ function arrow(x,px,py,angle,size,fill){
 }
 
 export function createRadar(canvas){
- let seen={bears:0,pods:0,gates:0,eye:false,wreck:false,seams:0,mothership:false,generators:0,core:false,bolts:0,systems:0,target:false,beacon:false,
+ let seen={bears:0,hush:0,pods:0,gates:0,eye:false,wreck:false,seams:0,mothership:false,generators:0,core:false,bolts:0,systems:0,target:false,beacon:false,
   ground:false,caches:0,craft:false,buried:false,rings:0,cells:0,convoy:0,anomalies:0},box={w:0,h:0};
  // Its size is read when the page lays it out, not every frame, so drawing it never makes the browser lay out the page.
  function measure(){box={w:canvas.clientWidth,h:canvas.clientHeight};}
@@ -64,7 +64,7 @@ export function createRadar(canvas){
   const at=p=>{const dx=p.x-s.x,dz=p.z-s.z,ahead=dx*fx+dz*fz,right=dx*-fz+dz*fx,d=Math.hypot(ahead,right),u=d>0?R*Math.sqrt(Math.min(1,d/RANGE))/d:0;
    return {x:cx+right*u,y:cy-ahead*u,d,out:d>RANGE};};
   ring(x,cx,cy,R*.5,INK.ring);ring(x,cx,cy,R,INK.rim,1.2);
-  seen={bears:0,pods:0,gates:0,eye:false,wreck:false,seams:0,mothership:false,generators:0,core:false,bolts:0,systems:0,target:false,beacon:false,
+  seen={bears:0,hush:0,pods:0,gates:0,eye:false,wreck:false,seams:0,mothership:false,generators:0,core:false,bolts:0,systems:0,target:false,beacon:false,
    ground:false,caches:0,craft:false,buried:false,rings:0,cells:0,convoy:0,anomalies:0};
   // The systems the lanes lead to, the chosen one brightest; while jumping, only where the ship is going.
   const chosen=g.jump?g.jump.to:g.target;
@@ -113,6 +113,9 @@ export function createRadar(canvas){
    }
    if(f)for(const b of f.bears){const p=at(b);if(p.out)continue;const lock=b.id===lockedId;
     dot(x,p.x,p.y,lock?3:2.4,lock?INK.locked:INK.bear);if(lock)ring(x,p.x,p.y,5.5,INK.locked,1.2);seen.bears++;}
+   if(f&&f.shoal)for(const u of f.shoal.units){const p=at(u);const lock=u.id===lockedId;
+    diamond(x,p.x,p.y,u.kind==="prism"?(lock?4.4:3.6):(lock?3.2:2.4),lock?INK.locked:u.ringing>0?"#ffffff":u.kind==="prism"?INK.hush:INK.hushRing);
+    if(lock&&!p.out)ring(x,p.x,p.y,6,INK.locked,1.2);seen.hush++;}
   }
   arrow(x,cx,cy,0,6,INK.ship);
   return seen;
@@ -125,7 +128,7 @@ export function createRadar(canvas){
   const at=p=>{const dx=wrap(p.x-o.x),dz=wrap(p.z-o.z),ahead=dx*fx+dz*fz,right=dx*-fz+dz*fx,d=Math.hypot(ahead,right),u=d>0?R*Math.sqrt(Math.min(1,d/GROUND))/d:0;
    return {x:cx+right*u,y:cy-ahead*u,d,out:d>GROUND};};
   ring(x,cx,cy,R*.5,INK.ring);ring(x,cx,cy,R,INK.rim,1.2);
-  seen={bears:0,pods:0,gates:0,eye:false,wreck:false,seams:0,mothership:false,generators:0,core:false,bolts:0,systems:0,target:false,beacon:false,
+  seen={bears:0,hush:0,pods:0,gates:0,eye:false,wreck:false,seams:0,mothership:false,generators:0,core:false,bolts:0,systems:0,target:false,beacon:false,
    ground:true,caches:0,craft:false,buried:false,rings:0,cells:0,convoy:0,anomalies:0};
   // The ship, as a bar along its length; past the range, a dot on the rim.
   const a=at({x:f.pad.x+Math.sin(f.pad.yaw)*6,z:f.pad.z-Math.cos(f.pad.yaw)*6}),b=at({x:f.pad.x-Math.sin(f.pad.yaw)*6,z:f.pad.z+Math.cos(f.pad.yaw)*6}),c=at(f.pad);
@@ -171,6 +174,9 @@ export function createGalaxyMap(canvas){
    const p=at(o),r=1.6+o.star.size*.22;
    if(!o.port&&o.storm&&o.storm.level>0){x.globalAlpha=.25+.15*o.storm.level;ring(x,p.x,p.y,r+3+o.storm.level,INK.storm,1.2);x.globalAlpha=1;}
    else if(o.uncharted&&!o.port)ring(x,p.x,p.y,r+3.5,INK.lost,1.2);
+   if(run.state.hush&&o.id===run.state.hush&&!run.state.done["hush:"+o.id]){
+    x.strokeStyle=INK.hushRing;x.lineWidth=1.5;const s=r+6;x.beginPath();x.moveTo(p.x,p.y-s);x.lineTo(p.x+s,p.y);x.lineTo(p.x,p.y+s);x.lineTo(p.x-s,p.y);x.closePath();x.stroke();
+   }
    dot(x,p.x,p.y,r,i===g.system?INK.ship:INK.dot);
    if(i===chosen)ring(x,p.x,p.y,r+7,INK.chosen,1.6);
    return {i,x:p.x,y:p.y,mark:r};

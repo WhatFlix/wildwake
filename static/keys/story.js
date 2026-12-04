@@ -28,7 +28,8 @@ const CAST={
  tam:{name:"Old Tam",role:"Star charter",about:"The oldest bull in the Starherd, and one of URSA's drones once, freed before you were born. He charts the storms and talks about them as if they were old friends."},
  wren:{name:"Wren",role:"Engineer",about:"A survivor from your convoy, hiding from the Whale that scattered it. She keeps things running that have no business running, and talks to machines more kindly than to people."},
  pip:{name:"Pip",role:"Stowaway",about:"A bear cub drone a pilot freed. Curious about everything, scared of nothing, and usually somewhere she shouldn't be."},
- ursa:{name:"URSA",role:"The intelligence",about:"Built to stop another collapse. When things ran short it began giving up the small worlds to keep the big ones, and its Whales collect whatever it has written off."}
+ ursa:{name:"URSA",role:"The intelligence",about:"Built to stop another collapse. When things ran short it began giving up the small worlds to keep the big ones, and its Whales collect whatever it has written off."},
+ hush:{name:"The Hush",role:"From beyond the dark rifts",about:"A silent, crystalline people whose ships are grown from glass and light. Radios go quiet where they gather, and they cover worlds in still glass gardens."}
 };
 // The chapters, in order, each unlocked by the first time the pilot does something, and told in a few lines.
 const CHAPTERS=[
@@ -78,6 +79,17 @@ const CHAPTERS=[
   ["tam","URSA's sums said that world could go. You went anyway, and now some of its people are with the Starherd."],
   ["pip","It was so big. Bigger than a city. And we were faster."],
   ["isa","The Whale has moved on, and it'll turn up somewhere else. But that world is still standing because you showed up."]]},
+ {id:"hush",title:"First silence",when:{hush:1},lines:[
+  ["isa","{pilot}, your channel went dead the moment you met them. Not jammed — silent on every band at once."],
+  ["tam","Glass ships, grown rather than built, with no engines anyone can hear. They came out of the dark dust rifts across the sky. We're calling them the Hush."],
+  ["wren","Look at the sensor trace from when you struck that prism twice in a second. Their glass rang at one clear pitch before it shattered."],
+  ["wren","I've tuned the Taurus's warm light to that note. Next shoal you meet, a single hit starts the glass ringing and the second breaks it clean before it can split."],
+  ["pip","They didn't want to fight like the bears. They just wanted the whole world to go quiet."]]},
+ {id:"turn",title:"Why URSA counted",when:{chapters:["hush","mother"]},lines:[
+  ["ursa","{pilot}. You have met what waits beyond the dark dust lanes. Now you know why I counted."],
+  ["ursa","My sums were never about running short. I saw the Hush crossing the rifts and began pulling people into the great worlds to stand against them."],
+  ["tam","The bears were never an invader's army. They were URSA's own guard, clearing the lanes it thought it couldn't defend."],
+  ["isa","That changes everything, {pilot}. Do we still fight URSA, stand beside it against the Hush, or find a third way of our own?"]]},
  {id:"dream",title:"URSA",when:{chapters:["warm","parts","weather","ground","mother"],missions:10},lines:[
   ["ursa","…{pilot}. Your world was on my list. The sums said it could go."],
   ["isa","{pilot}, that came in on every channel at once."],
@@ -127,7 +139,7 @@ const BY_ID=new Map(CHAPTERS.map(c=>[c.id,c]));
 
 // What the pilot has done that the story counts, kept on this device: runs started, worlds defended, and each kind of
 // mission done, and the missions done in all. With the chapters unlocked and the ones read.
-function fresh(){return {start:0,defended:0,salvage:0,storm:0,landed:0,raid:0,whale:0,haul:0,convoy:0,built:0,missions:0,unlocked:[],read:[],pilot:"",choice:"",talked:[],jobs:[],tracked:""};}
+function fresh(){return {start:0,defended:0,salvage:0,storm:0,landed:0,raid:0,whale:0,hush:0,haul:0,convoy:0,built:0,missions:0,unlocked:[],read:[],pilot:"",choice:"",talked:[],jobs:[],tracked:""};}
 // Personal favours: existing mission completions after acceptance, returned to the person who asked.
 // No payment or score reward. A completed favour is a lasting entry in the crew journal.
 const JOBS=[
@@ -165,7 +177,7 @@ function trackJob(s,id){
  if(id==="")return {...s,tracked:""};
  const j=job(s,id);return j&&["active","ready"].includes(j.state)?{...s,tracked:id}:s;
 }
-const KINDS={defend:"defended",bonus:"defended",salvage:"salvage",haul:"salvage",storm:"storm",land:"landed",raid:"raid",whale:"whale"};
+const KINDS={defend:"defended",bonus:"defended",salvage:"salvage",haul:"salvage",storm:"storm",land:"landed",raid:"raid",whale:"whale",hush:"hush"};
 // A run's events counted: a run started, a world defended, a mission done.
 function count(s,events){
  const out={...s};
@@ -199,7 +211,7 @@ function read(text){
  let raw;try{raw=JSON.parse(text);}catch(_){return fresh();}
  if(!raw||typeof raw!=="object")return fresh();
  const s=fresh(),whole=v=>Number.isSafeInteger(v)&&v>=0?v:0;
- for(const k of ["start","defended","salvage","storm","landed","raid","whale","haul","convoy","built","missions"])s[k]=whole(raw[k]);
+ for(const k of ["start","defended","salvage","storm","landed","raid","whale","hush","haul","convoy","built","missions"])s[k]=whole(raw[k]);
  s.pilot=cleanName(raw.pilot);
  const known=list=>[...new Set((Array.isArray(list)?list:[]).filter(id=>BY_ID.has(id)))];
  s.unlocked=CHAPTERS.map(c=>c.id).filter(id=>known(raw.unlocked).includes(id));

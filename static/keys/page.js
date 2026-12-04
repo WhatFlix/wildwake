@@ -88,13 +88,14 @@ const say=text=>{el("keys-say").textContent=text;};
 const figure=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,",");
 const points=n=>figure(n)+(n===1?" point":" points");
 const count=(n,one,many)=>n+" "+(n===1?one:many);
-const NAME={heart:"Beyond the core",whale:"The Whale",haul:"The Long Haul",defend:"Defend the world",bonus:"Bonus defence",storm:"Storm run",salvage:"Salvage",raid:"Raid the mothership",escort:"Escort the convoy",recon:"Scan the anomalies",land:"Land and explore"};
+const NAME={heart:"Beyond the core",whale:"The Whale",hush:"The Hush",haul:"The Long Haul",defend:"Defend the world",bonus:"Bonus defence",storm:"Storm run",salvage:"Salvage",raid:"Raid the mothership",escort:"Escort the convoy",recon:"Scan the anomalies",land:"Land and explore"};
 // A mission named in a sentence: "the storm run is still on offer".
-const NOUN={heart:"flight to URSA's heart",whale:"evacuation",storm:"storm run",salvage:"salvage",raid:"raid",escort:"escort",recon:"recon",land:"landing"};
+const NOUN={heart:"flight to URSA's heart",whale:"evacuation",hush:"Hush shoal",storm:"storm run",salvage:"salvage",raid:"raid",escort:"escort",recon:"recon",land:"landing"};
 // What a mission asks and pays, for its button on the board.
 function detail(kind,sys){
  if(kind==="heart")return Missions.MISSIONS.heart.gates+" lights out to URSA's heart · where the story ends";
  if(kind==="whale"){const b=Missions.brief("whale",sys.storm.level);return b.people+" people to bring out · "+b.seconds+" seconds before it moves on";}
+ if(kind==="hush"){const b=Missions.brief("hush",sys.storm.level);return count(b.prisms,"crystalline prism","crystalline prisms")+" · radio silence · "+figure(Missions.MISSIONS.hush.reward+Missions.MISSIONS.hush.perLevel*sys.storm.level)+" for breaking the shoal";}
  if(kind==="haul"){
   // Home's freighter: the seams still sealed, as the ones cracked before stay open.
   const h=run.state.haul,sealed=Missions.MISSIONS.haul.seams-(h?h.open.length:0);
@@ -193,6 +194,12 @@ function siteLine(f){
 function fightLine(){
  const r=run.state,f=r.fight,sys=galaxy.systems[r.flight.system],done=r.decided[sys.id];
  if(f&&f.kind==="heart")return "Beyond the core · "+(f.arrived?"URSA is listening":f.gate<f.gates.length?"light "+(f.gate+1)+" of "+f.gates.length:"URSA's heart");
+ if(f&&f.kind==="hush"&&f.shoal){
+  const prisms=f.shoal.units.filter(u=>u.kind==="prism").length,shards=f.shoal.units.length-prisms;
+  const parts=[prisms?count(prisms,"prism","prisms"):"",shards?count(shards,"shard","shards"):""].filter(Boolean).join(" · ");
+  const frost=r.frost>=.15?" · crystal growth (boost to shed)":"";
+  return "The Hush · "+(parts||"breaking")+" · radio silence"+frost;
+ }
  if(f&&f.kind==="storm"){
   const left=Math.max(0,Math.ceil(f.deadline-r.time-1e-9));
   return "Storm run · "+(f.gate<f.gates.length?"gate "+(f.gate+1)+" of "+f.gates.length:"the eye")+" · "+count(left,"second","seconds")+" left";
@@ -506,6 +513,7 @@ function placeMarks(){
   f.kind==="escort"?[f.convoy.ring,...f.ships.filter(s=>!s.lost&&!s.through)]:
   f.kind==="recon"?f.anomalies.filter(a=>!a.done):
   f.kind==="raid"&&!f.escape?f.targets.filter(t=>f.down<f.generators?t.kind==="generator"&&!t.down:t.kind==="core"):
+  f.kind==="hush"&&f.shoal?f.shoal.units:
   f.kind==="land"?(f.phase==="beacon"?[f.beacon]:f.phase==="ground"?[...f.caches.filter(c=>!c.open).map(c=>({x:c.x,y:c.y+1,z:c.z})),
    ...(f.buried.seen&&!f.buried.open?[{x:f.buried.x,y:f.buried.y+1,z:f.buried.z}]:[]),{...nearest(f.walker,f.pad.hatch),y:f.pad.y+1.5}]:[]):[];
  const things=on?[...f.bears.map(b=>[b,false]),...goals.map(g=>[g,true])]:[];
@@ -611,11 +619,11 @@ function placeSights(){
   sights.aim.hidden=!p.visible;if(p.visible)sights.aim.style.transform="translate("+p.x+"px,"+p.y+"px)";
   clearOfSights(p.visible?{top:p.y-22,bottom:p.y+22}:null);
   const f=r.fight,lock=f?run.lockOn(go(Fight.LASER.nose),ahead):null;
-  const target=!lock?null:lock.bear!==null?f.bears.find(b=>b.id===lock.bear):lock.seam!==null?f.seams.find(x=>x.id===lock.seam):f.targets.find(x=>x.id===lock.target);
+  const target=!lock?null:lock.bear!==null?f.bears.find(b=>b.id===lock.bear):lock.hush!==null&&f.shoal?f.shoal.units.find(u=>u.id===lock.hush):lock.seam!==null?f.seams.find(x=>x.id===lock.seam):f.targets?f.targets.find(x=>x.id===lock.target):null;
   const at=target?scene.screen(target):null;
   if(at&&at.visible){
    const size=Math.round(Math.max(32,Math.min(180,scene.reach(target,target.r)*2.8)));
-   if(lock.bear!==null)sights.locked=lock.bear;else if(lock.seam!==null)sights.seam=lock.seam;else sights.target=lock.target;
+   if(lock.bear!==null)sights.locked=lock.bear;else if(lock.hush!==null)sights.locked=lock.hush;else if(lock.seam!==null)sights.seam=lock.seam;else sights.target=lock.target;
    sights.lock.style.width=sights.lock.style.height=size+"px";sights.lock.style.transform="translate("+(at.x-size/2)+"px,"+(at.y-size/2)+"px)";
   }
  }else clearOfSights(null);
@@ -786,6 +794,7 @@ function tell(events){
    else if(e.mission==="heart")out.push("Beyond the core: follow the "+e.gates+" lights out past the core to URSA's heart. Its drones will come after you, and the Starherd is with you.");
    else if(e.mission==="whale")out.push("A Whale is over this world, one of URSA's harvesters. Shoot its "+e.harvesters+" glowing harvesters open and catch the escape pods of people inside, "+
     e.people+" in all, before the bear drones take them. In "+e.seconds+" seconds it moves on, and takes everyone left.");
+   else if(e.mission==="hush")out.push("…channel silent. A crystalline Hush shoal hangs over this world: "+count(e.prisms,"prism","prisms")+". "+(run.state.tuned?"Your light is tuned to their glass — two hits shatter a prism clean before it can split.":"Rapid hits make their glass ring before it splits; dodge their refracting light lances and boost to shed crystal growth."));
    else if(e.mission==="haul")out.push("The Long Haul, your home's freighter: "+(e.open?e.open+" of "+(e.open+e.seams)+" seams are open already. Shoot the "+count(e.seams,"sealed seam","sealed seams")+" left":
     "shoot its "+e.seams+" glowing seams")+" to crack them open, and catch the "+count(e.pods,"pod","pods")+" behind them. Every seam you open stays open, and the last one frees a heat shield.");
    else out.push("Salvage: shoot the wreck's "+e.seams+" glowing seams to crack it open, and catch its "+e.pods+" pods before the bears take them.");
@@ -811,6 +820,13 @@ function tell(events){
   else if(e.kind==="departed")out.push("The Whale is moving on. "+(e.saved?count(e.saved,"person","people")+" brought out":"No one brought out")+(e.lost?", "+e.lost+" taken with it.":"."));
   else if(e.kind==="done"&&e.mission==="whale")out.push("Evacuation done: "+count(e.got,"person","people")+" of "+e.total+" brought out, "+points(e.points)+". That world is still standing because you showed up.");
   else if(e.kind==="failed"&&e.mission==="whale")out.push("The Whale took everyone. It's still over this world, and you can try again.");
+  else if(e.kind==="ring")out.push("The prism's glass is ringing at resonance. Hit it again to shatter it clean.");
+  else if(e.kind==="shatter")out.push("Prism shattered clean at resonance: +"+points(e.points)+".");
+  else if(e.kind==="hushsplit")out.push("Prism split into two fast shards. Break them before they recombine.");
+  else if(e.kind==="recombined")out.push("Two loose shards drifted back together and reformed a prism.");
+  else if(e.kind==="frost")out.push("Hush glass is growing over the hull, slowing the ship. Pulse Boost to shed it.");
+  else if(e.kind==="thawed")out.push("Crystal growth shed. Full thrust restored.");
+  else if(e.kind==="done"&&e.mission==="hush")out.push("The Hush shoal broke and the radio channels are back: "+points(e.points)+".");
   else if(e.kind==="pod")out.push("Pod "+e.got+" of "+e.total+": "+(e.rare?"the rare one, ":"")+(e.item==="part"?"a part":"a paint pot")+" for the hangar."+(e.chain>1?" "+e.chain+"× chain.":""));
   else if(e.kind==="taken")out.push("A bear grabbed a pod. Shoot it and it lets go.");
   else if(e.kind==="dropped")out.push("The bear dropped the pod as it turned.");
@@ -961,12 +977,15 @@ function tick(time){
  const dt=last?(time-last)/1000:0;last=time;
  const held=paused||mapOpen||!!hangar?.isOpen()||!!homes?.isOpen()||!!carrierSheet?.isOpen()||!!story?.heartOpen()||!!conversation?.isOpen();
  if(!held&&!document.hidden&&!run.state.over){
-  run.step(dt,steps(dt));drag.yaw=drag.pitch=0;beat();tell(run.state.events);sound.hear(run.state.events);story?.hear(run.state.events);homes?.hear(run.state.events);
+  run.step(dt,steps(dt));drag.yaw=drag.pitch=0;beat();tell(run.state.events);sound.hear(run.state.events);
+  const unlockedNow=story?.hear(run.state.events)||[];
+  if(unlockedNow.includes("hush"))run.setTuned(true);
+  homes?.hear(run.state.events);
   // At URSA's heart the run waits while the pilot chooses, in the story's own words.
   if(run.state.events.some(e=>e.kind==="heart"))atHeart();
   hud();
  }
- sound.drive(run.state.flight.ship,!held&&!document.hidden&&!run.state.over);
+ sound.drive(run.state.flight.ship,!held&&!document.hidden&&!run.state.over,!!(run.state.fight&&run.state.fight.quiet));
  conversation?.update();
  scene.render(run.state,time/1000,held?0:Math.min(.05,dt));placeLabels();placePops();placeMarks();placeSights();
  if(!el("keys-next").hidden)radarSeen=radar.draw(run,sights.locked);
@@ -1005,7 +1024,11 @@ function launch(s,same){
  best=Math.max(best,bestKept());bestBefore=best;
  run=Fight.createRun({galaxy,seed:s,slots:fittingSlots(),made:homes?homes.frames():[],clock:()=>Date.now(),work:homes?(kind,world,id,practice,load)=>homes.work(kind,world,id,practice,load):undefined,weapon:hangar?.weapon(),sidearm:hangar?.sidearm(),heart:!!story?.heartDue(),at:home.index,haul:homes?homes.haul(galaxy):null,outposts:homes?homes.outposts(galaxy):[],tiers:homes?homes.tiers(galaxy):{},visits:homes?homes.visits(galaxy):{},places:homes?homes.places(galaxy):{},now:Date.now(),found:homes?homes.sidearms():[],fitted:homes?homes.fitted():[],roverKit:homes?()=>homes.rover():[],
   // Whales come once Wren's recording has warned of one: the Long Haul's first seam opened.
-  whales:!!homes&&(homes.view()?.freighter?.seams_open?.length||0)>0,carrier:carrierAt});run.setRooms(carrierSheet?carrierSheet.view().rooms:[]);crewAboard();scene.setFitted?.(run.state.fitted);scene.setGalaxy(galaxy);size();
+  // The Hush arrive in the full 60-star galaxy, once a story milestone is reached, or when requested with ?hush=1.
+  whales:!!homes&&(homes.view()?.freighter?.seams_open?.length||0)>0,
+  hush:galaxy.systems.length>=20||new URLSearchParams(location.search).get("hush")==="1"||!!(story&&story.unlocked().some(id=>id==="mother"||id==="survivor"||id==="hush")),
+  tuned:!!(story&&story.unlocked().includes("hush")),
+  carrier:carrierAt});run.setRooms(carrierSheet?carrierSheet.view().rooms:[]);crewAboard();scene.setFitted?.(run.state.fitted);scene.setGalaxy(galaxy);size();
  el("keys-intro").hidden=true;el("keys-over").hidden=true;el("keys-hud").hidden=false;el("keys-next").hidden=false;el("keys-pad").hidden=false;radar.measure();
  el("keys-drag").hidden=false;drag.yaw=drag.pitch=0;
  // While a run is on, the site's bar steps aside so the galaxy has the whole screen; Leave is at the top right.
@@ -1442,9 +1465,10 @@ window.SebKeysView={conversation:()=>conversation?.view()||null,home:()=>homes?h
   const r=run.state,g=r.flight,sys=galaxy.systems[g.system],f=r.fight;
   return {started,paused,still,code:galaxy.code,at:galaxy.at,view,mapOpen,radar:{...radarSeen},
    sights:{shown:!el("keys-sights").hidden,aim:!el("keys-aim").hidden,locked:sights.locked,seam:sights.seam,target:sights.target,cache:sights.cache},
-   docked:r.docked,carrier:!!r.dock,deck:r.deck?{x:+r.deck.x.toFixed(2),z:+r.deck.z.toFixed(2),yaw:+r.deck.yaw.toFixed(3),away:r.deck.away,facing:run.facing()?.id||null}:null,score:r.score,turned:r.turned,combo:r.combo,shields:r.shields,over:r.over,decided:{...r.decided},lasers:r.lasers.length,bulls:r.bulls.length,
+   docked:r.docked,carrier:!!r.dock,hush:r.hush,frost:+r.frost.toFixed(2),deck:r.deck?{x:+r.deck.x.toFixed(2),z:+r.deck.z.toFixed(2),yaw:+r.deck.yaw.toFixed(3),away:r.deck.away,facing:run.facing()?.id||null}:null,score:r.score,turned:r.turned,combo:r.combo,shields:r.shields,over:r.over,decided:{...r.decided},lasers:r.lasers.length,bulls:r.bulls.length,
    fight:f?{kind:f.kind,id:f.id,level:f.level,waves:f.waves,wave:f.wave,bears:f.bears.length,waiting:f.waiting,shield:f.shield,flavour:f.flavour,
     gate:f.gate,gates:f.gates?f.gates.length:undefined,got:f.got,total:f.total,seams:f.seams?f.seams.length:undefined,cracked:f.cracked,lost:f.lost,
+     ...(f.shoal?{hush:{prisms:f.shoal.units.filter(u=>u.kind==="prism").length,shards:f.shoal.units.filter(u=>u.kind==="shard").length,lances:f.shoal.lances.length,frost:+r.frost.toFixed(2),tuned:f.shoal.tuned,quiet:!!f.quiet}}:{}),
     ...(f.convoy?{ships:f.ships.length,through:f.through,raid:f.raid,raids:f.raids,hulls:f.ships.map(s=>s.lost?0:s.hull)}:{}),
     ...(f.anomalies?{scanned:f.scanned,scans:f.anomalies.map(a=>+(a.scan/Missions.MISSIONS.recon.scan).toFixed(2))}:{}),
     ...(f.targets?{generators:f.generators,down:f.down,turrets:f.turrets,silenced:f.silenced,bolts:f.bolts.length,escape:!!f.escape,
