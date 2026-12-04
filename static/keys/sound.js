@@ -31,13 +31,14 @@ const FOR={fire:"fire",bull:"bull",hit:"hit",landed:"landed",wave:"wave",mission
  launched:"launch",breaking:"rumble",landing:"descent",touchdown:"touchdown",out:"open",footstep:"step",jets:"jets",touch:"thump",
  cache:"cache",aboard:"aboard",grounded:"refused",warning:"crackle",strike:"thunder",scanned:"ping",dug:"dug",prowler:"wave",cell:"pod",pulse:"crack",guarded:"shielded",shot:"fire",tagged:"clank",armed:"pod",swapped:"target",departed:"lose",docked:"repaired",bayshut:"refused",disembarked:"open",embarked:"aboard",station:"target",
  raiders:"wave",rammed:"landed",freighter:"lost",through:"gate",anomaly:"ping",
- ring:"ring",shatter:"shatter",hushsplit:"hushsplit",recombined:"recombine",lance:"lance",frost:"frost",shard:"shard"};
+ ring:"ring",shatter:"shatter",hushsplit:"hushsplit",recombined:"recombine",lance:"lance",frost:"frost",shard:"shard",
+ charge:"charge",contact:"contact",routing:"routing",rallied:"rallied",gone:"gone"};
 // The engine's top speed under boost (static/keys/rules.js), for how loud and bright it hums.
 const TOP=200;
 
 export function createSound(){
  const Context=window.AudioContext||window.webkitAudioContext;
- let ctx=null,master=null,noise=null,hum=null,on=true,started=false,hidden=false,level=0;
+ let ctx=null,master=null,noise=null,hum=null,bed=null,on=true,started=false,hidden=false,level=0,musicMood="calm",nextBeat=0,beatStep=0;
  const played={},lastAt={};
 
  // The mix: everything into one gain, then a gentle compressor so a burst of sounds never clips.
@@ -51,6 +52,7 @@ export function createSound(){
   noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);
   const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
   hum=engine();
+  bed=musicBed();
   return ctx;
  }
  function wake(){if(ctx&&on&&started&&!hidden&&ctx.state!=="running")ctx.resume().catch(()=>{});}
@@ -151,6 +153,13 @@ export function createSound(){
    if(fire)rush(t,{dur:.16,gain:.1,type:"highpass",f:2800,attack:.003});},
   frost:t=>{rush(t,{dur:.18,gain:.12,type:"highpass",f:4200,attack:.002});tone(t,{f:1680,to:980,dur:.14,gain:.05});},
   shard:t=>{rush(t,{dur:.11,gain:.1,type:"highpass",f:3600,attack:.002});tone(t,{f:NOTE(96),dur:.16,gain:.07});},
+  // Planetary battle cues: bull charge horn, steel clash, unit routing/rallied bugle, unit fallen.
+  charge:t=>{tone(t,{type:"sawtooth",f:NOTE(45),to:NOTE(50),dur:.48,gain:.11,filter:780,attack:.04});
+   tone(t+.08,{type:"triangle",f:NOTE(57),dur:.42,gain:.08,filter:1100});rush(t,{dur:.35,gain:.14,f:460,to:200});},
+  contact:t=>{rush(t,{dur:.14,gain:.14,type:"bandpass",f:1800,to:700,q:1.2,attack:.004});tone(t,{f:150,to:68,dur:.16,gain:.14});},
+  routing:t=>{tone(t,{type:"triangle",f:NOTE(62),to:NOTE(55),dur:.34,gain:.09,filter:950});tone(t+.18,{type:"triangle",f:NOTE(53),dur:.42,gain:.08,filter:820});},
+  rallied:t=>{tone(t,{type:"triangle",f:NOTE(62),dur:.16,gain:.09});tone(t+.11,{type:"triangle",f:NOTE(69),dur:.28,gain:.1});},
+  gone:t=>{tone(t,{f:92,to:38,dur:.42,gain:.18});rush(t,{dur:.28,gain:.14,f:420,to:110});},
  };
  // A sound plays only with the switch on, after a tap, and while the page is in view. The same sound again within a
  // few hundredths of a second waits its turn a little, so a burst doesn't stack into one loud click.
@@ -166,7 +175,8 @@ export function createSound(){
  function hear(events){
   const seen={};
   for(const e of events||[]){
-   const name=FOR[e.kind];if(!name)continue;
+   const key=e.kind==="battle"?e.event:e.kind;
+   const name=FOR[key];if(!name)continue;
    const n=seen[name]=(seen[name]||0)+1;if(n>3)continue;
    play(name,e,(n-1)*.06);
   }
@@ -195,11 +205,49 @@ export function createSound(){
   if(Math.abs(bright-hum.bright)>15){hum.fl.frequency.setTargetAtTime(bright,t,.15);hum.bright=bright;}
  }
 
+ // Adaptive procedural soundtrack bed: warm fifth space drone in calm flight, rhythmic bass pulse in combat &
+ // planetary battles, and hushed glass silence against the Hush. Always gentle so it never masks alerts or weapons.
+ function musicBed(){
+  const a=ctx.createOscillator(),b=ctx.createOscillator(),c=ctx.createOscillator(),fl=ctx.createBiquadFilter(),g=ctx.createGain();
+  a.type="sine";b.type="triangle";c.type="sine";
+  a.frequency.value=NOTE(38);b.frequency.value=NOTE(45);b.detune.value=4;c.frequency.value=NOTE(57);c.detune.value=-5;
+  fl.type="lowpass";fl.frequency.value=260;fl.Q.value=.6;g.gain.value=0;
+  a.connect(fl);b.connect(fl);c.connect(fl);fl.connect(g);g.connect(master);a.start();b.start();c.start();
+  return {a,b,c,fl,g,gain:0,bright:260};
+ }
+ const CALM_NOTES=[69,72,74,76,81,79],WAR_BASS=[38,38,41,38,43,38,41,45];
+ function mood(kind,playing){
+  musicMood=kind||"calm";
+  const want=playing&&on&&started&&!hidden?(musicMood==="hush"?.003:musicMood==="battle"?.024:musicMood==="combat"?.02:.017):0;
+  if(!bed||!ctx)return;
+  const now=ctx.currentTime,bright=musicMood==="battle"?520:musicMood==="combat"?440:musicMood==="hush"?180:290;
+  if(Math.abs(want-bed.gain)>.0006){bed.g.gain.setTargetAtTime(want,now,.6);bed.gain=want;}
+  if(Math.abs(bright-bed.bright)>20){bed.fl.frequency.setTargetAtTime(bright,now,.5);bed.bright=bright;}
+  if(!playing||!on||!started||hidden||ctx.state!=="running")return;
+  if(nextBeat<now-.5)nextBeat=now+.3;
+  if(now>=nextBeat){
+   const step=beatStep++;
+   if(musicMood==="battle"||musicMood==="combat"){
+    const n=WAR_BASS[step%WAR_BASS.length];
+    tone(now,{type:"triangle",f:NOTE(n),dur:.34,gain:musicMood==="battle"?.042:.03,attack:.015,filter:320});
+    if(step%4===0)tone(now,{type:"sine",f:NOTE(n+19),dur:.65,gain:.016,attack:.08,filter:820});
+    nextBeat=now+(musicMood==="battle"?.48:.56);
+   }else if(musicMood==="hush"){
+    tone(now,{type:"sine",f:NOTE(86+(step%3)*5),dur:1.8,gain:.012,attack:.35});
+    nextBeat=now+4.4;
+   }else{
+    const n=CALM_NOTES[(step*2+Math.floor(step/3))%CALM_NOTES.length];
+    tone(now,{type:"sine",f:NOTE(n),dur:1.9,gain:.014,attack:.28,filter:1200});
+    nextBeat=now+3.2;
+   }
+  }
+ }
+
  return {
   // The first tap: from here on, sound may play. With the switch off nothing is made until it's turned on.
   start(){started=true;if(on&&make())wake();},
   // The switch.
-  set(next){on=!!next;if(!on){level=0;if(hum&&ctx)hum.g.gain.setValueAtTime(0,ctx.currentTime);sleep();}else if(started&&make())wake();},
+  set(next){on=!!next;if(!on){level=0;if(hum&&ctx)hum.g.gain.setValueAtTime(0,ctx.currentTime);if(bed&&ctx){bed.g.gain.setValueAtTime(0,ctx.currentTime);bed.gain=0;}sleep();}else if(started&&make())wake();},
   get on(){return on;},
   // The page in view or not: hidden, nothing plays and the audio sleeps.
   hide(h){hidden=!!h;if(hidden)sleep();else wake();},
@@ -207,8 +255,8 @@ export function createSound(){
   // from such a click, tap or key, which starts it. A controller's buttons don't count as one.
   waiting(){return !!(ctx&&on&&started&&!hidden&&ctx.state!=="running");},
   nudge:wake,
-  play,hear,drive,
+  play,hear,drive,mood,
   // For the page's tests: whether sound has started, the audio's state, what has played and the engine's level.
-  info(){return {on,started,context:ctx?ctx.state:null,played:{...played},engine:+level.toFixed(4)};},
+  info(){return {on,started,context:ctx?ctx.state:null,played:{...played},engine:+level.toFixed(4),mood:musicMood};},
  };
 }

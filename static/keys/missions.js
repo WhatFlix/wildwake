@@ -56,6 +56,9 @@ const MISSIONS={
  // world a run. Prisms split into darting shards that drift back together and recombine; ringing a prism's glass with
  // rapid hits (or tuned light once learnt in the story) shatters it outright without splitting.
  hush:{name:"The Hush",prisms:{0:3,1:3,2:4,3:4,4:5},reward:450,perLevel:120},
+ // Planetary battle (docs/PLAN.md, "Battles on planets"; static/keys/battle.js): medium-sized valley battle, five
+ // Starherd units against five Hush units over the valley beacon, paying points only.
+ battle:{name:"Battle for the valley",units:5,reward:500},
  land:{name:"Land and explore",caches:{0:3,1:4,2:5,3:6,4:7},perCache:50,reward:150,perLevel:100,down:5,out:1.5,climb:1.5,up:4.5},
  // Beyond the core (the story's ending, docs/WILDWAKE.md "The story"): offered at the core once the Starherd has
  // argued over what to do with URSA. A line of lights leads out beyond the core to URSA's heart, with its drones after
@@ -97,11 +100,13 @@ const along=(p,d,k)=>({x:p.x+d.x*k,y:p.y+d.y*k,z:p.z+d.z*k});
 // A ship whose launch fitting allows storm landings (static/keys/parts.js: the heat shield) is offered a landing on
 // severe and tempest worlds too.
 // heart: whether the story has reached the argument with no choice made yet, so the core offers the flight to URSA.
-function offers(sys,{decided={},done={},bonus={},haul=null,stormLanding=false,whale=null,hush=null,heart=false}={}){
+function offers(sys,{decided={},done={},bonus={},haul=null,stormLanding=false,whale=null,hush=null,battle=null,heart=false}={}){
  if(!sys)return [];
  const out=heart===true&&sys.core&&!done["heart:"+sys.id]?["heart"]:[];
  if(typeof whale==="string"&&sys.id===whale&&sys.storm&&!sys.port&&!sys.uncharted&&!done["whale:"+sys.id])out.push("whale");
  if(typeof hush==="string"&&sys.id===hush&&sys.storm&&!sys.port&&!sys.uncharted&&!done["hush:"+sys.id])out.push("hush");
+ const hasBattle=Array.isArray(battle)?battle.includes(sys.id):typeof battle==="string"&&sys.id===battle;
+ if(hasBattle&&sys.storm&&!sys.port&&!sys.uncharted&&!done["battle:"+sys.id])out.push("battle");
  if(typeof haul==="string"&&sys.id===haul&&sys.storm&&!sys.uncharted&&!done["haul:"+sys.id])out.push("haul");
  if(sys.port||sys.uncharted||!sys.storm)return out;
  const level=sys.storm.level;
@@ -126,6 +131,7 @@ function brief(kind,level){
  if(kind==="haul")return {seams:m.seams,pods:m.seams*m.pods,bears:m.bears};
  if(kind==="whale")return {harvesters:m.harvesters,people:m.harvesters*m.pods,seconds:m.seconds};
  if(kind==="hush")return {prisms:m.prisms[level]||3};
+ if(kind==="battle")return {units:m.units};
  if(kind==="raid")return {generators:m.generators[level],turrets:m.turrets[level],core:m.hits.core[level]};
  if(kind==="land")return {caches:m.caches[level]};
  if(kind==="escort")return {ships:m.ships[level],raids:m.raids[level],bears:m.raids[level]*m.raiders[level]};
@@ -244,6 +250,21 @@ function whaleWorld(galaxy,seed){
  if(!list.length)return null;
  return list[Math.floor(World.random(World.hash("whale:"+(seed>>>0)))()*list.length)].id;
 }
+// Contested planetary-battle worlds in a run: the Hush world (if any), one reachable direct neighbour of the core so a
+// battle is always close at hand, and one outer world picked deterministically from the run's seed.
+function battleWorlds(galaxy,seed,hushId=null){
+ const sys=galaxy&&Array.isArray(galaxy.systems)?galaxy.systems:[];
+ const ok=s=>s&&s.index!==0&&s.storm&&!s.port&&!s.uncharted;
+ const out=[];const add=id=>{if(id&&!out.includes(id))out.push(id);};
+ if(hushId&&ok(sys.find(s=>s.id===hushId)))add(hushId);
+ if(sys.length>1){
+  const near=World.neighbours(galaxy,0).map(i=>sys[i]).filter(ok);
+  if(near.length)add(near[Math.floor(World.random(World.hash("battle-near:"+(seed>>>0)))()*near.length)].id);
+  const rest=sys.filter(s=>ok(s)&&!out.includes(s.id));
+  if(rest.length)add(rest[Math.floor(World.random(World.hash("battle-far:"+(seed>>>0)))()*rest.length)].id);
+ }
+ return out;
+}
 // A raid's mothership. Its core is set into the top of its middle section. Its generators are on its flanks, one to a
 // section and taking turns side to side, never on the middle section or the ends. Its turrets ride its back and its
 // belly near the ends and between, and its bay is under its bow. Each is a target with a few hits in it. Its bridge
@@ -314,7 +335,7 @@ function heart(core){
  const end=along(start,dir,M.spacing*(M.gates-1)+M.depth);
  return {gates,heart:{x:end.x,y:end.y,z:end.z,r:M.heart}};
 }
-const api={MISSIONS,ORDER,heart,convoy,convoyAt,anomalies,WRECK,WHALE,MOTHER,BEACON,CARRIER,carrier,offers,brief,course,wreck,longHaul,whale,whaleWorld,mothership,beacon};
+const api={MISSIONS,ORDER,heart,convoy,convoyAt,anomalies,WRECK,WHALE,MOTHER,BEACON,CARRIER,carrier,offers,brief,course,wreck,longHaul,whale,whaleWorld,battleWorlds,mothership,beacon};
 if(typeof module!=="undefined")module.exports=api;
 root.SebKeysMissions=api;
 })(typeof window!=="undefined"?window:globalThis);

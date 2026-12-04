@@ -51,6 +51,7 @@ import {QUALITY,qualityFor,bakeSky,deepSpaceBackdrop,createPost,starSurfaceMater
  ringBands,ringGeometry,ringMaterial,moonTexture} from "./look.js";
 import {createCockpit,COCKPIT_FOV} from "./cockpit.js";
 import {createSurface} from "./surface.js";
+import {createBattleScene} from "./battle_scene.js";
 import {createDeckView,placeBayCamera,renderBayLayers} from "./hangar_bay.js";
 import {buildCrew} from "./crew_models.js";
 import {buildShip} from "./shipwright.js";
@@ -481,6 +482,20 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
   if(s.flavour==="siege"){const dust=new THREE.Mesh(new THREE.RingGeometry(at.r*2.3,at.r*3,72),
    new THREE.MeshBasicMaterial({color:"#8a6a4e",transparent:true,opacity:.2,side:THREE.DoubleSide,depthWrite:false}));
    dust.position.copy(pivot.position);dust.rotation.set(Math.PI/2-.35,0,.2);group.add(dust);group.userData.dust=dust;}
+  // Orbital asteroid field round the world on rich looks (1 instanced draw call).
+  if(Q.rich){
+   const aRng=World.random(World.hash(s.id)^0x61c88647),aCount=quality==="high"?38:22;
+   const belt=new THREE.InstancedMesh(rockGeometry(),new THREE.MeshStandardMaterial({color:"#68635e",roughness:.92,metalness:.14,flatShading:true}),aCount);
+   const bm=new THREE.Matrix4(),bq=new THREE.Quaternion(),be=new THREE.Euler(),bv=new THREE.Vector3(),bs=new THREE.Vector3();
+   const minR=at.r*(s.world.rings?3.1:2.45),spanR=at.r*2.2;
+   for(let i=0;i<aCount;i++){
+    const ang=aRng()*Math.PI*2,rad=minR+aRng()*spanR,up=(aRng()-.5)*at.r*.55,sz=.45+Math.pow(aRng(),1.8)*2.1;
+    be.set(aRng()*6,aRng()*6,aRng()*6);
+    bm.compose(bv.set(Math.cos(ang)*rad,up,Math.sin(ang)*rad),bq.setFromEuler(be),bs.set(sz,sz*(.65+aRng()*.45),sz*(.7+aRng()*.5)));
+    belt.setMatrixAt(i,bm);
+   }
+   belt.position.copy(pivot.position);belt.rotation.set(.26,0,-.18);group.add(belt);group.userData.asteroids=belt;
+  }
   group.userData.world=world;group.userData.pivot=pivot;group.userData.moons=moons;group.userData.at=at;group.userData.flavour=s.flavour;
   sun.position.set(s.x,s.y,s.z);local=group;scene.add(group);localIndex=index;
   // A new system: the engines' trails start again rather than reaching back across the jump.
@@ -541,7 +556,18 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
  // How much the world's air fills the view in space: as the ship dives into it, and as it rises out of it.
  function airAt(f,k){return f.phase==="down"?ease((k-surface.DIVE+.5)/.5):f.phase==="up"?1-ease((k-surface.RISE)/.6):0;}
  // On the ground: the valley drawn instead of the galaxy, from the pilot's eye or, while the pilot is in it, the ship.
- let onGround=false;
+ let onGround=false,onBattle=false,battleView=null,battleInfo=null;
+ const battleScene=()=>{if(!battleView)battleView=createBattleScene(renderer,{quality,rich:Q.rich,shadow:Q.shadow,still});return battleView;};
+ function battleDraw(game,f,t,dt,battleUi){
+  if(!onBattle){onBattle=true;camReady=false;battleScene().resetCamera();}
+  const bv=battleScene(),sys=galaxy.systems[f.system];
+  camera.fov=bv.dropIn?64:48;camera.updateProjectionMatrix();
+  battleInfo=bv.frame(f.battle.state,sys,camera,t,dt,battleUi||{});
+  renderer.info.reset();const exposure=renderer.toneMappingExposure;renderer.toneMappingExposure=.86;
+  if(post){const pass=post.composer.passes[0];pass.scene=bv.scene;post.inside.enabled=false;post.composer.render(dt);pass.scene=scene;}
+  else renderer.render(bv.scene,camera);
+  renderer.toneMappingExposure=exposure;
+ }
  const starAt=new THREE.Vector3(),groundStar=new THREE.Color();
  function ground(game,f,t,dt){
   if(!onGround){onGround=true;camReady=false;}
@@ -559,6 +585,7 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
  function animateLocal(dt){
   if(local){
    const u=local.userData;u.world.rotation.y+=still?0:dt*.15;if(u.dust)u.dust.rotation.z+=still?0:dt*.05;if(u.clouds)u.clouds.rotation.y+=still?0:dt*.19;
+   if(u.asteroids&&!still)u.asteroids.rotation.y+=dt*.022;
    if(u.world.material.uniforms&&u.world.material.uniforms.uSunLocal){
     local.updateMatrixWorld(true);
     u.world.material.uniforms.uSunLocal.value.copy(sun.position);u.world.worldToLocal(u.world.material.uniforms.uSunLocal.value);
@@ -610,8 +637,79 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
   renderBay(deck,game,t,dt);
   counts={...counts,bay:false};
  }
- function render(run,t,dt){
+ // Atmospheric re-entry bow-shock plasma shroud clinging to the Taurus nose & wing edges during planetary dive.
+ const reentryMat=new THREE.ShaderMaterial({
+  uniforms:{uTime:{value:0},uHeat:{value:0}},
+  transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,
+  vertexShader:`varying vec3 vNorm;varying vec3 vView;varying vec2 vUv;varying vec3 vPos;
+   void main(){vUv=uv;vPos=position;vec4 mv=modelViewMatrix*vec4(position,1.0);vNorm=normalize(normalMatrix*normal);vView=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`,
+  fragmentShader:`uniform float uTime;uniform float uHeat;varying vec3 vNorm;varying vec3 vView;varying vec2 vUv;varying vec3 vPos;
+   void main(){
+    float nose=smoothstep(0.0,1.0,1.0-vUv.y);
+    float tail=smoothstep(0.0,0.45,vUv.y);
+    float rim=pow(1.0-abs(dot(normalize(vNorm),normalize(vView))),1.65);
+    float streak=0.72+0.28*sin(vUv.x*38.0+sin(vUv.y*14.0-uTime*18.0)*2.0);
+    float alpha=uHeat*tail*(0.28*nose+0.92*rim)*streak;
+    vec3 col=mix(vec3(1.15,0.28,0.06),vec3(1.85,0.95,0.42),pow(nose,1.4)+rim*0.45);
+    gl_FragColor=vec4(col,clamp(alpha,0.0,0.92));
+   }`
+ });
+ const reentryGeo=new THREE.SphereGeometry(2.85,32,18,0,Math.PI*2,0,Math.PI*0.62);
+ reentryGeo.rotateX(-Math.PI/2);reentryGeo.scale(1.22,0.72,1.55);reentryGeo.translate(0,0,-0.4);
+ const reentryGlow=new THREE.Mesh(reentryGeo,reentryMat);
+ reentryGlow.visible=false;ship.add(reentryGlow);
+ // Expanding shockwave rings + tumbling explosion debris shards for boss kills, Hush shatters & mothership blasts.
+ const MAX_SHOCKS=6,shockMesh=new THREE.InstancedMesh(new THREE.RingGeometry(.86,1,36),
+  new THREE.MeshBasicMaterial({color:"#ffffff",transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}),MAX_SHOCKS);
+ shockMesh.count=0;shockMesh.visible=false;shockMesh.frustumCulled=false;shockMesh.setColorAt(0,SPARK.shatter);scene.add(shockMesh);
+ const shocks=[],MAX_DEBRIS=36,debrisPool=[];
+ const debrisMesh=new THREE.InstancedMesh(new THREE.OctahedronGeometry(.55,0).scale(1.4,.32,.85),
+  new THREE.MeshStandardMaterial({color:"#d8e4f5",metalness:.75,roughness:.25,emissive:"#6078a8",emissiveIntensity:.5,flatShading:true}),MAX_DEBRIS);
+ debrisMesh.count=0;debrisMesh.visible=false;debrisMesh.frustumCulled=false;debrisMesh.setColorAt(0,SPARK.shatter);scene.add(debrisMesh);
+ let fxSeed=311;
+ const fxRand=()=>{fxSeed=(Math.imul(fxSeed,1664525)+1013904223)>>>0;return fxSeed/4294967296;};
+ function spawnBlastFx(at,colour,big=false){
+  if(still||!Q.rich)return;
+  shocks.push({x:at.x,y:at.y,z:at.z,age:0,max:big?1.1:.65,r:big?55:24,col:new THREE.Color(colour).multiplyScalar(3.0)});
+  if(shocks.length>MAX_SHOCKS)shocks.shift();
+  const n=big?20:10;
+  for(let i=0;i<n;i++){
+   const a=fxRand()*Math.PI*2,el=(fxRand()-.5)*Math.PI,sp=(big?22:14)+fxRand()*26;
+   debrisPool.push({x:at.x,y:at.y,z:at.z,vx:Math.cos(a)*Math.cos(el)*sp,vy:Math.sin(el)*sp,vz:Math.sin(a)*Math.cos(el)*sp,
+    rx:fxRand()*6,ry:fxRand()*6,vr:3+fxRand()*7,life:1.1+fxRand()*.9,max:2,s:.55+fxRand()*(big?1.5:.8),col:new THREE.Color(colour)});
+   if(debrisPool.length>MAX_DEBRIS)debrisPool.shift();
+  }
+  hitShake=Math.max(hitShake,big?.9:.48);
+ }
+ function stepBlastFx(game,dt){
+  for(const e of game.events||[]){
+   if(e.kind==="shatter"||e.kind==="bossdown"||(e.kind==="done"&&e.mission==="raid")){
+    const at=game.pops&&game.pops.length?game.pops[game.pops.length-1]:game.flight.ship;
+    spawnBlastFx(at,e.kind==="shatter"?"#e4c8ff":"#ffd88a",e.kind!=="shatter");
+   }
+  }
+  let ns=0;
+  for(let i=shocks.length-1;i>=0;i--){
+   const sh=shocks[i];sh.age+=dt;if(sh.age>=sh.max){shocks.splice(i,1);continue;}
+   const u=sh.age/sh.max,sc=2+sh.r*(1-Math.pow(1-u,2.4)),fade=(1-u)*(1-u);
+   shockMesh.setMatrixAt(ns,place.compose(pos.set(sh.x,sh.y,sh.z),camera.quaternion,scale.setScalar(sc)));
+   shockMesh.setColorAt(ns++,lit.copy(sh.col).multiplyScalar(fade));
+  }
+  shockMesh.count=ns;shockMesh.visible=ns>0;shockMesh.instanceMatrix.needsUpdate=true;if(shockMesh.instanceColor)shockMesh.instanceColor.needsUpdate=true;
+  let nd=0;
+  for(let i=debrisPool.length-1;i>=0;i--){
+   const d=debrisPool[i];d.life-=dt;if(d.life<=0){debrisPool.splice(i,1);continue;}
+   d.x+=d.vx*dt;d.y+=d.vy*dt;d.z+=d.vz*dt;d.rx+=d.vr*dt;d.ry+=d.vr*.7*dt;
+   const fade=Math.min(1,d.life/.5);
+   debrisMesh.setMatrixAt(nd,place.compose(pos.set(d.x,d.y,d.z),q.setFromEuler(headEuler.set(d.rx,d.ry,0)),scale.setScalar(d.s*fade)));
+   debrisMesh.setColorAt(nd++,d.col);
+  }
+  debrisMesh.count=nd;debrisMesh.visible=nd>0;debrisMesh.instanceMatrix.needsUpdate=true;if(debrisMesh.instanceColor)debrisMesh.instanceColor.needsUpdate=true;
+ }
+ function render(run,t,dt,battleUi){
   if(!galaxy)return;
+  if(run.fight&&run.fight.kind==="battle"&&run.fight.battle){battleDraw(run,run.fight,t,dt,battleUi);return;}
+  if(onBattle){onBattle=false;battleInfo=null;camReady=false;}
   if(run.deck){deckDraw(run,t,dt);return;}
   if(onDeck){onDeck=false;camReady=false;}
   if(run.docked){berthDraw(run,t,dt);return;}
@@ -624,7 +722,11 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
   lanesFrom(state.system,state.jump?state.jump.to:state.target);
   const s=land?{...state.ship,...flightPose(land,state.ship,k)}:state.ship,f={x:Math.sin(s.yaw)*Math.cos(s.pitch),y:Math.sin(s.pitch),z:-Math.cos(s.yaw)*Math.cos(s.pitch)};
   const air=land?airAt(land,k):0;veil.visible=air>0;veil.material.opacity=air;
-  if(land)veil.material.color.setHSL(galaxy.systems[land.system].world.hue/360,.6,.86);
+  const diving=!!land&&land.phase==="down"&&!still&&k<surface.DIVE;
+  const diveHeat=diving?Math.sin(Math.min(1,k/surface.DIVE)*Math.PI):0;
+  reentryGlow.visible=diveHeat>.05&&view!=="cockpit";
+  if(reentryGlow.visible){reentryMat.uniforms.uHeat.value=diveHeat*.95;reentryMat.uniforms.uTime.value=t;reentryGlow.scale.set(1+diveHeat*.12,1+diveHeat*.12,1+diveHeat*.22);}
+  if(land)veil.material.color.setHSL(galaxy.systems[land.system].world.hue/360,.6,.86).lerp(new THREE.Color("#ff8e40"),diveHeat*.65);
   ship.position.set(s.x,s.y,s.z);ship.rotation.set(s.pitch,-s.yaw,0);
   // The body sways about the ship's place. A new run starts the sway afresh, and the ship's safe moment starting is a hit.
   const fresh=game!==lastRun,hit=!fresh&&game.safe>lastSafe;lastRun=game;lastSafe=game.safe;
@@ -647,8 +749,10 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
    camera.position.copy(camPos);look.set(s.x+g.x*12,s.y+g.y*12-4,s.z+g.z*12);camera.lookAt(look);
   }
   stepDamage(game,s,dt,hit,fresh,view==="cockpit");
-  if(hitShake>.005&&!still){
-   const mag=hitShake*hitShake;
+  stepBlastFx(game,dt);
+  const shakeAmt=Math.max(hitShake,diveHeat*.45,s.boosting&&!still?.14:0);
+  if(shakeAmt>.005&&!still){
+   const mag=shakeAmt*shakeAmt;
    camera.quaternion.multiply(shakeQ.setFromEuler(shakeE.set(Math.sin(t*73)*.014*mag,Math.cos(t*61)*.012*mag,Math.sin(t*89)*.018*mag)));
   }
   camera.updateMatrixWorld();
@@ -1159,7 +1263,7 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
  // there are no labels and a tap chooses nothing.
  const v=new THREE.Vector3();
  function project(index){
-  const s=galaxy&&galaxy.systems[index];if(!s||onGround||onDeck||onBerth)return null;v.set(s.x,s.y,s.z).project(camera);
+  const s=galaxy&&galaxy.systems[index];if(!s||onGround||onDeck||onBerth||onBattle)return null;v.set(s.x,s.y,s.z).project(camera);
   const r=renderer.domElement.getBoundingClientRect();
   return {x:(v.x+1)/2*r.width,y:(1-v.y)/2*r.height,visible:v.z<1&&Math.abs(v.x)<1.05&&Math.abs(v.y)<1.05};
  }
@@ -1181,7 +1285,7 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
   for(const i of options){const p=project(i);if(!p||!p.visible)continue;const d=Math.hypot(p.x-x,p.y-y);if(d<most){most=d;best=i;}}
   return best;
  }
- function info(){return {quality,bloom:!!post,heart:heart.visible,sky:!!sky,milkyWay:!!milky,reflects:!!scene.environment,ground:onGround?surface.info():null,look:{yaw:+lookAt.yaw.toFixed(3),pitch:+lookAt.pitch.toFixed(3)},deck:onDeck?deckView.info():null,berth:onBerth,carrierPaint:carrierMade?carrierMade.paint:"starherd",carrierHull:"#"+carrierHull.color.getHexString(),air:veil.visible?+veil.material.opacity.toFixed(2):0,trail:trails[0].size,trailLit:trails[0].lit,motes:motesShown,spikes:spikeCount,
+ function info(){return {quality,bloom:!!post,heart:heart.visible,sky:!!sky,milkyWay:!!milky,reflects:!!scene.environment,ground:onGround?surface.info():null,battle:onBattle&&battleInfo?{dropIn:battleInfo.dropIn,soldiers:battleInfo.soldiers,tracers:battleInfo.tracers,beacon:battleInfo.beacon}:null,look:{yaw:+lookAt.yaw.toFixed(3),pitch:+lookAt.pitch.toFixed(3)},deck:onDeck?deckView.info():null,berth:onBerth,carrierPaint:carrierMade?carrierMade.paint:"starherd",carrierHull:"#"+carrierHull.color.getHexString(),air:veil.visible?+veil.material.opacity.toFixed(2):0,trail:trails[0].size,trailLit:trails[0].lit,motes:motesShown,spikes:spikeCount,
   systems:galaxy?galaxy.systems.length:0,lanes:galaxy?galaxy.lanes.length:0,local:localIndex,streaks:streaking,
   halos:haloCount,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,fov:Math.round(camera.fov),...counts,worldShield:worldShield.visible,shipShield:shipShield.visible,
   dust:!!(local&&local.userData.dust),rings:!!(local&&local.userData.rings),moons:local?local.userData.moons.length:0,world:local?local.userData.worldInfo:null,
@@ -1195,5 +1299,7 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
  // The pilot's suit on foot (static/keys/suit.js's look()).
  const setSuit=look=>surface.setSuit(look);
  return {setGalaxy,render,resize,project,screen,reach,pick,setView,setFootView,setDriveView,setSuit,setShip,setFitted,setLook,setCarrier,setCrew,info,
+  battle:{pan:(dx,dz,dt)=>battleView?.pan(dx,dz,dt),zoom:d=>battleView?.zoom(d),rotate:d=>battleView?.rotate(d),toggleDropIn:id=>battleView?battleView.toggleDropIn(id):false,
+   pickGround:(x,y)=>battleView?battleView.pickGround(x,y,camera):null,banners:()=>battleInfo?battleInfo.banners:[],beacon:()=>battleInfo?battleInfo.beacon:"contested"},
   lights:{toggle:switchLights,flash:flashLights}};
 }

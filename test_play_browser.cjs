@@ -4560,3 +4560,50 @@ test.describe('with a mouse and keyboard, where the pilot is',()=>{
   expect(errors).toEqual([]);
  });
 });
+
+test('planetary battle renders 3D armies in commander and drop-in views, takes live orders, stays within mobile budgets and withdraws cleanly',async({page})=>{
+ allow(120000);
+ const {errors,asked}=await open(page,()=>snapshot(),'?battle=1');await begin(page);
+ const init=await view(page);
+ expect(init.offers).toContain('battle');
+ const battleBtn=page.locator('#keys-offers button[data-mission="battle"]');
+ await expect(battleBtn).toBeVisible();
+ await battleBtn.click();
+ await page.clock.runFor(250);
+
+ // Commander HUD appears, space HUD hides, 3D armies render within strict frame budgets.
+ await expect(page.locator('#keys-battle-hud')).toBeVisible();
+ await expect(page.locator('#keys-hud')).toBeHidden();
+ await expect(page.locator('#keys-battle-units .battle-unit')).toHaveCount(5);
+ let now=await view(page);
+ expect(now.fight.kind).toBe('battle');
+ expect(now.fight.battle.units).toBe(10);
+ expect(now.scene.battle).toBeTruthy();
+ expect(now.scene.battle.soldiers).toBeGreaterThanOrEqual(80);
+ expect(now.scene.battle.dropIn).toBe(false);
+ expect(now.scene.calls).toBeLessThan(200);
+ expect(now.scene.triangles).toBeLessThan(150000);
+
+ // Issue Attack order via dock button, advance battle, toggle Slow time & Drop-In view.
+ await page.locator('[data-order="attack"]').click();
+ await page.clock.runFor(600);
+ await page.locator('#keys-battle-slow').click();
+ await expect(page.locator('#keys-battle-slow')).toHaveAttribute('aria-pressed','true');
+ await page.locator('#keys-battle-drop').click();
+ await page.clock.runFor(200);
+ now=await view(page);
+ expect(now.scene.battle.dropIn).toBe(true);
+ expect(now.scene.calls).toBeLessThan(200);
+ expect(now.scene.triangles).toBeLessThan(150000);
+
+ // Withdraw cleanly returns to orbit with Battle still on offer.
+ await page.locator('#keys-battle-leave').click();
+ await page.clock.runFor(200);
+ await expect(page.locator('#keys-battle-hud')).toBeHidden();
+ await expect(page.locator('#keys-hud')).toBeVisible();
+ now=await view(page);
+ expect(now.fight).toBeNull();
+ expect(now.offers).toContain('battle');
+ expect(asked).toEqual([]);
+ expect(errors).toEqual([]);
+});

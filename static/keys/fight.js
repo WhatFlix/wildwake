@@ -46,6 +46,7 @@ const Rover=typeof module!=="undefined"?require("./rover.js"):root.SebKeysRover;
 const Mine=typeof module!=="undefined"?require("./mine.js"):root.SebKeysMine;
 const Places=typeof module!=="undefined"?require("./places.js"):root.SebKeysPlaces;
 const Hush=typeof module!=="undefined"?require("./hush.js"):root.SebKeysHush;
+const Battle=typeof module!=="undefined"?require("./battle.js"):root.SebKeysBattle;
 const M=Missions.MISSIONS;
 const TAU=Math.PI*2;
 // Bearfall's points in the galaxy's units: a long shot has flown at least 70 units. A defended world is worth 250 for
@@ -203,7 +204,7 @@ function tidyKit(sidearm,found){
 // static/keys/home.js keeps it). Till then no world has one. carrier: the home world's exact coin id, where the pilot's
 // carrier waits (docs/WILDWAKE.md, "Your carrier"); none without a home. heart: true once the story has reached the
 // argument over URSA and no choice is made yet, so the core offers the flight to URSA's heart.
-function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,outposts,tiers,visits,places,sidearm,found:frames,fitted,whales,hush,tuned,carrier,heart,roverKit}={}){
+function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,outposts,tiers,visits,places,sidearm,found:frames,fitted,whales,hush,tuned,battles,battleAt,carrier,heart,roverKit}={}){
  // The rover's fittings built at the fabricator (static/keys/rover.js, KIT): a list, or a function giving it, read at
  // each landing, so one made mid-run (the hangar opens from the pause card and the fabricator) is on the next rover.
  const kit=()=>Rover.kitOf(typeof roverKit==="function"?roverKit():roverKit);
@@ -214,16 +215,20 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
  // same bolts a second and reaches as far, so it changes how a run looks and plays, never what a score is worth. A frame
  // the fabricator builds flies as the Single frame until it's built (made: the frames built).
  const W=Armoury.shots(Armoury.flying(weapon,made));
- const r={flight:flight.state,seed:seed>>>0,score:0,turned:0,combo:1,lastHit:null,shields:SHIP.shields,safe:0,cooldown:0,
+  const whaleId=whales===true?Missions.whaleWorld(galaxy,seed):null;
+  const hushId=hush===true&&Hush?Hush.hushWorld(galaxy,seed,whaleId):null;
+  const contested=battles===true&&Battle?Missions.battleWorlds(galaxy,seed,hushId):[];
+  if(typeof battleAt==="string"&&battleAt&&!contested.includes(battleAt))contested.push(battleAt);
+  const r={flight:flight.state,seed:seed>>>0,score:0,turned:0,combo:1,lastHit:null,shields:SHIP.shields,safe:0,cooldown:0,
   over:false,time:0,decided:{},done:{},bonus:{},offers:[],salvage:{parts:0,paint:0},missions:0,fight:null,
   lasers:[],bulls:[],met:[],sparks:[],pops:[],events:[],next:1,weapon:Armoury.tidy(weapon),queued:[],haul:tidyHaul(haul),outposts:tidyOutposts(outposts),tiers:tidyTiers(tiers),visits:tidyVisits(visits),places:tidyPlaces(places),
   // The clock when the run began (ms), for when a vein or a wreck gives again; the run's own time counts on from it.
   began:typeof now==="number"&&Number.isFinite(now)?now:0,
   kit:tidyKit(sidearm,frames),fitted:fit,stormLanding:Parts.allows(fit,"storm_landing",slots),podReach:fx.podReach,safeFor:fx.safe||SHIP.safe,
   // The world a Whale visits this run, from its seed alone; the people brought out from under one, and the worlds left
-  // standing because the pilot showed up. One distinct silent world may hold a Hush shoal.
-  whale:whales===true?Missions.whaleWorld(galaxy,seed):null,rescued:0,standing:0,heart:heart===true,
-  hush:hush===true&&Hush?Hush.hushWorld(galaxy,seed,whales===true?Missions.whaleWorld(galaxy,seed):null):null,
+  // standing because the pilot showed up. One distinct silent world may hold a Hush shoal, and contested worlds offer planetary battles.
+  whale:whaleId,rescued:0,standing:0,heart:heart===true,
+  hush:hushId,contested,heldWorlds:[],lostWorlds:[],battleSpeed:1,
   tuned:tuned===true,frost:0,
   carrier:typeof carrier==="string"&&/^[a-z0-9][a-z0-9._-]{0,79}$/i.test(carrier)?carrier:null,dock:null,docked:false,
   // Out on the carrier's hangar deck (static/keys/deck.js), the pilot walking about it; and whether Fire was held at the
@@ -286,7 +291,7 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
   r.events.push({kind:"launched"});offerHere();return true;
  }
  function offerHere(){
-  r.offers=r.fight||r.docked?[]:Missions.offers(systems()[r.flight.system],{decided:r.decided,done:r.done,bonus:r.bonus,haul:r.haul&&!r.haul.done?r.haul.id:null,stormLanding:r.stormLanding,whale:r.whale,hush:r.hush,heart:r.heart});
+  r.offers=r.fight||r.docked?[]:Missions.offers(systems()[r.flight.system],{decided:r.decided,done:r.done,bonus:r.bonus,haul:r.haul&&!r.haul.done?r.haul.id:null,stormLanding:r.stormLanding,whale:r.whale,hush:r.hush,battle:r.contested,heart:r.heart});
  }
  // A mission's own seeded source: the same run, system, mission and try always play out the same.
  function missionAt(kind,index){
@@ -331,6 +336,11 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
    // refracting light lances, and seed crystal frost onto the ship. Radios go quiet while the shoal is present.
    const shoal=Hush.createShoal(sys,own^0x45d9f3b,systems(),{tuned:r.tuned,time:r.time});
    Object.assign(f,{shoal,quiet:true});
+  }
+  if(kind==="battle"&&Battle){
+   // Planetary battle (static/keys/battle.js): medium-sized valley battle between Starherd and Hush armies.
+   const sim=Battle.createBattle({seed:own^0x9e3779b9,lineup:"medium"});
+   Object.assign(f,{battle:sim});
   }
   if(kind==="heart"){
    // Beyond the core: the line of lights out to URSA's heart, and its drones after the ship from the first light.
@@ -1521,6 +1531,24 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
   if(r.docked){dockHere();if(!r.dock){r.docked=false;r.deck=null;}else{berth();r.cooldown=0;onDeck(dt,input);return r;}}
   // On the ground, nothing in space moves: the ship is down, and Fire works the cutter.
   if(grounded()){r.cooldown=0;landStep(r.fight,dt,input);}
+  // Planetary battle (static/keys/battle.js): armies clash in the valley in real time while the ship holds orbit.
+  else if(r.fight&&r.fight.kind==="battle"&&r.fight.battle){
+   r.cooldown=0;r.lasers=[];r.queued=[];
+   const b=r.fight.battle,f=r.fight;
+   b.step(dt*(r.battleSpeed||1));
+   for(const e of b.state.events)r.events.push({...e,kind:"battle",event:e.kind});
+   if(b.state.ended){
+    if(b.state.winner==="starherd"){
+     if(!r.heldWorlds.includes(f.id))r.heldWorlds.push(f.id);
+     r.events.push({kind:"done",mission:"battle",points:b.state.points,winner:"starherd"});
+     end(f,"done",b.state.points);
+    }else{
+     if(!r.lostWorlds.includes(f.id))r.lostWorlds.push(f.id);
+     r.events.push({kind:"failed",mission:"battle",winner:"hush"});
+     end(f,"failed");
+    }
+   }
+  }
   // At URSA's heart, nothing moves while the choice waits: the ship holds still before it.
   else if(r.fight&&r.fight.kind==="heart"&&r.fight.arrived){const s=r.flight.ship;s.vx=s.vy=s.vz=0;s.speed=0;r.cooldown=0;r.lasers=[];r.queued=[];}
   else{
@@ -1595,7 +1623,7 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
   // hangar spends some. It pays for the deeper drill.
   setStock:(id,n)=>{if(!Object.prototype.hasOwnProperty.call(r.tiers,id))return;r.tiers={...r.tiers,[id]:{...r.tiers[id],stock:tidyStock(n)}};
    const f=r.fight;if(f&&f.kind==="land"&&f.id===id&&f.tiers)f.tiers.stock=tidyStock(n);},
-  nextTier:()=>r.fight&&r.fight.kind==="land"&&r.fight.site?nextTier(r.fight):null,tierCost,swap,rover:roverAct,launch:undock,hatch,atHatch:()=>!!r.deck&&Deck.atHatch(r.deck),callOff,callShip,heartDone,heartLeave,setHeart,setTuned:on=>{r.tuned=on===true;if(r.fight&&r.fight.shoal)r.fight.shoal.tuned=r.tuned;},facing:()=>r.deck?Deck.facing(r.deck,r.rooms,r.crew):null,
+  nextTier:()=>r.fight&&r.fight.kind==="land"&&r.fight.site?nextTier(r.fight):null,tierCost,swap,rover:roverAct,launch:undock,hatch,atHatch:()=>!!r.deck&&Deck.atHatch(r.deck),callOff,callShip,heartDone,heartLeave,setHeart,setTuned:on=>{r.tuned=on===true;if(r.fight&&r.fight.shoal)r.fight.shoal.tuned=r.tuned;},battleOrder:(id,o)=>!!(r.fight&&r.fight.battle&&r.fight.battle.order(id,o)),setBattleSpeed:v=>{r.battleSpeed=Math.max(.2,Math.min(2,Number(v)||1));},facing:()=>r.deck?Deck.facing(r.deck,r.rooms,r.crew):null,
   // The rooms built on the carrier (static/keys/carrier.js), whose doorways on the deck can be used: only names known.
   setRooms:list=>{r.rooms=(Array.isArray(list)?list:[]).filter(id=>Deck.DOORS.some(d=>d.id===id));},
   // The crew aboard the carrier (static/keys/crew.js's aboard()), where they stand: solid on the deck, and Fire talks to

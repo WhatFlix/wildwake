@@ -75,7 +75,7 @@
  <div id="keys-map" class="keys-card keys-map" hidden role="dialog" aria-modal="true" aria-labelledby="keys-map-title">
   <div class="keys-map-top"><h2 id="keys-map-title">Galaxy map</h2><button id="keys-map-close" class="quiet" type="button">Close</button></div>
   <canvas id="keys-galaxy" aria-label="Every system in the galaxy from above, with the lanes between them, where the ship is and the next system chosen."></canvas>
-  <div class="keys-map-foot"><p class="keys-small">The run waits while the map is open. Cyan rings are storms, whichever way the wind blows, and grey-violet ones are uncharted.</p><button id="keys-map-jump" type="button" disabled>Jump</button></div>
+  <div class="keys-map-foot"><p class="keys-small">The run waits while the map is open. Cyan rings are storms, grey-violet are uncharted, violet diamonds are Hush shoals, and amber-violet rings are contested planetary battles.</p><button id="keys-map-jump" type="button" disabled>Jump</button></div>
  </div>
  <div id="keys-paused" class="keys-card keys-paused" hidden>
   <p class="keys-eyebrow">The run waits</p>
@@ -207,6 +207,35 @@
  </div>
  <div id="keys-fallback" class="keys-card" hidden><h2>Wildwake</h2><p>This device or browser can't draw the 3D galaxy. Wildwake needs WebGL, which most up-to-date browsers have.</p></div>
  <p id="keys-drag" class="keys-drag" aria-hidden="true" hidden>Drag anywhere to steer</p>
+ <!-- Planetary Battle commander overlay (docs/PLAN.md, "Battles on planets"; static/keys/battle_scene.js). -->
+ <div id="keys-battle-hud" class="keys-battle-hud" hidden>
+  <div id="keys-battle-tags" class="keys-battle-tags"></div>
+  <div class="keys-battle-top">
+   <div class="keys-battle-power">
+    <span class="keys-battle-side is-star">Starherd <strong id="keys-battle-star">0</strong></span>
+    <div class="keys-battle-bar"><span id="keys-battle-fill"></span></div>
+    <span class="keys-battle-side is-hush"><strong id="keys-battle-hush">0</strong> Hush</span>
+   </div>
+   <div class="keys-battle-meta">
+    <span id="keys-battle-beacon">Beacon contested</span>
+    <span id="keys-battle-clock">10:00</span>
+    <button id="keys-battle-slow" class="quiet" type="button" aria-pressed="false">Slow time</button>
+    <button id="keys-battle-drop" class="quiet" type="button" aria-pressed="false">Drop in</button>
+    <button id="keys-battle-leave" class="quiet" type="button">Withdraw</button>
+   </div>
+  </div>
+  <div class="keys-battle-dock">
+   <div id="keys-battle-units" class="keys-battle-units" role="group" aria-label="Starherd units"></div>
+   <div class="keys-battle-orders" role="group" aria-label="Unit orders">
+    <button type="button" class="quiet" data-order="all">All (0)</button>
+    <button type="button" class="quiet" data-order="hold">Hold (H)</button>
+    <button type="button" class="quiet" data-order="attack">Attack (F)</button>
+    <button type="button" class="quiet" data-order="charge">Charge (C)</button>
+    <button type="button" class="quiet" data-order="retreat">Retreat (R)</button>
+    <button type="button" class="quiet" data-order="rally">Rally (G)</button>
+   </div>
+  </div>
+ </div>
 </main>
 <script src="static/when.js"></script>
 <script src="static/keys/world.js"></script>
@@ -214,6 +243,7 @@
 <script src="static/keys/parts.js"></script>
 <script src="static/keys/sway.js"></script>
 <script src="static/keys/hush.js"></script>
+<script src="static/keys/battle.js"></script>
 <script src="static/keys/missions.js"></script>
 <script src="static/keys/ground.js"></script>
 <script src="static/keys/places.js"></script>

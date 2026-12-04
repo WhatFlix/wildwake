@@ -177,6 +177,11 @@ export function createGalaxyMap(canvas){
    if(run.state.hush&&o.id===run.state.hush&&!run.state.done["hush:"+o.id]){
     x.strokeStyle=INK.hushRing;x.lineWidth=1.5;const s=r+6;x.beginPath();x.moveTo(p.x,p.y-s);x.lineTo(p.x+s,p.y);x.lineTo(p.x,p.y+s);x.lineTo(p.x-s,p.y);x.closePath();x.stroke();
    }
+   if(run.state.contested&&run.state.contested.includes(o.id)&&!run.state.done["battle:"+o.id]){
+    ring(x,p.x,p.y,r+5.2,"#ff9c6e",1.6);ring(x,p.x,p.y,r+8.2,INK.hushRing,1);
+   }else if(run.state.heldWorlds&&run.state.heldWorlds.includes(o.id)){
+    ring(x,p.x,p.y,r+5.6,INK.locked,1.6);
+   }
    dot(x,p.x,p.y,r,i===g.system?INK.ship:INK.dot);
    if(i===chosen)ring(x,p.x,p.y,r+7,INK.chosen,1.6);
    return {i,x:p.x,y:p.y,mark:r};

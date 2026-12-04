@@ -88,14 +88,15 @@ const say=text=>{el("keys-say").textContent=text;};
 const figure=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,",");
 const points=n=>figure(n)+(n===1?" point":" points");
 const count=(n,one,many)=>n+" "+(n===1?one:many);
-const NAME={heart:"Beyond the core",whale:"The Whale",hush:"The Hush",haul:"The Long Haul",defend:"Defend the world",bonus:"Bonus defence",storm:"Storm run",salvage:"Salvage",raid:"Raid the mothership",escort:"Escort the convoy",recon:"Scan the anomalies",land:"Land and explore"};
+const NAME={heart:"Beyond the core",whale:"The Whale",hush:"The Hush",battle:"Battle for the valley",haul:"The Long Haul",defend:"Defend the world",bonus:"Bonus defence",storm:"Storm run",salvage:"Salvage",raid:"Raid the mothership",escort:"Escort the convoy",recon:"Scan the anomalies",land:"Land and explore"};
 // A mission named in a sentence: "the storm run is still on offer".
-const NOUN={heart:"flight to URSA's heart",whale:"evacuation",hush:"Hush shoal",storm:"storm run",salvage:"salvage",raid:"raid",escort:"escort",recon:"recon",land:"landing"};
+const NOUN={heart:"flight to URSA's heart",whale:"evacuation",hush:"Hush shoal",battle:"planetary battle",storm:"storm run",salvage:"salvage",raid:"raid",escort:"escort",recon:"recon",land:"landing"};
 // What a mission asks and pays, for its button on the board.
 function detail(kind,sys){
  if(kind==="heart")return Missions.MISSIONS.heart.gates+" lights out to URSA's heart · where the story ends";
  if(kind==="whale"){const b=Missions.brief("whale",sys.storm.level);return b.people+" people to bring out · "+b.seconds+" seconds before it moves on";}
  if(kind==="hush"){const b=Missions.brief("hush",sys.storm.level);return count(b.prisms,"crystalline prism","crystalline prisms")+" · radio silence · "+figure(Missions.MISSIONS.hush.reward+Missions.MISSIONS.hush.perLevel*sys.storm.level)+" for breaking the shoal";}
+ if(kind==="battle"){const b=Missions.brief("battle",sys.storm.level);return b.starherd+" Starherd units vs "+b.hush+" Hush · hold the valley beacon";}
  if(kind==="haul"){
   // Home's freighter: the seams still sealed, as the ones cracked before stay open.
   const h=run.state.haul,sealed=Missions.MISSIONS.haul.seams-(h?h.open.length:0);
@@ -194,6 +195,11 @@ function siteLine(f){
 function fightLine(){
  const r=run.state,f=r.fight,sys=galaxy.systems[r.flight.system],done=r.decided[sys.id];
  if(f&&f.kind==="heart")return "Beyond the core · "+(f.arrived?"URSA is listening":f.gate<f.gates.length?"light "+(f.gate+1)+" of "+f.gates.length:"URSA's heart");
+ if(f&&f.kind==="battle"&&f.battle){
+  const st=f.battle.state,star=st.units.filter(u=>u.side==="starherd"&&u.state!=="gone").reduce((n,u)=>n+u.men,0);
+  const hu=st.units.filter(u=>u.side==="hush"&&u.state!=="gone").reduce((n,u)=>n+u.men,0);
+  return "Battle for the valley · Starherd "+star+" vs Hush "+hu;
+ }
  if(f&&f.kind==="hush"&&f.shoal){
   const prisms=f.shoal.units.filter(u=>u.kind==="prism").length,shards=f.shoal.units.length-prisms;
   const parts=[prisms?count(prisms,"prism","prisms"):"",shards?count(shards,"shard","shards"):""].filter(Boolean).join(" · ");
@@ -719,6 +725,8 @@ function pauseCard(){const open=started&&paused&&!mapOpen&&run&&!run.state.over&
 // with a keyboard the keys.
 function pauseHelp(){
  const r=run&&run.state,f=r&&r.fight,down=!!f&&f.kind==="land"&&f.phase!=="beacon";
+ if(r&&inBattle())return phone?"Commanding the valley battle. Tap units below or on the field to select, tap ground to move, tap enemies to attack or charge, and use Drop in for a low view.":
+  "Commanding the valley battle. Click or drag the ground to form lines, click enemies to attack or charge, 1–5 select units, A all, H hold, F attack, C charge, R retreat, G rally, WASD pan, Q/E turn, V drop in, Space slow time.";
  if(r&&onDeck())return phone?"On your carrier's hangar deck. The left stick walks any way and the right stick looks about. Tap Fire facing the workbench, the logbook or the console to use it. To climb aboard, walk back to the ship's hatch, by the ladder, and tap Board.":
   "On your carrier's hangar deck. W and S walk and A and D step sideways. Click the view and the mouse looks about; Esc lets it go. Press Space or click facing the workbench, the logbook or the console to use it. To climb aboard, walk back to the ship's hatch, by the ladder, and press E or Board.";
  if(r&&r.docked)return phone?"Docked with your carrier. Climb out steps onto the hangar deck, and Launch flies out again.":
@@ -795,6 +803,7 @@ function tell(events){
    else if(e.mission==="whale")out.push("A Whale is over this world, one of URSA's harvesters. Shoot its "+e.harvesters+" glowing harvesters open and catch the escape pods of people inside, "+
     e.people+" in all, before the bear drones take them. In "+e.seconds+" seconds it moves on, and takes everyone left.");
    else if(e.mission==="hush")out.push("…channel silent. A crystalline Hush shoal hangs over this world: "+count(e.prisms,"prism","prisms")+". "+(run.state.tuned?"Your light is tuned to their glass — two hits shatter a prism clean before it can split.":"Rapid hits make their glass ring before it splits; dodge their refracting light lances and boost to shed crystal growth."));
+   else if(e.mission==="battle")out.push("Battle for the valley: command your "+e.starherd+" Starherd units against "+e.hush+" Hush formations. Click or drag the terrain to march and form lines, or click enemy banners to attack and charge.");
    else if(e.mission==="haul")out.push("The Long Haul, your home's freighter: "+(e.open?e.open+" of "+(e.open+e.seams)+" seams are open already. Shoot the "+count(e.seams,"sealed seam","sealed seams")+" left":
     "shoot its "+e.seams+" glowing seams")+" to crack them open, and catch the "+count(e.pods,"pod","pods")+" behind them. Every seam you open stays open, and the last one frees a heat shield.");
    else out.push("Salvage: shoot the wreck's "+e.seams+" glowing seams to crack it open, and catch its "+e.pods+" pods before the bears take them.");
@@ -827,6 +836,12 @@ function tell(events){
   else if(e.kind==="frost")out.push("Hush glass is growing over the hull, slowing the ship. Pulse Boost to shed it.");
   else if(e.kind==="thawed")out.push("Crystal growth shed. Full thrust restored.");
   else if(e.kind==="done"&&e.mission==="hush")out.push("The Hush shoal broke and the radio channels are back: "+points(e.points)+".");
+  else if(e.kind==="done"&&e.mission==="battle")out.push("Victory in the valley: the Hush broke and this world stands with the Starherd. +"+points(e.points)+".");
+  else if(e.kind==="failed"&&e.mission==="battle")out.push("The Hush took the valley. Your units withdrew to orbit.");
+  else if(e.kind==="battle"&&e.event==="charge")out.push("Charge landed on the "+e.from+"!");
+  else if(e.kind==="battle"&&e.event==="routing"){const mine=String(e.unit||"").startsWith("starherd");out.push(mine?"A Starherd unit is routing! Pull them back and rally.":"A Hush formation broke and is routing!");}
+  else if(e.kind==="battle"&&e.event==="rallied")out.push("Unit rallied and back in the fight.");
+  else if(e.kind==="battle"&&e.event==="gone"){const mine=String(e.unit||"").startsWith("starherd");out.push(mine?"A Starherd unit has fallen.":"A Hush unit was shattered.");}
   else if(e.kind==="pod")out.push("Pod "+e.got+" of "+e.total+": "+(e.rare?"the rare one, ":"")+(e.item==="part"?"a part":"a paint pot")+" for the hangar."+(e.chain>1?" "+e.chain+"× chain.":""));
   else if(e.kind==="taken")out.push("A bear grabbed a pod. Shoot it and it lets go.");
   else if(e.kind==="dropped")out.push("The bear dropped the pod as it turned.");
@@ -967,17 +982,156 @@ function over(){
  el("keys-over-best").textContent=line;el("keys-over-best").hidden=!line;
  openMap(false);
  el("keys-over").hidden=false;el("keys-pad").hidden=true;el("keys-next").hidden=true;el("keys-drag").hidden=true;el("keys-sights").hidden=true;
+ el("keys-battle-hud").hidden=true;battleActive=false;
  el("keys-board").hidden=true;el("keys-missions").hidden=true;pauseCard();release();story?.settle();
  say("Run over. "+el("keys-over-text").textContent+(line?" "+line:""));el("keys-again").focus({preventScroll:true});
 }
 function size(){const r=canvas.getBoundingClientRect();scene.resize(Math.max(1,r.width),Math.max(1,r.height));radar.measure();if(mapOpen&&run)galaxyMap.draw(run);}
-const glass=el("keys-glass");let glassShown="0";
+const glass=el("keys-glass");let glassShown="0",slowMo=0;
+// Planetary Battle commander state & controls (docs/PLAN.md, "Battles on planets").
+const inBattle=()=>!!(run&&run.state.fight&&run.state.fight.kind==="battle"&&run.state.fight.battle&&!run.state.over);
+const battleSel=new Set(),battleTagNodes=new Map(),battleUnitNodes=new Map(),battleRot={left:false,right:false};
+let battleActive=false,battleDrag=null,battleSlow=false;
+const BATTLE_SHORT={militia:"Militia",heavy:"Heavy",bulls:"Bulls",rover:"Rover",walkers:"Walkers",lancers:"Lancers",tower:"Tower"};
+function enterBattle(){
+ battleActive=true;battleSel.clear();battleDrag=null;battleSlow=false;run.setBattleSpeed(1);
+ for(const u of run.state.fight.battle.state.units)if(u.side==="starherd")battleSel.add(u.id);
+ el("keys-battle-hud").hidden=false;el("keys-hud").hidden=true;el("keys-next").hidden=true;el("keys-pad").hidden=true;
+ el("keys-sights").hidden=true;el("keys-drag").hidden=true;el("keys-board").hidden=true;el("keys-missions").hidden=true;
+ for(const n of labels.values())n.hidden=true;for(const n of marks)n.hidden=true;
+ const sb=el("keys-battle-slow");sb.setAttribute("aria-pressed","false");sb.textContent="Slow time";
+ const db=el("keys-battle-drop");db.setAttribute("aria-pressed","false");db.textContent="Drop in";
+}
+function leaveBattle(){
+ battleActive=false;battleDrag=null;battleSlow=false;battleRot.left=battleRot.right=false;
+ el("keys-battle-hud").hidden=true;
+ for(const n of battleTagNodes.values())n.remove();battleTagNodes.clear();
+ for(const n of battleUnitNodes.values())n.remove();battleUnitNodes.clear();
+ if(run&&!run.state.over){el("keys-hud").hidden=false;el("keys-next").hidden=false;el("keys-pad").hidden=false;radar.measure();}
+}
+function selectedBattleUnits(){
+ if(!inBattle())return [];
+ const live=run.state.fight.battle.state.units.filter(u=>u.side==="starherd"&&u.state!=="gone");
+ const picked=live.filter(u=>battleSel.has(u.id));
+ if(picked.length)return picked;
+ for(const u of live)battleSel.add(u.id);
+ return live;
+}
+function nearestHush(u){
+ const units=run.state.fight.battle.state.units;let best=null,bd=Infinity;
+ for(const o of units){if(o.side!=="hush"||o.state==="gone")continue;const d=Math.hypot(o.x-u.x,o.z-u.z);if(d<bd){bd=d;best=o;}}
+ return best;
+}
+function orderBattle(kind,targetId=null){
+ if(!inBattle()||paused||mapOpen)return;
+ if(kind==="all"){
+  battleSel.clear();
+  for(const u of run.state.fight.battle.state.units)if(u.side==="starherd"&&u.state!=="gone")battleSel.add(u.id);
+  sound.play("target");say("All Starherd units selected.");return;
+ }
+ const list=selectedBattleUnits();if(!list.length)return;
+ let ok=0;
+ for(const u of list){
+  if(kind==="hold"||kind==="retreat"||kind==="rally"){if(run.battleOrder(u.id,{kind}))ok++;}
+  else if(kind==="attack"||kind==="charge"){
+   const tgt=targetId?run.state.fight.battle.state.units.find(o=>o.id===targetId&&o.state!=="gone"):nearestHush(u);
+   if(tgt&&run.battleOrder(u.id,{kind,target:tgt.id}))ok++;
+  }
+ }
+ if(ok){sound.play(kind==="charge"?"charge":"target");say(ok===1?"Order given: "+kind+".":ok+" units ordered: "+kind+".");}
+ else sound.play("refused");
+}
+function toggleBattleSlow(){
+ if(!inBattle())return;
+ battleSlow=!battleSlow;run.setBattleSpeed(battleSlow?.3:1);
+ const b=el("keys-battle-slow");b.setAttribute("aria-pressed",String(battleSlow));b.textContent=battleSlow?"Normal time":"Slow time";
+ sound.play("target");say(battleSlow?"Tactical slow time.":"Normal battle speed.");
+}
+function toggleBattleDrop(){
+ if(!inBattle())return;
+ const list=selectedBattleUnits(),first=list[0]?list[0].id:null;
+ const on=scene.battle.toggleDropIn(first);
+ const b=el("keys-battle-drop");b.setAttribute("aria-pressed",String(on));b.textContent=on?"Commander view":"Drop in";
+ sound.play("target");say(on?"Drop-in view behind your unit.":"Commander's aerial view.");
+}
+function syncBattleHud(){
+ const f=run.state.fight,st=f.battle.state,units=st.units;
+ const starMen=units.filter(u=>u.side==="starherd"&&u.state!=="gone").reduce((n,u)=>n+u.men,0);
+ const hushMen=units.filter(u=>u.side==="hush"&&u.state!=="gone").reduce((n,u)=>n+u.men,0);
+ el("keys-battle-star").textContent=String(starMen);el("keys-battle-hush").textContent=String(hushMen);
+ const pct=starMen+hushMen>0?Math.round(starMen/(starMen+hushMen)*100):50;
+ el("keys-battle-fill").style.width=pct+"%";
+ const beacon=scene.battle.beacon();
+ el("keys-battle-beacon").textContent=beacon==="starherd"?"Beacon: Starherd":beacon==="hush"?"Beacon: Hush":"Beacon contested";
+ const left=Math.max(0,Math.ceil(st.seconds-st.time)),mm=Math.floor(left/60),ss=String(left%60).padStart(2,"0");
+ el("keys-battle-clock").textContent=mm+":"+ss;
+ // Roster buttons for Starherd's 5 units.
+ const dock=el("keys-battle-units"),stars=units.filter(u=>u.side==="starherd");
+ stars.forEach((u,idx)=>{
+  let b=battleUnitNodes.get(u.id);
+  if(!b){
+   b=document.createElement("button");b.type="button";b.className="battle-unit";b.dataset.unit=u.id;
+   b.innerHTML="<strong></strong><small></small>";
+   b.addEventListener("click",ev=>{
+    if(u.state==="gone")return;
+    if(ev.shiftKey){if(battleSel.has(u.id)&&battleSel.size>1)battleSel.delete(u.id);else battleSel.add(u.id);}
+    else{battleSel.clear();battleSel.add(u.id);}
+    sound.play("target");
+   });
+   dock.appendChild(b);battleUnitNodes.set(u.id,b);
+  }
+  const gone=u.state==="gone";if(gone)battleSel.delete(u.id);
+  b.disabled=gone;b.classList.toggle("is-sel",!gone&&battleSel.has(u.id));b.classList.toggle("is-gone",gone);
+  b.firstChild.textContent=(idx+1)+" · "+(BATTLE_SHORT[u.kind]||u.kind)+" ("+u.men+"/"+u.start+")";
+  b.lastChild.textContent=gone?"Fallen":u.state==="routing"?"Routing · "+Math.round(u.morale)+"%":u.order.kind+" · "+Math.round(u.morale)+"%";
+ });
+ // Floating screen-space unit banners projected from 3D world space.
+ const tagBox=el("keys-battle-tags"),banners=scene.battle.banners(),seen=new Set();
+ for(const bn of banners){
+  seen.add(bn.id);let n=battleTagNodes.get(bn.id);
+  if(!n){
+   n=document.createElement("button");n.type="button";n.className="battle-tag";n.dataset.unit=bn.id;
+   n.innerHTML="<span></span><div class=\"battle-tag-bar\"><i></i></div>";
+   n.addEventListener("click",ev=>{
+    ev.stopPropagation();
+    if(bn.side==="starherd"){
+     if(ev.shiftKey){if(battleSel.has(bn.id)&&battleSel.size>1)battleSel.delete(bn.id);else battleSel.add(bn.id);}
+     else{battleSel.clear();battleSel.add(bn.id);}
+     sound.play("target");
+    }else{
+     const list=selectedBattleUnits();
+     const want=list.length&&list.every(u=>u.kind==="bulls")?"charge":"attack";
+     orderBattle(want,bn.id);
+    }
+   });
+   tagBox.appendChild(n);battleTagNodes.set(bn.id,n);
+  }
+  n.hidden=!bn.visible;if(!bn.visible)continue;
+  n.style.left=bn.x.toFixed(1)+"px";n.style.top=bn.y.toFixed(1)+"px";
+  n.classList.toggle("is-star",bn.side==="starherd");n.classList.toggle("is-hush",bn.side==="hush");
+  n.classList.toggle("is-sel",bn.selected);n.classList.toggle("is-wavering",bn.state==="wavering");n.classList.toggle("is-routing",bn.state==="routing");
+  n.firstChild.textContent=(BATTLE_SHORT[bn.kind]||bn.kind)+" "+bn.men;
+  n.lastChild.firstChild.style.width=Math.max(4,Math.min(100,Math.round(bn.morale/bn.maxMorale*100)))+"%";
+ }
+ for(const [id,n] of battleTagNodes)if(!seen.has(id)){n.remove();battleTagNodes.delete(id);}
+}
 function tick(time){
  frame=0;if(!started)return;
  const dt=last?(time-last)/1000:0;last=time;
  const held=paused||mapOpen||!!hangar?.isOpen()||!!homes?.isOpen()||!!carrierSheet?.isOpen()||!!story?.heartOpen()||!!conversation?.isOpen();
- if(!held&&!document.hidden&&!run.state.over){
-  run.step(dt,steps(dt));drag.yaw=drag.pitch=0;beat();tell(run.state.events);sound.hear(run.state.events);
+ const live=!held&&!document.hidden&&!run.state.over;
+ if(live){
+  const stepDt=slowMo>0&&!still&&!inBattle()?dt*.38:dt;
+  if(slowMo>0)slowMo=Math.max(0,slowMo-dt);
+  if(inBattle()){
+   const px=(input.right||input.sideRight?1:0)-(input.left||input.sideLeft?1:0);
+   const pz=(input.down||input.brake?1:0)-(input.up||input.thrust?1:0);
+   if(px||pz)scene.battle.pan(px,pz,Math.min(.05,dt));
+   if(battleRot.left)scene.battle.rotate(-1.35*Math.min(.05,dt));
+   if(battleRot.right)scene.battle.rotate(1.35*Math.min(.05,dt));
+  }
+  run.step(stepDt,steps(stepDt));drag.yaw=drag.pitch=0;beat();tell(run.state.events);sound.hear(run.state.events);
+  if(!still&&!inBattle()&&run.state.events.some(e=>e.kind==="shatter"||e.kind==="bossdown"||(e.kind==="done"&&e.mission==="raid")))slowMo=.22;
   const unlockedNow=story?.hear(run.state.events)||[];
   if(unlockedNow.includes("hush"))run.setTuned(true);
   homes?.hear(run.state.events);
@@ -985,12 +1139,20 @@ function tick(time){
   if(run.state.events.some(e=>e.kind==="heart"))atHeart();
   hud();
  }
- sound.drive(run.state.flight.ship,!held&&!document.hidden&&!run.state.over,!!(run.state.fight&&run.state.fight.quiet));
+ const battleNow=inBattle();
+ if(battleNow&&!battleActive)enterBattle();
+ else if(!battleNow&&battleActive)leaveBattle();
+ const fNow=run.state.fight;
+ const musicNow=fNow&&fNow.quiet?"hush":battleNow?"battle":fNow&&(fNow.kind==="defend"||fNow.kind==="bonus"||fNow.kind==="raid"||fNow.kind==="escort"||fNow.whale)?"combat":"calm";
+ sound.drive(run.state.flight.ship,live&&!battleNow,!!(fNow&&fNow.quiet));
+ sound.mood(musicNow,live);
  conversation?.update();
- scene.render(run.state,time/1000,held?0:Math.min(.05,dt));placeLabels();placePops();placeMarks();placeSights();
+ scene.render(run.state,time/1000,held?0:Math.min(.05,dt),battleNow?{selected:battleSel,drag:battleDrag&&battleDrag.dragged?battleDrag:null}:null);
+ if(battleNow)syncBattleHud();
+ else{placeLabels();placePops();placeMarks();placeSights();}
  if(!el("keys-next").hidden)radarSeen=radar.draw(run,sights.locked);
  // From the cockpit, a hit on the ship shows as a rim of light round the screen, as the ship's shield does outside.
- const rim=view==="cockpit"&&run.state.safe>0?Math.min(.85,run.state.safe*.45).toFixed(2):"0";if(rim!==glassShown){glassShown=rim;glass.style.opacity=rim;}
+ const rim=!battleNow&&view==="cockpit"&&run.state.safe>0?Math.min(.85,run.state.safe*.45).toFixed(2):"0";if(rim!==glassShown){glassShown=rim;glass.style.opacity=rim;}
  if(!held&&!document.hidden&&Date.now()-lastRead>SHIFT_MS&&!reading)shiftWeather();
  frame=requestAnimationFrame(tick);
 }
@@ -1022,11 +1184,15 @@ function launch(s,same){
  const carrierAt=home.home&&!home.missing?home.home.id:null;
  // The best to beat is the best when the run starts, from any tab.
  best=Math.max(best,bestKept());bestBefore=best;
+ const params=new URLSearchParams(location.search);
+ if(battleActive)leaveBattle();
  run=Fight.createRun({galaxy,seed:s,slots:fittingSlots(),made:homes?homes.frames():[],clock:()=>Date.now(),work:homes?(kind,world,id,practice,load)=>homes.work(kind,world,id,practice,load):undefined,weapon:hangar?.weapon(),sidearm:hangar?.sidearm(),heart:!!story?.heartDue(),at:home.index,haul:homes?homes.haul(galaxy):null,outposts:homes?homes.outposts(galaxy):[],tiers:homes?homes.tiers(galaxy):{},visits:homes?homes.visits(galaxy):{},places:homes?homes.places(galaxy):{},now:Date.now(),found:homes?homes.sidearms():[],fitted:homes?homes.fitted():[],roverKit:homes?()=>homes.rover():[],
   // Whales come once Wren's recording has warned of one: the Long Haul's first seam opened.
-  // The Hush arrive in the full 60-star galaxy, once a story milestone is reached, or when requested with ?hush=1.
+  // The Hush and Planetary Battles arrive in the full 60-star galaxy, or when requested with ?hush=1 / ?battle=1.
   whales:!!homes&&(homes.view()?.freighter?.seams_open?.length||0)>0,
-  hush:galaxy.systems.length>=20||new URLSearchParams(location.search).get("hush")==="1"||!!(story&&story.unlocked().some(id=>id==="mother"||id==="survivor"||id==="hush")),
+  hush:galaxy.systems.length>=20||params.get("hush")==="1"||!!(story&&story.unlocked().some(id=>id==="mother"||id==="survivor"||id==="hush")),
+  battles:galaxy.systems.length>=20||params.get("battle")==="1",
+  battleAt:params.get("battle")==="1"?galaxy.systems[home.index].id:null,
   tuned:!!(story&&story.unlocked().includes("hush")),
   carrier:carrierAt});run.setRooms(carrierSheet?carrierSheet.view().rooms:[]);crewAboard();scene.setFitted?.(run.state.fitted);scene.setGalaxy(galaxy);size();
  el("keys-intro").hidden=true;el("keys-over").hidden=true;el("keys-hud").hidden=false;el("keys-next").hidden=false;el("keys-pad").hidden=false;radar.measure();
@@ -1103,8 +1269,8 @@ function jump(){
 let fired=false,lastLights=0;
 const KEYS={ArrowLeft:"left",a:"sideLeft",A:"sideLeft",ArrowRight:"right",d:"sideRight",D:"sideRight",ArrowUp:"up",ArrowDown:"down",w:"thrust",W:"thrust",s:"brake",S:"brake",Shift:"boost"," ":"fire",Spacebar:"fire"};
 document.addEventListener("keydown",e=>{
- // F: full screen, from anywhere but a box being typed in.
- if((e.key==="f"||e.key==="F")&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!(e.target.closest&&e.target.closest("input,textarea,select"))){e.preventDefault();full();return;}
+ // F: full screen, from anywhere but a box being typed in (in a planetary battle, F orders Attack).
+ if((e.key==="f"||e.key==="F")&&!inBattle()&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!(e.target.closest&&e.target.closest("input,textarea,select"))){e.preventDefault();full();return;}
  // The hangar and the logbook keep their keys while open: Tab stays inside them. The hangar holds the run still.
  const modal=conversation?.isOpen()?"keys-conversation":hangar?.isOpen()?"keys-hangar":homes?.isOpen()?"keys-home":story?.isOpen()?"keys-logbook":story?.heartOpen()?"keys-heart":carrierSheet?.isOpen()?"keys-carrier":null;
  if(modal){
@@ -1120,8 +1286,29 @@ document.addEventListener("keydown",e=>{
  }
  if(e.key==="m"||e.key==="M"){e.preventDefault();openMap(!mapOpen);return;}
  if(e.key==="Escape"&&mapOpen){e.preventDefault();openMap(false);return;}
- if(e.key==="v"||e.key==="V"){e.preventDefault();toggleView();return;}
  if(e.key==="p"||e.key==="P"){e.preventDefault();pause();return;}
+ // Planetary Battle Commander shortcuts: 1-5 select unit, A all, H hold, F attack, C charge, R retreat, G rally, V drop in, Space slow time, Q/E rotate, WASD/Arrows pan.
+ if(inBattle()&&!paused&&!mapOpen){
+  if(/^[1-5]$/.test(e.key)){
+   e.preventDefault();
+   const stars=run.state.fight.battle.state.units.filter(u=>u.side==="starherd"),u=stars[Number(e.key)-1];
+   if(u&&u.state!=="gone"){if(!e.shiftKey)battleSel.clear();battleSel.add(u.id);sound.play("target");}
+   return;
+  }
+  const low=e.key.toLowerCase();
+  if(low==="v"){e.preventDefault();if(!e.repeat)toggleBattleDrop();return;}
+  if(e.key===" "||e.key==="Spacebar"){e.preventDefault();if(!e.repeat)toggleBattleSlow();return;}
+  if(low==="h"){e.preventDefault();orderBattle("hold");return;}
+  if(low==="f"){e.preventDefault();orderBattle("attack");return;}
+  if(low==="c"){e.preventDefault();orderBattle("charge");return;}
+  if(low==="r"){e.preventDefault();orderBattle("retreat");return;}
+  if(low==="g"){e.preventDefault();orderBattle("rally");return;}
+  if(low==="0"||(low==="a"&&e.ctrlKey)){e.preventDefault();orderBattle("all");return;}
+  if(low==="q"){e.preventDefault();battleRot.left=true;return;}
+  if(low==="e"){e.preventDefault();battleRot.right=true;return;}
+  const k=KEYS[e.key];if(k){e.preventDefault();input[k]=true;return;}
+ }
+ if(e.key==="v"||e.key==="V"){e.preventDefault();toggleView();return;}
  if(e.key==="h"||e.key==="H"){e.preventDefault();tuck?.toggleAll();return;}
  if(paused)return;
  if((e.key==="e"||e.key==="E")&&!e.repeat){const c=nearbyCrew();if(c){e.preventDefault();conversation?.open(c.id);return;}
@@ -1143,6 +1330,8 @@ document.addEventListener("keydown",e=>{
  const k=KEYS[e.key];if(k){e.preventDefault();input[k]=true;if(k==="fire")fired=true;if(/^(left|right|up|down|sideLeft|sideRight)$/.test(k))el("keys-drag").hidden=true;}
 });
 document.addEventListener("keyup",e=>{
+ if(e.key==="q"||e.key==="Q")battleRot.left=false;
+ if(e.key==="e"||e.key==="E")battleRot.right=false;
  const k=KEYS[e.key];if(k)input[k]=false;if(e.key==="Shift")input.boost=false;
  // A Space that fired doesn't also press whichever button has the focus; when paused or at the end, it presses it.
  if(k==="fire"&&fired)e.preventDefault();if(k==="fire")fired=false;
@@ -1264,6 +1453,12 @@ document.addEventListener("pointerlockchange",()=>{
  if(!locked)input.fire=false;
 });
 canvas.addEventListener("pointerdown",e=>{
+ if(inBattle()&&!paused&&!mapOpen){
+  if(e.pointerType==="mouse"&&e.button!==0)return;
+  const pt=scene.battle.pickGround(e.clientX,e.clientY);
+  if(pt){battleDrag={id:e.pointerId,sx:e.clientX,sy:e.clientY,from:pt,to:null,dragged:false};try{canvas.setPointerCapture(e.pointerId);}catch(_){}}
+  return;
+ }
  if(locked){if(e.button===0)input.fire=true;return;}
  if(lends&&e.pointerType==="mouse"&&e.button===0&&started&&!paused&&!mapOpen&&walking()){
   try{const asked=canvas.requestPointerLock();if(asked&&asked.catch)asked.catch(()=>{});}catch(_){}
@@ -1273,16 +1468,51 @@ canvas.addEventListener("pointerdown",e=>{
  try{canvas.setPointerCapture(e.pointerId);}catch(_){}
 });
 canvas.addEventListener("pointermove",e=>{
+ if(battleDrag&&e.pointerId===battleDrag.id){
+  if(!battleDrag.dragged&&Math.hypot(e.clientX-battleDrag.sx,e.clientY-battleDrag.sy)>10)battleDrag.dragged=true;
+  if(battleDrag.dragged){const pt=scene.battle.pickGround(e.clientX,e.clientY);if(pt)battleDrag.to=pt;}
+  return;
+ }
  if(locked){steer(e.movementX||0,e.movementY||0);return;}
  if(e.pointerId!==drag.id)return;
  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;
  if(!drag.dragged&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>SLOP){drag.dragged=true;el("keys-drag").hidden=true;}
  if(drag.dragged)steer(dx,dy);
 });
-const letGo=e=>{if(locked&&e.button===0)input.fire=false;if(e.pointerId!==drag.id)return;drag.id=null;};
+const letGo=e=>{
+ if(battleDrag&&e.pointerId===battleDrag.id){
+  const bd=battleDrag;battleDrag=null;
+  if(inBattle()&&!paused&&!mapOpen&&bd.from){
+   const list=selectedBattleUnits();
+   if(list.length){
+    let ok=0;
+    if(bd.dragged&&bd.to){
+     const dx=bd.to.x-bd.from.x,dz=bd.to.z-bd.from.z,len=Math.hypot(dx,dz)||1;
+     const facing=Math.atan2(dz,-dx),front=Math.max(12,Math.min(48,len/Math.max(1,list.length)));
+     list.forEach((u,i)=>{
+      const frac=list.length===1?.5:i/(list.length-1);
+      if(run.battleOrder(u.id,{kind:"move",x:bd.from.x+dx*frac,z:bd.from.z+dz*frac,facing,frontage:front}))ok++;
+     });
+    }else{
+     const spread=24;
+     list.forEach((u,i)=>{
+      const off=(i-(list.length-1)/2)*spread;
+      const e0=nearestHush(u),facing=e0?Math.atan2(e0.x-(bd.from.x+off),e0.z-bd.from.z):Math.PI;
+      if(run.battleOrder(u.id,{kind:"move",x:bd.from.x+off,z:bd.from.z,facing}))ok++;
+     });
+    }
+    if(ok){sound.play("target");say(bd.dragged?"Formation line set.":"Units moving up.");}
+   }
+  }
+  return;
+ }
+ if(locked&&e.button===0)input.fire=false;if(e.pointerId!==drag.id)return;drag.id=null;
+};
 canvas.addEventListener("pointerup",letGo);canvas.addEventListener("pointercancel",letGo);
+canvas.addEventListener("wheel",e=>{if(!inBattle()||paused||mapOpen)return;e.preventDefault();scene.battle.zoom(e.deltaY*.18);},{passive:false});
 // A tap or click on a star a lane leads to chooses it; the end of a drag doesn't.
 canvas.addEventListener("click",e=>{
+ if(inBattle())return;
  if(drag.dragged){drag.dragged=false;return;}
  if(!started||paused||mapOpen||!run||run.state.over||run.flight.state.jump)return;
  const r=canvas.getBoundingClientRect(),hit=scene.pick(e.clientX-r.left,e.clientY-r.top,World.neighbours(galaxy,run.flight.state.system));
@@ -1317,6 +1547,10 @@ function onPress(button,act,tap=false){
  }
  button.addEventListener("click",e=>{if(touch(e)||performance.now()-touched<800)return;act();});
 }
+onPress(el("keys-battle-slow"),toggleBattleSlow);
+onPress(el("keys-battle-drop"),toggleBattleDrop);
+onPress(el("keys-battle-leave"),callOff);
+for(const b of document.querySelectorAll("[data-order]"))onPress(b,()=>orderBattle(b.dataset.order));
 onPress(el("keys-pause"),()=>pause());
 el("keys-resume").addEventListener("click",()=>{pause(false);canvas.focus({preventScroll:true});});
 el("keys-call-off").addEventListener("click",callOff);
@@ -1465,10 +1699,11 @@ window.SebKeysView={conversation:()=>conversation?.view()||null,home:()=>homes?h
   const r=run.state,g=r.flight,sys=galaxy.systems[g.system],f=r.fight;
   return {started,paused,still,code:galaxy.code,at:galaxy.at,view,mapOpen,radar:{...radarSeen},
    sights:{shown:!el("keys-sights").hidden,aim:!el("keys-aim").hidden,locked:sights.locked,seam:sights.seam,target:sights.target,cache:sights.cache},
-   docked:r.docked,carrier:!!r.dock,hush:r.hush,frost:+r.frost.toFixed(2),deck:r.deck?{x:+r.deck.x.toFixed(2),z:+r.deck.z.toFixed(2),yaw:+r.deck.yaw.toFixed(3),away:r.deck.away,facing:run.facing()?.id||null}:null,score:r.score,turned:r.turned,combo:r.combo,shields:r.shields,over:r.over,decided:{...r.decided},lasers:r.lasers.length,bulls:r.bulls.length,
+   docked:r.docked,carrier:!!r.dock,hush:r.hush,frost:+r.frost.toFixed(2),contested:[...(r.contested||[])],heldWorlds:[...(r.heldWorlds||[])],lostWorlds:[...(r.lostWorlds||[])],deck:r.deck?{x:+r.deck.x.toFixed(2),z:+r.deck.z.toFixed(2),yaw:+r.deck.yaw.toFixed(3),away:r.deck.away,facing:run.facing()?.id||null}:null,score:r.score,turned:r.turned,combo:r.combo,shields:r.shields,over:r.over,decided:{...r.decided},lasers:r.lasers.length,bulls:r.bulls.length,
    fight:f?{kind:f.kind,id:f.id,level:f.level,waves:f.waves,wave:f.wave,bears:f.bears.length,waiting:f.waiting,shield:f.shield,flavour:f.flavour,
     gate:f.gate,gates:f.gates?f.gates.length:undefined,got:f.got,total:f.total,seams:f.seams?f.seams.length:undefined,cracked:f.cracked,lost:f.lost,
      ...(f.shoal?{hush:{prisms:f.shoal.units.filter(u=>u.kind==="prism").length,shards:f.shoal.units.filter(u=>u.kind==="shard").length,lances:f.shoal.lances.length,frost:+r.frost.toFixed(2),tuned:f.shoal.tuned,quiet:!!f.quiet}}:{}),
+     ...(f.battle?{battle:{time:+f.battle.state.time.toFixed(1),points:f.battle.state.points,winner:f.battle.state.winner,units:f.battle.state.units.length,starherd:f.battle.state.units.filter(u=>u.side==="starherd"&&u.state!=="gone").reduce((n,u)=>n+u.men,0),hush:f.battle.state.units.filter(u=>u.side==="hush"&&u.state!=="gone").reduce((n,u)=>n+u.men,0)}}:{}),
     ...(f.convoy?{ships:f.ships.length,through:f.through,raid:f.raid,raids:f.raids,hulls:f.ships.map(s=>s.lost?0:s.hull)}:{}),
     ...(f.anomalies?{scanned:f.scanned,scans:f.anomalies.map(a=>+(a.scan/Missions.MISSIONS.recon.scan).toFixed(2))}:{}),
     ...(f.targets?{generators:f.generators,down:f.down,turrets:f.turrets,silenced:f.silenced,bolts:f.bolts.length,escape:!!f.escape,
