@@ -727,7 +727,7 @@ test('with motion on, the view at the rover\'s wheel glides from behind it to it
  await page.locator('#keys-rover').click();let now=await until(page,s=>s.fight.rover.phase==='out'&&!!s.scene.ground.rover);await page.clock.runFor(500);
  // The page's clock runs on with real time unless paused, and on a busy machine the glide would finish while the test
  // clicks and reads; paused, only runFor moves it.
- await page.clock.pauseAt(await page.evaluate(()=>Date.now()+1000));await page.clock.runFor(100);
+ await page.clock.pauseAt(await page.evaluate(()=>Date.now()+5000));await page.clock.runFor(100);
  now=await view(page);expect(now.scene.ground.rover.shows).toBe('behind');
  const flat=(e,r)=>Math.hypot(e.x-r.x,e.z-r.z);const behind=flat(now.scene.ground.eye,now.fight.rover);expect(behind).toBeGreaterThan(4);
  // A frame after the view changes, the camera is on its way: closer than it was, but not yet in the seat.
@@ -1414,7 +1414,7 @@ test('on a stormy world lightning lights a ring where it will strike, and a pilo
  // A ring lights on the ground where lightning will strike, on the radar too. Walked out of it, the pilot is clear when
  // the bolt comes down, the sky flashes, and the ground is left scorched. The bolt shows for a quarter of a second, so the
  // clock is paused till it's seen: running on in real time, a slow read could miss it whole.
- await page.clock.pauseAt(await page.evaluate(()=>Date.now()+2000));
+ await page.clock.pauseAt(await page.evaluate(()=>Date.now()+5000));
  await strikeIn(page,2);now=await until(page,s=>s.fight.rings>0);
  expect(now.fight.rings).toBe(1);expect(now.scene.ground.strikes).toBe(1);expect(now.radar.rings).toBe(1);
  await expect(page.locator('#keys-say')).toHaveText('A ring on the ground: lightning will strike there. Get out of it.');

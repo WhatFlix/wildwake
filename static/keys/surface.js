@@ -48,7 +48,7 @@ const TILES_FROM={out:150,up:30};
 const TILE=150,TILE_STEP={high:[5,10,37.5],phone:[5,10,37.5],low:[5,15,37.5]},HOME_TILES=2,SKIRT=4,TILE_SLACK=20,HAZE=[140,700];
 // How many stones are strewn over the floor for each look, how many biome props dot the valley, how steeply the
 // grain's relief stands, and how many motes of dust drift about the pilot, in a box this wide round the eye.
-const STONES={high:700,phone:520,low:260},PROPS={high:115,phone:80,low:40},RELIEF=7,MOTES=240,BOX=36;
+const STONES={high:700,phone:520,low:260},PROPS={high:115,phone:80,low:20},RELIEF=7,MOTES=240,BOX=36;
 // The Taurus on the ground is this much bigger than in space, which makes it about 13 metres long; it stands this high
 // on its legs, and the cockpit seat is here, in its own space.
 const SCALE=2.6,STAND=2.8,SEAT=new THREE.Vector3(0,.5,-.55);
@@ -130,9 +130,9 @@ void main(){
  float s=max(dot(d,sunDir),0.);
  // Warm atmospheric horizon scatter toward the star's azimuth.
  vec2 hDir=normalize(d.xz+vec2(1e-5)),sHor=normalize(sunDir.xz+vec2(1e-5));
- float azGlow=pow(max(dot(hDir,sHor),0.),2.2)*pow(1.-up,4.2);
- c+=sunGlow*azGlow*.28;
- c+=vec3(step(.9991,hash(floor(d*420.)))*smoothstep(.28,.9,up)*stars*(1.-smoothstep(.0,.35,s)))*1.15;
+ float azDot=max(dot(hDir,sHor),0.),az1=1.-up,az2=az1*az1;
+ c+=sunGlow*(azDot*azDot*az2*az2)*.28;
+ if(stars>.5&&up>.28)c+=vec3(step(.9991,hash(floor(d*420.)))*smoothstep(.28,.9,up)*(1.-smoothstep(.0,.35,s)))*1.15;
  if(aurora>.5&&up>.10){
   float ang=atan(d.z,d.x);
   float wave=sin(ang*3.+time*.18)*sin(ang*5.-time*.12+up*7.)+cos(ang*2.+up*10.-time*.09)*.65;
@@ -196,8 +196,8 @@ function grainTextures(seed){
  return {map,relief:tile(new THREE.CanvasTexture(bump))};
 }
 // Soft billowing sky clouds for the overhead valley canopy (seamless 2D wrapped fBm, never stretched planetary bands).
-function skyCloudTexture(seed,wispy=false){
- const N=256,c=document.createElement("canvas");c.width=c.height=N;
+function skyCloudTexture(seed,wispy=false,size=256){
+ const N=size,c=document.createElement("canvas");c.width=c.height=N;
  const ctx=c.getContext("2d"),img=ctx.createImageData(N,N);
  const at=(i,j,p)=>{i=((i%p)+p)%p;j=((j%p)+p)%p;let h=(seed^Math.imul(i,0x27d4eb2d)^Math.imul(j,0x165667b1))>>>0;h=Math.imul(h^(h>>>15),0x85ebca6b)>>>0;
   return ((h^(h>>>13))>>>0)/4294967296;};
@@ -538,8 +538,8 @@ export function createSurface(renderer,{quality="high",rich=true,shadow=0,still=
   const c=f.crate;crate.visible=!!c&&!c.taken&&f.phase!=="beacon";if(!crate.visible)return false;
   crate.position.set(c.x,c.y+.32,c.z);crate.rotation.set(0,still?c.turn:c.turn+time*.6,0);return true;
  }
- // Dynamic muzzle flash light (lives on scene, never tool, so the hand-part draw count stays exact).
- const muzzleLight=new THREE.PointLight("#ffffff",0,14,1.6),muzzlePos=new THREE.Vector3();scene.add(muzzleLight);
+ // Dynamic muzzle flash light (lives on scene, never tool, so the hand-part draw count stays exact; high look with motion only).
+ const muzzleLight=quality==="high"&&!still?new THREE.PointLight("#ffffff",0,14,1.6):null,muzzlePos=new THREE.Vector3();if(muzzleLight)scene.add(muzzleLight);
  // The sidearm's bolts in flight: high-velocity luminous plasma tracer streaks (hot white core + coloured energy
  // sheath oriented cleanly along each bolt's flight vector) plus ricochet impact sparks and flash puffs on impact.
  const BOLTS=24,FWD=new THREE.Vector3(0,0,-1),boltDir=new THREE.Vector3(),shotInk=new THREE.Color();
@@ -579,7 +579,7 @@ export function createSurface(renderer,{quality="high",rich=true,shadow=0,still=
    if(flashPool.length<FLASHES)flashPool.push(fl);else flashPool[0]=fl;
   }
  }
- function forgetImpacts(){prevBolts.clear();sparkPool.length=0;flashPool.length=0;sparkPoints.visible=false;if(impactFlash)impactFlash.visible=false;muzzleLight.intensity=0;}
+ function forgetImpacts(){prevBolts.clear();sparkPool.length=0;flashPool.length=0;sparkPoints.visible=false;if(impactFlash)impactFlash.visible=false;if(muzzleLight)muzzleLight.intensity=0;}
  const boltOff=new THREE.Vector3(),boltNext=new THREE.Vector3();
  function poseShots(f,dt,eye,muzzle){
   const list=f.gun&&f.phase==="ground"?f.gun.bolts:[];
@@ -859,7 +859,7 @@ export function createSurface(renderer,{quality="high",rich=true,shadow=0,still=
   // Soft cumulus sky clouds (or thin ice-cirrus on frozen worlds so polar aurora shines right through).
   if(v.clouds||(rich&&biome.clouds>=.34)){
    const wispy=biome.archetype==="frozen"||biome.archetype==="arid";
-   const t=skyCloudTexture(v.seed^0x51a3c9,wispy);
+   const t=skyCloudTexture(v.seed^0x51a3c9,wispy,rich?256:128);
    clouds=new THREE.Mesh(new THREE.SphereGeometry(1450,32,12,0,Math.PI*2,0,Math.PI*.48),new THREE.MeshBasicMaterial({map:t,
     color:new THREE.Color(biome.cloudTint),transparent:true,opacity:wispy?.32:(v.clouds?.60:.46),depthWrite:false,side:THREE.BackSide,fog:false}));
    clouds.position.y=-60;clouds.renderOrder=-8;heavens.add(clouds);
@@ -1000,7 +1000,9 @@ export function createSurface(renderer,{quality="high",rich=true,shadow=0,still=
   // the ridges' slopes or up in the air, from where a sliver of the ground past the valley's square can show. More than
   // SIZE from the pad, past the city, nothing on the valley's ground is near enough to tell, so it's drawn coarser. Out past the valley's square, its ground is drawn coarser.
   const out=Math.hypot(x,z)>TILES_FROM.out||y>TILES_FROM.up;
-  if(groundFar){const away=Math.hypot(x,z)>SIZE;ground.visible=!away;groundFar.visible=away;if(props)props.visible=!away;}
+  const away=Math.hypot(x,z)>SIZE;
+  if(props)props.visible=!away;
+  if(groundFar){ground.visible=!away;groundFar.visible=away;}
   if(out!==tilesShown){tilesShown=out;for(const m of tiles.values())m.visible=out;if(rings2)for(const m of rings2)m.visible=out;}
   if(!out)return;
   if(!ringCell||x<ringCell.i*TILE-TILE_SLACK||x>(ringCell.i+1)*TILE+TILE_SLACK||z<ringCell.j*TILE-TILE_SLACK||z>(ringCell.j+1)*TILE+TILE_SLACK)
@@ -1405,11 +1407,13 @@ export function createSurface(renderer,{quality="high",rich=true,shadow=0,still=
    emitter.emissiveIntensity=cutting?(still?5:4+Math.sin(t*40)):1.2;
   }else lastYaw=null;
   if(armed&&sidearm){tool.updateMatrixWorld(true);sidearm.userData.muzzle.getWorldPosition(muzzlePos);}
-  if(armed&&sidearm&&!still&&Number.isFinite(shotAge)&&shotAge>=0&&shotAge<.095){
-   muzzleLight.position.copy(muzzlePos);
-   muzzleLight.color.set(sidearm.userData.colour||"#9fe8ff").lerp(HOT,.55);
-   muzzleLight.intensity=9.5*Math.pow(1-shotAge/.095,1.8);
-  }else muzzleLight.intensity=0;
+  if(muzzleLight){
+   if(armed&&sidearm&&Number.isFinite(shotAge)&&shotAge>=0&&shotAge<.095){
+    muzzleLight.position.copy(muzzlePos);
+    muzzleLight.color.set(sidearm.userData.colour||"#9fe8ff").lerp(HOT,.55);
+    muzzleLight.intensity=9.5*Math.pow(1-shotAge/.095,1.8);
+   }else muzzleLight.intensity=0;
+  }
   const shotsShown=poseShots(f,dt,camera.position,armed&&sidearm&&!behind?muzzlePos:null);
   beam.visible=cutting;
   if(cutting){

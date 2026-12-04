@@ -108,23 +108,24 @@ export function constellations(r){
 }
 // Deep-space starfield and a whisper of cosmic colour layered additively over ESA's Gaia Milky Way sky so space
 // reads rich, deep and alive without modifying the Gaia file itself (CC BY-SA 3.0 IGO; docs/CREDITS.md).
-// Uses lightweight trigonometric spherical harmonics (no per-pixel 3D noise loops) so phones and software WebGL stay fast.
-const MIST_VERTEX=`varying vec3 vDir;void main(){vDir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
-const MIST_FRAGMENT=`varying vec3 vDir;
+// Computed per vertex on a smooth dome (zero per-pixel trig/noise) so phones and software WebGL stay fast.
+const MIST_VERTEX=`varying vec3 vCol;
 void main(){
- vec3 d=normalize(vDir);
+ vec3 d=normalize(position);
  float band=exp(-pow(d.y*2.5+.25*sin(d.x*2.1+d.z*1.7),2.));
  float n=.5+.26*sin(d.x*3.1+d.z*2.3)+.14*cos(d.y*5.2-d.x*4.1)+.10*sin(d.z*6.4+d.y*3.7);
  float w=.5+.24*cos(d.x*4.7-d.z*3.9+n*2.2)+.16*sin(d.y*6.3+d.z*5.1)+.10*cos(d.x*8.1+d.y*4.3);
  vec3 cool=vec3(.02,.19,.28)*smoothstep(.35,.82,n)*(.35+.65*band);
  vec3 deep=vec3(.07,.05,.24)*smoothstep(.30,.85,w)*(.45+.55*band);
  vec3 warm=vec3(.24,.13,.06)*smoothstep(.58,.92,n*w)*band;
- gl_FragColor=vec4((cool+deep+warm)*.65,1.);
+ vCol=(cool+deep+warm)*.65;
+ gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
 }`;
+const MIST_FRAGMENT=`varying vec3 vCol;void main(){gl_FragColor=vec4(vCol,1.);}`;
 export function deepSpaceBackdrop(seed=17){
  const group=new THREE.Group();
  // Subtle cosmic mist dome (BackSide, additive so the Milky Way's dust rifts stay sharp underneath).
- const mist=new THREE.Mesh(new THREE.SphereGeometry(5200,36,20),new THREE.ShaderMaterial({
+ const mist=new THREE.Mesh(new THREE.SphereGeometry(5200,48,28),new THREE.ShaderMaterial({
   vertexShader:MIST_VERTEX,fragmentShader:MIST_FRAGMENT,side:THREE.BackSide,depthWrite:false,transparent:true,blending:THREE.AdditiveBlending}));
  mist.renderOrder=-20;group.add(mist);
  // 2,400 crisp astronomical stars across the whole sky, gently denser along the galactic band.
