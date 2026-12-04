@@ -1000,7 +1000,7 @@ export function createSurface(renderer,{quality="high",rich=true,shadow=0,still=
   // the ridges' slopes or up in the air, from where a sliver of the ground past the valley's square can show. More than
   // SIZE from the pad, past the city, nothing on the valley's ground is near enough to tell, so it's drawn coarser. Out past the valley's square, its ground is drawn coarser.
   const out=Math.hypot(x,z)>TILES_FROM.out||y>TILES_FROM.up;
-  if(groundFar){const away=Math.hypot(x,z)>SIZE;ground.visible=!away;groundFar.visible=away;}
+  if(groundFar){const away=Math.hypot(x,z)>SIZE;ground.visible=!away;groundFar.visible=away;if(props)props.visible=!away;}
   if(out!==tilesShown){tilesShown=out;for(const m of tiles.values())m.visible=out;if(rings2)for(const m of rings2)m.visible=out;}
   if(!out)return;
   if(!ringCell||x<ringCell.i*TILE-TILE_SLACK||x>(ringCell.i+1)*TILE+TILE_SLACK||z<ringCell.j*TILE-TILE_SLACK||z>(ringCell.j+1)*TILE+TILE_SLACK)

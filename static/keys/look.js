@@ -108,13 +108,14 @@ export function constellations(r){
 }
 // Deep-space starfield and a whisper of cosmic colour layered additively over ESA's Gaia Milky Way sky so space
 // reads rich, deep and alive without modifying the Gaia file itself (CC BY-SA 3.0 IGO; docs/CREDITS.md).
+// Uses lightweight trigonometric spherical harmonics (no per-pixel 3D noise loops) so phones and software WebGL stay fast.
 const MIST_VERTEX=`varying vec3 vDir;void main(){vDir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
 const MIST_FRAGMENT=`varying vec3 vDir;
-${NOISE}
 void main(){
  vec3 d=normalize(vDir);
- float band=exp(-pow(d.y*2.6+.25*sin(d.x*2.1+d.z*1.7),2.));
- float n=fbm(d*2.2+vec3(1.3,2.7,4.1)),w=fbm(d*4.6+n*1.4);
+ float band=exp(-pow(d.y*2.5+.25*sin(d.x*2.1+d.z*1.7),2.));
+ float n=.5+.26*sin(d.x*3.1+d.z*2.3)+.14*cos(d.y*5.2-d.x*4.1)+.10*sin(d.z*6.4+d.y*3.7);
+ float w=.5+.24*cos(d.x*4.7-d.z*3.9+n*2.2)+.16*sin(d.y*6.3+d.z*5.1)+.10*cos(d.x*8.1+d.y*4.3);
  vec3 cool=vec3(.02,.19,.28)*smoothstep(.35,.82,n)*(.35+.65*band);
  vec3 deep=vec3(.07,.05,.24)*smoothstep(.30,.85,w)*(.45+.55*band);
  vec3 warm=vec3(.24,.13,.06)*smoothstep(.58,.92,n*w)*band;
@@ -285,9 +286,12 @@ void main(){
  vec3 base=pow(alb.rgb,vec3(2.2));
  float ocean=alb.a;
  vec3 pLoc=normalize(vObjPos);
- // Fine procedural surface grain so continents stay crisp up close.
- float micro=n3(pLoc*42.)*.65+n3(pLoc*96.)*.35;
- base*=mix(.86+.28*micro,1.,ocean);
+ float dayGate=smoothstep(-.06,.10,ndlG);
+ // Fine procedural surface grain so sunlit continents stay crisp up close (skipped on oceans and night side).
+ if(ocean<.98&&dayGate>.01){
+  float micro=n3(pLoc*42.)*.65+n3(pLoc*96.)*.35;
+  base*=mix(.86+.28*micro,1.,ocean);
+ }
  vec3 nTex=texture2D(uNormal,vUv).rgb*2.-1.;
  vec3 Nland=normalize(T*nTex.x+B*nTex.y+Ng*nTex.z);
  vec3 N=normalize(mix(Nland,Ng,ocean));
@@ -303,11 +307,10 @@ void main(){
   float cA=texture2D(uClouds,cUv).a;
   cShadow=1.-.76*cA*smoothstep(.01,.14,ndlLoc);
  }
- float cAbove=texture2D(uClouds,vec2(fract(vUv.x-uCloudSpin),vUv.y)).a;
 
  // Ring shadow on ringed worlds.
  float rShadow=1.;
- if(uHasRings>.5){
+ if(uHasRings>.5&&dayGate>.01){
   float k=dot(uRingAxis,L);
   if(abs(k)>.001){
    float t=dot(uRingCentre-vWorldPos,uRingAxis)/k;
@@ -320,7 +323,6 @@ void main(){
  float shadow=cShadow*rShadow;
 
  // Day illumination with a crisp sunset terminator band and a deep obsidian night side.
- float dayGate=smoothstep(-.06,.10,ndlG);
  float diff=max(dot(N,L),0.);
  float twilight=exp(-pow((ndlG-.02)/.13,2.));
  vec3 sunCol=mix(uStarColour,uSunset*1.25,twilight*.52)*uLight;
@@ -328,18 +330,21 @@ void main(){
  col+=base*(vec3(.004,.007,.015)+uDayAtmo*.04*smoothstep(-.18,.50,ndlG))*uLight;
 
  // Sunlit ocean specular glint + subtle orbital wave sparkle, cut sharply at every coastline and cloud shadow.
- vec3 H=normalize(L+V);
- float ndh=max(dot(Ng,H),0.);
- float wave=.86+.28*n3(pLoc*130.);
- float spec=(pow(ndh,90.)*1.45+pow(ndh,18.)*.24)*wave;
- float fres=pow(1.-ndv,4.)*.20*dayGate;
- col+=sunCol*(spec+fres)*ocean*dayGate*shadow;
+ if(ocean>.02&&dayGate>.01){
+  vec3 H=normalize(L+V);
+  float ndh=max(dot(Ng,H),0.);
+  float wave=.86+.28*n3(pLoc*130.);
+  float spec=(pow(ndh,90.)*1.45+pow(ndh,18.)*.24)*wave;
+  float fres=pow(1.-ndv,4.)*.20*dayGate;
+  col+=sunCol*(spec+fres)*ocean*dayGate*shadow;
+ }
 
  // Night-side city lights: pinpoint urban clusters & glowing coastal beads, veiled softly under clouds.
  float nightMask=smoothstep(.08,-.16,ndlG);
  vec3 cityMap=texture2D(uNight,vUv).rgb;
  float urban=max(cityMap.r,max(cityMap.g,cityMap.b));
  if(urban>.01&&nightMask>.001){
+  float cAbove=texture2D(uClouds,vec2(fract(vUv.x-uCloudSpin),vUv.y)).a;
   float dots=smoothstep(.42,.86,n3(pLoc*92.));
   float fine=smoothstep(.50,.92,n3(pLoc*210.));
   float hubs=smoothstep(.38,.82,urban);
