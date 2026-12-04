@@ -28,6 +28,7 @@
 // air. The ship doesn't come down or go up before the eyes: it's on its pad, and the view fades in and out.
 import * as THREE from "../vendor/three.module.min.js";
 import {ringBands,moonTexture,rockGeometry,cloudTexture,landerParts} from "./look.js";
+import {surfaceBiome} from "./worlds.js";
 import {buildPilot,posePilot,disposePilot} from "./pilot.js";
 import {buildSidearm,poseSidearm,disposeSidearm} from "./kitwright.js";
 
@@ -45,9 +46,9 @@ const SIZE=300,GRID={high:200,phone:150,low:110},SKY=1800;
 // starts and is full this far from the eye, before the tiles end.
 const TILES_FROM={out:150,up:30};
 const TILE=150,TILE_STEP={high:[5,10,37.5],phone:[5,10,37.5],low:[5,15,37.5]},HOME_TILES=2,SKIRT=4,TILE_SLACK=20,HAZE=[140,700];
-// How many stones are strewn over the floor for each look, how steeply the grain's relief stands, and how many motes of
-// dust drift about the pilot, in a box this wide round the eye.
-const STONES={high:700,phone:520,low:260},RELIEF=7,MOTES=240,BOX=36;
+// How many stones are strewn over the floor for each look, how many biome props dot the valley, how steeply the
+// grain's relief stands, and how many motes of dust drift about the pilot, in a box this wide round the eye.
+const STONES={high:700,phone:520,low:260},PROPS={high:115,phone:80,low:20},RELIEF=7,MOTES=240,BOX=36;
 // The Taurus on the ground is this much bigger than in space, which makes it about 13 metres long; it stands this high
 // on its legs, and the cockpit seat is here, in its own space.
 const SCALE=2.6,STAND=2.8,SEAT=new THREE.Vector3(0,.5,-.55);
@@ -116,28 +117,39 @@ const HERD={n:8,size:5,r:219,speed:16,gallop:5,bound:3,wide:10,long:56,clear:18,
 const WRECK={r:206,sunk:3,pitch:.55,roll:.28,scale:2.2,smoke:70};
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
 
-// The sky: the world's hue, pale at the horizon and deep overhead, a glow round its star and the star's face, bright
-// enough to bloom, and a few stars overhead where the air is thin. An old world's rings arch across it: the ring plane
-// runs through the world's middle, straight down from the pilot, round its tilted axis, so the rings are seen in
-// perspective, broad close by and thin far off, lit by the star and gone below the horizon.
+// The sky: each biome's palette with Rayleigh-style horizon scatter, a warm solar belt, high stars overhead, an old
+// world's perspective rings, and shimmering polar aurora curtains on frozen worlds (still under reduced motion).
 const SKY_VERTEX=`varying vec3 vDir;void main(){vDir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
-const SKY_FRAGMENT=`varying vec3 vDir;uniform vec3 horizon;uniform vec3 zenith;uniform vec3 sunColour;uniform vec3 sunDir;uniform float sunAngle;
-uniform float stars;uniform sampler2D bands;uniform float rings;uniform vec3 ringAxis;uniform vec3 ringTint;
+const SKY_FRAGMENT=`varying vec3 vDir;uniform vec3 horizon;uniform vec3 zenith;uniform vec3 sunColour;uniform vec3 sunGlow;
+uniform vec3 sunDir;uniform float sunAngle;uniform float stars;uniform float aurora;uniform float time;
+uniform sampler2D bands;uniform float rings;uniform vec3 ringAxis;uniform vec3 ringTint;
 float hash(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 void main(){
- vec3 d=vDir/length(vDir);float up=max(d.y,0.);
- vec3 c=d.y<0.?horizon*.94:mix(horizon,zenith,pow(up,.55));
+ vec3 d=normalize(vDir);float up=max(d.y,0.);
+ vec3 c=d.y<0.?horizon*.88:mix(horizon,zenith,pow(up,.44));
  float s=max(dot(d,sunDir),0.);
- c+=vec3(step(.9994,hash(floor(d*420.)))*smoothstep(.4,.95,up)*stars*(1.-smoothstep(.0,.3,s)));
+ // Warm atmospheric horizon scatter toward the star's azimuth.
+ vec2 hDir=normalize(d.xz+vec2(1e-5)),sHor=normalize(sunDir.xz+vec2(1e-5));
+ float azDot=max(dot(hDir,sHor),0.),az1=1.-up,az2=az1*az1;
+ c+=sunGlow*(azDot*azDot*az2*az2)*.28;
+ if(stars>.5&&up>.28)c+=vec3(step(.9991,hash(floor(d*420.)))*smoothstep(.28,.9,up)*(1.-smoothstep(.0,.35,s)))*1.15;
+ if(aurora>.5&&up>.10){
+  float ang=atan(d.z,d.x);
+  float wave=sin(ang*3.+time*.18)*sin(ang*5.-time*.12+up*7.)+cos(ang*2.+up*10.-time*.09)*.65;
+  float ribbon=smoothstep(.05,.92,wave)*smoothstep(.12,.30,up)*(1.-smoothstep(.62,.90,up));
+  float curtain=smoothstep(.0,.85,sin(ang*10.+wave*2.6+time*.22)*.5+.5);
+  vec3 aurCol=mix(vec3(.10,.98,.66),vec3(.48,.42,1.),smoothstep(.24,.70,up));
+  c+=aurCol*ribbon*(.42+.58*curtain)*.95;
+ }
  if(rings>0.&&d.y>0.){
   float den=dot(d,ringAxis);
   if(abs(den)>1e-4){float t=-ringAxis.y/den;
    if(t>0.){float k=(length(d*t-vec3(0.,-1.,0.))-1.25)/1.05;
     if(k>0.&&k<1.){vec4 b=texture2D(bands,vec2(k,.5));float lit=.5+.5*abs(dot(sunDir,ringAxis));
-     c=mix(c,ringTint*b.rgb*lit*1.15,b.a*.85*smoothstep(0.,.05,d.y));}}}
+     c=mix(c,ringTint*b.rgb*lit*1.18,b.a*.88*smoothstep(0.,.05,d.y));}}}
  }
- c+=sunColour*(pow(s,14.)*.22+pow(s,180.)*.5);
- c+=sunColour*smoothstep(cos(sunAngle),cos(sunAngle*.8),s)*5.;
+ c+=sunGlow*pow(s,6.)*.26+sunColour*(pow(s,28.)*.34+pow(s,200.)*.7);
+ c+=sunColour*smoothstep(cos(sunAngle),cos(sunAngle*.78),s)*5.2;
  gl_FragColor=vec4(c,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
@@ -183,6 +195,28 @@ function grainTextures(seed){
  const map=tile(new THREE.CanvasTexture(paint));map.colorSpace=THREE.SRGBColorSpace;
  return {map,relief:tile(new THREE.CanvasTexture(bump))};
 }
+// Soft billowing sky clouds for the overhead valley canopy (seamless 2D wrapped fBm, never stretched planetary bands).
+function skyCloudTexture(seed,wispy=false,size=256){
+ const N=size,c=document.createElement("canvas");c.width=c.height=N;
+ const ctx=c.getContext("2d"),img=ctx.createImageData(N,N);
+ const at=(i,j,p)=>{i=((i%p)+p)%p;j=((j%p)+p)%p;let h=(seed^Math.imul(i,0x27d4eb2d)^Math.imul(j,0x165667b1))>>>0;h=Math.imul(h^(h>>>15),0x85ebca6b)>>>0;
+  return ((h^(h>>>13))>>>0)/4294967296;};
+ const soft=t=>t*t*(3-2*t);
+ const wrapped=(u,v,p)=>{const i=Math.floor(u),j=Math.floor(v),a=soft(u-i),b=soft(v-j);
+  return (at(i,j,p)*(1-a)+at(i+1,j,p)*a)*(1-b)+(at(i,j+1,p)*(1-a)+at(i+1,j+1,p)*a)*b;};
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+  const u=i/N,v=j/N;
+  let n=0,amp=.52;for(let o=0,p=4;o<4;o++,p*=2,amp*=.52)n+=wrapped(u*p,v*p,p)*amp;
+  const edge=wispy?.58:.47,a=Math.max(0,Math.min(1,(n-edge)/(1-edge)));
+  // Fade smoothly near the horizon edge (bottom of the dome) and zenith pole so there's never a pinch or cut edge.
+  const fade=Math.min(1,v*5)*Math.min(1,Math.max(0,(1-v)/.34));
+  const puff=Math.pow(a,wispy?1.65:1.15)*fade*fade*(3-2*fade);
+  const lit=Math.round(220+puff*35);
+  img.data.set([lit,lit,Math.min(255,lit+4),Math.round(puff*255)],(j*N+i)*4);
+ }
+ ctx.putImageData(img,0,0);
+ const t=new THREE.CanvasTexture(c);t.wrapS=THREE.RepeatWrapping;t.wrapT=THREE.ClampToEdgeWrapping;t.repeat.set(3,1);t.colorSpace=THREE.SRGBColorSpace;return t;
+}
 // A soft round glow, for the light about each cache still shut.
 function glowTexture(){
  const c=document.createElement("canvas");c.width=c.height=64;const x=c.getContext("2d"),g=x.createRadialGradient(32,32,0,32,32,32);
@@ -193,7 +227,7 @@ function glowTexture(){
 export function createSurface(renderer,{quality="high",rich=true,shadow=0,still=false,ship:makeShip,herd:makeHerd=null,pack:makePack=null,calves:makeCalves=null}={}){
  const scene=new THREE.Scene();scene.fog=new THREE.Fog("#9aa6c2",HAZE[0],HAZE[1]);
  // The air's light: the star, from wherever it stands in this world's sky, and the sky's own light from above.
- const sun=new THREE.DirectionalLight("#fff4e0",3.1),sky=new THREE.HemisphereLight("#9aa6c2","#3a3530",.6);scene.add(sun,sun.target,sky);
+ const sun=new THREE.DirectionalLight("#fff4e0",3.6),sky=new THREE.HemisphereLight("#9aa6c2","#3a3530",.78);scene.add(sun,sun.target,sky);
  if(shadow>0){
   renderer.shadowMap.enabled=true;sun.castShadow=true;sun.shadow.mapSize.set(shadow,shadow);
   const s=sun.shadow.camera;s.left=s.bottom=-45;s.right=s.top=45;s.near=1;s.far=400;sun.shadow.bias=-.0004;sun.shadow.normalBias=.5;
@@ -201,8 +235,9 @@ export function createSurface(renderer,{quality="high",rich=true,shadow=0,still=
  // The sky's dome rides with the eye; the rings, moons and clouds ride with it, as they're far beyond the valley.
  const heavens=new THREE.Group();scene.add(heavens);
  const skyMaterial=new THREE.ShaderMaterial({vertexShader:SKY_VERTEX,fragmentShader:SKY_FRAGMENT,side:THREE.BackSide,depthWrite:false,fog:false,
-  uniforms:{horizon:{value:new THREE.Color()},zenith:{value:new THREE.Color()},sunColour:{value:new THREE.Color()},sunDir:{value:new THREE.Vector3(0,1,0)},
-   sunAngle:{value:.04},stars:{value:1},bands:{value:null},rings:{value:0},ringAxis:{value:new THREE.Vector3(0,1,0)},ringTint:{value:new THREE.Color()}}});
+  uniforms:{horizon:{value:new THREE.Color()},zenith:{value:new THREE.Color()},sunColour:{value:new THREE.Color()},sunGlow:{value:new THREE.Color("#ffe5b0")},
+   sunDir:{value:new THREE.Vector3(0,1,0)},sunAngle:{value:.04},stars:{value:1},aurora:{value:0},time:{value:0},
+   bands:{value:null},rings:{value:0},ringAxis:{value:new THREE.Vector3(0,1,0)},ringTint:{value:new THREE.Color()}}});
  const dome=new THREE.Mesh(new THREE.SphereGeometry(SKY,48,24),skyMaterial);dome.renderOrder=-10;heavens.add(dome);
  // The Taurus, on its legs, with a ladder down from the cockpit on its left.
  const craft=new THREE.Group();let body=makeShip();body.scale.setScalar(SCALE);craft.add(body);scene.add(craft);
@@ -243,11 +278,23 @@ export function createSurface(renderer,{quality="high",rich=true,shadow=0,still=
   const wheel=new THREE.CylinderGeometry(.42,.42,.3,14);wheel.rotateZ(Math.PI/2);
   for(const x of [-(R.width/2-.1),R.width/2-.1])for(const z of [-1.15,0,1.15]){const w=new THREE.Mesh(wheel,tyre);w.position.set(x,.42,z);rover.add(w);wheels.push(w);
    const hub=new THREE.Mesh(new THREE.BoxGeometry(.32,.12,.5),dark);w.add(hub);}
-  // The pilot at the wheel, seen from behind: a helmet and shoulders in the seat.
-  const suit=new THREE.MeshStandardMaterial({color:"#e7e9ee",metalness:.1,roughness:.6}),visor=new THREE.MeshStandardMaterial({color:"#1f2a3a",metalness:.8,roughness:.2});
-  const body2=new THREE.Mesh(new THREE.BoxGeometry(.6,.5,.35),suit);body2.position.set(0,1.6,.45);driver.add(body2);
-  const helmet=new THREE.Mesh(new THREE.SphereGeometry(.24,14,10),suit);helmet.position.set(0,2.02,.45);driver.add(helmet);
-  const glass=new THREE.Mesh(new THREE.SphereGeometry(.2,12,8,0,Math.PI*2,0,Math.PI/2),visor);glass.position.set(0,2.02,.3);glass.rotation.x=Math.PI/2;driver.add(glass);
+  // The armoured EVA pilot at the wheel, seen from behind: sculpted shoulders, thruster pack, helmet and visor.
+  const suit=new THREE.MeshStandardMaterial({color:"#dfe6ea",metalness:.18,roughness:.44}),
+   armour=new THREE.MeshStandardMaterial({color:"#2a323e",metalness:.42,roughness:.52}),
+   visor=new THREE.MeshStandardMaterial({color:"#101b2a",metalness:.88,roughness:.12,emissive:"#255e7a",emissiveIntensity:.35});
+  const V=(x,y,z)=>new THREE.Vector3(x,y,z),E=(x,y,z)=>new THREE.Euler(x,y,z);
+  driver.add(
+   new THREE.Mesh(fuse([
+    [new THREE.BoxGeometry(.46,.42,.26),V(0,1.62,.44)],
+    [new THREE.SphereGeometry(.12,10,8),V(-.29,1.76,.44)],[new THREE.SphereGeometry(.12,10,8),V(.29,1.76,.44)],
+    [new THREE.SphereGeometry(.22,14,12),V(0,2.03,.43),null,V(.96,1.02,1.04)],
+    [new THREE.BoxGeometry(.32,.36,.16),V(0,1.64,.62)]]),suit),
+   new THREE.Mesh(fuse([
+    [new THREE.CylinderGeometry(.13,.15,.08,12),V(0,1.84,.44)],
+    [new THREE.BoxGeometry(.36,.14,.18),V(0,1.5,.63)],
+    [new THREE.CylinderGeometry(.055,.065,.1,8),V(-.09,1.42,.63)],[new THREE.CylinderGeometry(.055,.065,.1,8),V(.09,1.42,.63)],
+    [new THREE.CylinderGeometry(.055,.055,.05,8),V(-.21,2.03,.43),E(0,0,Math.PI/2)],[new THREE.CylinderGeometry(.055,.055,.05,8),V(.21,2.03,.43),E(0,0,Math.PI/2)]]),armour),
+   new THREE.Mesh(fuse([[new THREE.SphereGeometry(.195,14,10,0,Math.PI*2,0,Math.PI*.52),V(0,2.03,.31),E(Math.PI/2,0,0)]]),visor));
   rover.add(driver);
  }
  rover.visible=false;scene.add(rover);paintRover();
@@ -491,15 +538,108 @@ export function createSurface(renderer,{quality="high",rich=true,shadow=0,still=
   const c=f.crate;crate.visible=!!c&&!c.taken&&f.phase!=="beacon";if(!crate.visible)return false;
   crate.position.set(c.x,c.y+.32,c.z);crate.rotation.set(0,still?c.turn:c.turn+time*.6,0);return true;
  }
- // The sidearm's bolts in flight, each a small bright ball in its colour, as big as the sidearm draws them.
- const BOLTS=24,boltBall=new THREE.SphereGeometry(.09,10,8),shots=[];
- for(let i=0;i<BOLTS;i++){const m=new THREE.Mesh(boltBall,new THREE.MeshBasicMaterial({color:"#ffffff"}));m.visible=false;m.frustumCulled=false;scene.add(m);shots.push(m);}
- const shotInk=new THREE.Color();
- function poseShots(f){
-  const list=f.gun&&f.phase==="ground"?f.gun.bolts:[];let n=0;
-  for(const m of shots){const b=list[n];m.visible=!!b;if(!b)continue;n++;
-   m.position.set(b.x,b.y,b.z);m.scale.setScalar(b.size);m.material.color.copy(shotInk.set(b.colour)).multiplyScalar(1.8);}
-  return Math.min(n,list.length);
+ // Dynamic muzzle flash light (lives on scene, never tool, so the hand-part draw count stays exact; high look with motion only).
+ const muzzleLight=quality==="high"&&!still?new THREE.PointLight("#ffffff",0,14,1.6):null,muzzlePos=new THREE.Vector3();if(muzzleLight)scene.add(muzzleLight);
+ // The sidearm's bolts in flight: high-velocity luminous plasma tracer streaks (hot white core + coloured energy
+ // sheath oriented cleanly along each bolt's flight vector) plus ricochet impact sparks and flash puffs on impact.
+ const BOLTS=24,FWD=new THREE.Vector3(0,0,-1),boltDir=new THREE.Vector3(),shotInk=new THREE.Color();
+ const coreGeo=new THREE.CylinderGeometry(.005,.024,2.1,6).rotateX(Math.PI/2).translate(0,0,.92);
+ const sheathGeo=new THREE.CylinderGeometry(.012,.062,2.7,6).rotateX(Math.PI/2).translate(0,0,1.18);
+ const boltCore=new THREE.InstancedMesh(coreGeo,new THREE.MeshBasicMaterial({color:new THREE.Color("#fffcf0").multiplyScalar(3.4),
+  transparent:true,opacity:.98,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}),BOLTS);
+ const boltSheath=new THREE.InstancedMesh(sheathGeo,new THREE.MeshBasicMaterial({color:"#ffffff",transparent:true,opacity:.84,
+  blending:THREE.AdditiveBlending,depthWrite:false,fog:false}),BOLTS);
+ boltSheath.setColorAt(0,new THREE.Color("#ffffff"));
+ boltCore.visible=boltSheath.visible=false;boltCore.frustumCulled=boltSheath.frustumCulled=false;scene.add(boltCore,boltSheath);
+ // Impact sparks & flash bursts when a bolt strikes a bear, rock or ridge (suppressed with reduced motion or low look).
+ const SPARKS=rich&&!still?72:0,sparkPos=new Float32Array(Math.max(1,SPARKS)*3),sparkCol=new Float32Array(Math.max(1,SPARKS)*3);
+ const sparkGeo=new THREE.BufferGeometry();
+ sparkGeo.setAttribute("position",new THREE.BufferAttribute(sparkPos,3));sparkGeo.setAttribute("color",new THREE.BufferAttribute(sparkCol,3));
+ const sparkPoints=new THREE.Points(sparkGeo,new THREE.PointsMaterial({size:.095,map:SPARKS?glowTexture():null,vertexColors:true,
+  transparent:true,opacity:.98,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));
+ sparkPoints.visible=false;sparkPoints.frustumCulled=false;scene.add(sparkPoints);
+ const sparkPool=[];let sparkCursor=0;
+ const FLASHES=rich&&!still?8:0,impactFlash=FLASHES?new THREE.InstancedMesh(new THREE.SphereGeometry(.26,8,6),
+  new THREE.MeshBasicMaterial({color:"#ffffff",transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}),FLASHES):null;
+ if(impactFlash){impactFlash.setColorAt(0,new THREE.Color("#ffffff"));impactFlash.visible=false;impactFlash.frustumCulled=false;scene.add(impactFlash);}
+ const flashPool=[],prevBolts=new Map();
+ let sparkSeed=193;
+ const nextRand=()=>{sparkSeed=(Math.imul(sparkSeed,1664525)+1013904223)>>>0;return sparkSeed/4294967296;};
+ function spawnImpact(b){
+  if(!SPARKS)return;
+  shotInk.set(b.colour||"#9fe8ff").lerp(HOT,.45);
+  for(let i=0;i<14;i++){
+   const sp=4+nextRand()*9,theta=nextRand()*Math.PI*2,phi=(nextRand()-.35)*1.4;
+   const vx=(-b.dx*.55+Math.cos(theta)*Math.cos(phi))*sp,vy=Math.max(.5,-b.dy*.4+Math.sin(phi)+.55)*sp*.75,vz=(-b.dz*.55+Math.sin(theta)*Math.cos(phi))*sp;
+   const entry={x:b.x,y:b.y,z:b.z,vx,vy,vz,life:.26+nextRand()*.2,max:.42,r:shotInk.r,g:shotInk.g,b:shotInk.b};
+   if(sparkPool.length<SPARKS)sparkPool.push(entry);else sparkPool[sparkCursor++%SPARKS]=entry;
+  }
+  if(FLASHES){
+   const fl={x:b.x,y:b.y,z:b.z,life:.13,max:.13,size:Math.max(.7,b.size||1),r:shotInk.r,g:shotInk.g,b:shotInk.b};
+   if(flashPool.length<FLASHES)flashPool.push(fl);else flashPool[0]=fl;
+  }
+ }
+ function forgetImpacts(){prevBolts.clear();sparkPool.length=0;flashPool.length=0;sparkPoints.visible=false;if(impactFlash)impactFlash.visible=false;if(muzzleLight)muzzleLight.intensity=0;}
+ const boltOff=new THREE.Vector3(),boltNext=new THREE.Vector3();
+ function poseShots(f,dt,eye,muzzle){
+  const list=f.gun&&f.phase==="ground"?f.gun.bolts:[];
+  if(f.phase!=="ground")forgetImpacts();
+  else{
+   const cur=new Set(list.map(b=>b.id));
+   for(const [id,prev] of prevBolts){if(!cur.has(id)&&prev.left>.03)spawnImpact(prev);}
+   prevBolts.clear();
+   for(const b of list)prevBolts.set(b.id,{x:b.x,y:b.y,z:b.z,dx:b.dx,dy:b.dy,dz:b.dz,left:b.left,colour:b.colour,size:b.size});
+  }
+  if(muzzle&&eye)boltOff.subVectors(muzzle,eye);else boltOff.set(0,0,0);
+  let n=0;
+  for(let i=0;i<Math.min(BOLTS,list.length);i++){
+   const b=list[i];n++;
+   boltDir.set(b.dx||0,b.dy||0,b.dz||-1).normalize();
+   const dCam=eye?Math.hypot(b.x-eye.x,b.y-eye.y,b.z-eye.z):6;
+   // Visually emerge from the physical gun muzzle in first-person and converge smoothly onto the true bolt path.
+   if(muzzle&&eye&&dCam<16){
+    const w0=Math.pow(Math.max(0,1-dCam/16),1.45),w1=Math.pow(Math.max(0,1-(dCam+2.8)/16),1.45);
+    at.set(b.x+boltOff.x*w0,b.y+boltOff.y*w0,b.z+boltOff.z*w0);
+    boltNext.set(b.x+boltDir.x*2.8+boltOff.x*w1,b.y+boltDir.y*2.8+boltOff.y*w1,b.z+boltDir.z*2.8+boltOff.z*w1);
+    boltDir.subVectors(boltNext,at).normalize();
+   }else at.set(b.x,b.y,b.z);
+   q.setFromUnitVectors(FWD,boltDir);
+   const stretch=Math.min(1.45,Math.max(.34,(dCam-.15)*.7))*Math.max(.85,b.size||1);
+   const w=Math.max(.65,b.size||1);
+   m.compose(at,q,big.set(w,w,stretch));
+   boltCore.setMatrixAt(i,m);boltSheath.setMatrixAt(i,m);
+   boltSheath.setColorAt(i,shotInk.set(b.colour).multiplyScalar(2.3));
+  }
+  boltCore.count=boltSheath.count=n;boltCore.visible=boltSheath.visible=n>0;
+  if(n>0){boltCore.instanceMatrix.needsUpdate=boltSheath.instanceMatrix.needsUpdate=true;boltSheath.instanceColor.needsUpdate=true;}
+  // Step active impact sparks and flash bursts.
+  const step=Math.min(dt||0,.05);
+  if(SPARKS&&sparkPool.length){
+   let alive=0;
+   for(let i=sparkPool.length-1;i>=0;i--){
+    const p=sparkPool[i];p.life-=step;if(p.life<=0){sparkPool.splice(i,1);continue;}
+    p.x+=p.vx*step;p.y+=p.vy*step;p.z+=p.vz*step;p.vy-=15*step;
+    const k=Math.max(0,p.life/p.max),hot=k*k,o=alive*3;
+    sparkPos[o]=p.x;sparkPos[o+1]=p.y;sparkPos[o+2]=p.z;
+    sparkCol[o]=(p.r+(1-p.r)*hot)*hot*2.6;sparkCol[o+1]=(p.g+(1-p.g)*hot)*hot*2.6;sparkCol[o+2]=(p.b+(1-p.b)*hot)*hot*2.6;
+    alive++;
+   }
+   sparkPoints.visible=alive>0;
+   if(alive>0){sparkGeo.setDrawRange(0,alive);sparkGeo.attributes.position.needsUpdate=sparkGeo.attributes.color.needsUpdate=true;}
+  }else sparkPoints.visible=false;
+  if(impactFlash&&flashPool.length){
+   let fn=0;
+   for(let i=flashPool.length-1;i>=0;i--){
+    const fl=flashPool[i];fl.life-=step;if(fl.life<=0){flashPool.splice(i,1);continue;}
+    const u=1-fl.life/fl.max,s=fl.size*(.35+u*1.15),glow=(1-u)*(1-u)*2.8;
+    m.compose(at.set(fl.x,fl.y,fl.z),q.identity(),big.setScalar(s));
+    impactFlash.setMatrixAt(fn,m);impactFlash.setColorAt(fn,shotInk.setRGB(fl.r*glow+.5*glow,fl.g*glow+.5*glow,fl.b*glow+.5*glow));
+    fn++;
+   }
+   impactFlash.count=fn;impactFlash.visible=fn>0;
+   if(fn>0){impactFlash.instanceMatrix.needsUpdate=true;impactFlash.instanceColor.needsUpdate=true;}
+  }else if(impactFlash)impactFlash.visible=false;
+  return n;
  }
  // A stampede's herd, drawn with the space herd's own bulls, and the dust it raises where the look is rich.
  const herd=makeHerd?makeHerd(HERD.n):null,herdMatrices=[],herdLaid=[];let herdFrom=0,herdShown=0;
@@ -524,50 +664,107 @@ export function createSurface(renderer,{quality="high",rich=true,shadow=0,still=
 
  let city=null,cityPlan=null,pod=null,floats=null;const windowsLive=new Set();
  let tileBuilds=0,lastEye=null,tiles=new Map(),ringAt=null,ringCell=null,rings2=null,tileQueue=[],paint=null,groundFar=null,tilesShown=false;
- let built=null,cachesFor=null,drawnFor=null,drawnBuried=null,drawn=[],valley=null,ground=null,rocks=null,stones=null,crystals=null,pods=null,bands=null,lids=null,beams=null,glows=null,rings=null,clouds=null,moons=[],env=null;
+ let built=null,cachesFor=null,drawnFor=null,drawnBuried=null,drawn=[],valley=null,biome=null,ground=null,rocks=null,stones=null,crystals=null,props=null,pods=null,bands=null,lids=null,beams=null,glows=null,rings=null,clouds=null,moons=[],env=null;
  let sunDir=new THREE.Vector3(0,1,0),horizon=new THREE.Color(),cutting=false,veilShown=0,bob=0,mode="pilot";
  const drop=o=>{if(!o)return;(o.parent||scene).remove(o);o.traverse(m=>{if(m.geometry)m.geometry.dispose();
   if(m.material){for(const k of ["map","normalMap","emissiveMap"])if(m.material[k])m.material[k].dispose();m.material.dispose();}});};
 
- // A world's valley: the ground, its rocks, its sky, its star, rings, moons and clouds. Built once for each world.
+ // Distinct low-poly silhouettes for each biome's surface props, fused once per world with vertical base-to-crown
+ // shading (multiplied by per-instance biome tones) into one InstancedMesh draw call.
+ function propGeometry(kind){
+  const V=(x,y,z)=>new THREE.Vector3(x,y,z),E=(x,y,z)=>new THREE.Euler(x,y,z);
+  let g,maxY=2.4,baseTint=[.45,.42,.38],topTint=[1,1,1];
+  if(kind==="meadow"){
+   g=fuse([
+    [new THREE.CylinderGeometry(.09,.15,.72,5),V(0,.36,0)],
+    [new THREE.ConeGeometry(.74,1.15,6),V(0,1.08,0),E(0,.15,0)],
+    [new THREE.ConeGeometry(.54,1.0,6),V(0,1.68,0),E(0,.65,0)],
+    [new THREE.ConeGeometry(.34,.82,6),V(0,2.20,0),E(0,1.15,0)]]);
+   maxY=2.55;baseTint=[.46,.32,.22];topTint=[1.05,1.10,.96];
+  }else if(kind==="basalt"){
+   g=fuse([
+    [new THREE.CylinderGeometry(.32,.36,1.85,6),V(0,.9,0)],
+    [new THREE.CylinderGeometry(.28,.32,1.25,6),V(.46,.6,.18),E(0,.4,0)],
+    [new THREE.CylinderGeometry(.25,.3,.88,6),V(-.42,.42,.24),E(0,.9,0)],
+    [new THREE.CylinderGeometry(.22,.26,.62,6),V(.14,.28,-.46),E(0,.2,0)]]);
+   maxY=1.85;baseTint=[.52,.56,.62];topTint=[1.06,1.08,1.1];
+  }else if(kind==="mesa"){
+   // Asymmetric wind-carved sandstone ledges & tilted desert outcrop spire.
+   g=fuse([
+    [new THREE.CylinderGeometry(.82,1.08,.58,5),V(-.1,.28,0),E(0,.2,0)],
+    [new THREE.CylinderGeometry(.56,.78,.72,5),V(.18,.88,.08),E(.05,.9,-.04)],
+    [new THREE.CylinderGeometry(.86,.62,.36,5),V(.24,1.38,.06),E(.04,1.4,-.05)],
+    [new THREE.ConeGeometry(.34,1.65,5),V(-.68,.80,.28),E(.12,.5,.16)]]);
+   maxY=1.75;baseTint=[.62,.42,.34];topTint=[1.12,1.02,.92];
+  }else if(kind==="ice"){
+   g=fuse([
+    [new THREE.ConeGeometry(.42,2.45,5),V(0,1.18,0),E(.08,.2,-.06)],
+    [new THREE.ConeGeometry(.32,1.65,5),V(.42,.78,.2),E(-.14,1.1,.22)],
+    [new THREE.ConeGeometry(.26,1.28,5),V(-.38,.6,-.22),E(.18,2.2,-.18)]]);
+   maxY=2.4;baseTint=[.45,.72,.92];topTint=[1.18,1.22,1.25];
+  }else{
+   g=fuse([
+    [new THREE.ConeGeometry(.48,2.25,5),V(0,1.08,0),E(.12,.3,-.16)],
+    [new THREE.ConeGeometry(.36,1.55,5),V(.48,.72,-.18),E(-.16,1.4,.2)],
+    [new THREE.ConeGeometry(.3,1.18,5),V(-.44,.55,.28),E(.18,2.5,-.24)]]);
+   maxY=2.25;baseTint=[.48,.48,.58];topTint=[1.05,1.05,1.12];
+  }
+  const p=g.attributes.position,col=new Float32Array(p.count*3);
+  for(let i=0;i<p.count;i++){
+   const y=Math.max(0,Math.min(1,p.getY(i)/maxY));
+   const k=kind==="meadow"?(p.getY(i)<.66?0:Math.min(1,(p.getY(i)-.66)/1.6)):Math.pow(y,.85);
+   col[i*3]=baseTint[0]+(topTint[0]-baseTint[0])*k;
+   col[i*3+1]=baseTint[1]+(topTint[1]-baseTint[1])*k;
+   col[i*3+2]=baseTint[2]+(topTint[2]-baseTint[2])*k;
+  }
+  g.setAttribute("color",new THREE.BufferAttribute(col,3));
+  return g;
+ }
+
+ // A world's valley: the ground, its rocks, its biome props, its sky, star, rings, moons and clouds. Built once per world.
  function build(f,sys){
   const v=f.valley;valley=v;
   if(groundFar){scene.remove(groundFar);groundFar.geometry.dispose();groundFar.children[0].geometry.dispose();groundFar=null;}
-  for(const o of [ground,rocks,stones,crystals,clouds,city,...moons])drop(o);moons=[];city=null;cityPlan=null;pod=null;floats=null;
-  forgetStrikes();forgetPlaces();
-  const own=World.random(v.seed^0x1b873593),hue=v.hue/360,sand=v.hue<90;
+  for(const o of [ground,rocks,stones,crystals,props,clouds,city,...moons])drop(o);props=null;moons=[];city=null;cityPlan=null;pod=null;floats=null;
+  forgetStrikes();forgetPlaces();forgetImpacts();
+  const own=World.random(v.seed^0x1b873593),hue=v.hue/360;
+  biome=surfaceBiome(sys);
+  const shift=(own()-.5)*.04;
   // The star stands a little way up the sky, somewhere round it.
-  const az=own()*Math.PI*2,el=.45+own()*.4;sunDir=new THREE.Vector3(Math.cos(el)*Math.sin(az),Math.sin(el),-Math.cos(el)*Math.cos(az));
+  const az=own()*Math.PI*2,el=.42+own()*.42;sunDir=new THREE.Vector3(Math.cos(el)*Math.sin(az),Math.sin(el),-Math.cos(el)*Math.cos(az));
   const star=new THREE.Color(sys.star.colour);
-  horizon=new THREE.Color().setHSL(hue,sand?.4:.36,sand?.7:.68).lerp(star,.12);
-  const zenith=new THREE.Color().setHSL((v.hue+(sand?-8:12))/360,sand?.42:.5,sand?.28:.24);
-  // The crystals' colour is across the wheel from the ground's, so they stand out against it.
+  horizon=new THREE.Color(biome.horizon).offsetHSL(shift*.5,0,0).lerp(star,.14);
+  const zenith=new THREE.Color(biome.zenith).offsetHSL(shift*.5,0,0);
+  const sunGlow=new THREE.Color(biome.sunGlow).lerp(star,.35);
+  const fogCol=new THREE.Color(biome.fog).offsetHSL(shift*.5,0,0).lerp(star,.08);
+  // The crystals' colour contrasts cleanly with the biome's ground.
   const glintHue=(v.hue+180+(own()-.5)*50)%360;
-  const u=skyMaterial.uniforms;u.horizon.value.copy(horizon);u.zenith.value.copy(zenith);u.sunColour.value.copy(star);u.sunDir.value.copy(sunDir);
+  const u=skyMaterial.uniforms;u.horizon.value.copy(horizon);u.zenith.value.copy(zenith);u.sunColour.value.copy(star);
+  u.sunGlow.value.copy(sunGlow);u.sunDir.value.copy(sunDir);u.aurora.value=biome.aurora||0;u.time.value=0;
   u.sunAngle.value=.028+Math.min(.03,sys.star.size*.002);u.stars.value=rich?1:0;
-  scene.fog.color.copy(horizon);sun.color.copy(star);sky.color.copy(zenith).lerp(horizon,.5);motes.material.color.copy(horizon).lerp(new THREE.Color("#ffffff"),.5);
-  // The ground: the world's colours, lighter in drifts and darker where it's steep, paler on the ridges' heights, with
-  // broad veins of another stone, and layers in the steep faces.
+  scene.fog.color.copy(fogCol);sun.color.copy(star).lerp(new THREE.Color("#fffaf0"),.35);sun.intensity=2.95;
+  sky.color.copy(zenith).lerp(horizon,.48);motes.material.color.copy(horizon).lerp(new THREE.Color("#ffffff"),.55);
+  // The ground: distinct multi-tone biome colours with drifts, veins, dark stratified cliffs and pale alpine crests.
   const n=GRID[quality]||GRID.low,geo=new THREE.PlaneGeometry(SIZE*2,SIZE*2,n,n);geo.rotateX(-Math.PI/2);
   const p=geo.attributes.position;
   for(let i=0;i<p.count;i++)p.setY(i,Ground.height(v,p.getX(i),p.getZ(i)));
   geo.computeVertexNormals();
   const normal=geo.attributes.normal,colours=new Float32Array(p.count*3),c=new THREE.Color();
-  const base=new THREE.Color().setHSL(hue,sand?.4:.28,sand?.42:.36),drift=new THREE.Color().setHSL((v.hue+6)/360,sand?.38:.22,sand?.6:.52),
-   rock=new THREE.Color().setHSL((v.hue-6)/360,sand?.2:.13,sand?.24:.2),high=new THREE.Color().setHSL(hue,.12,.62),
-   vein=new THREE.Color().setHSL(((v.hue+(sand?-14:-30))+360)%360/360,sand?.36:.26,sand?.33:.3),layer=new THREE.Color().setHSL((v.hue+4)/360,sand?.22:.15,sand?.5:.44);
+  const base=new THREE.Color(biome.base).offsetHSL(shift,0,0),drift=new THREE.Color(biome.drift).offsetHSL(shift,0,0),
+   rock=new THREE.Color(biome.rock).offsetHSL(shift*.4,0,0),high=new THREE.Color(biome.high),
+   vein=new THREE.Color(biome.vein).offsetHSL(shift*.6,0,0),layer=new THREE.Color(biome.layer).offsetHSL(shift*.4,0,0);
   // The ground's colour at a place, by its height and how steep it is: the same on the valley's ground and the tiles.
   paint=(x,y,z,up)=>{
    const steep=1-ease((up-.7)/.22),patch=Ground.fbm(v.seed^0x2c1b3c6d,x/23,z/23,3),veins=Ground.fbm(v.seed^0x5bd1e995,x/71,z/71,2);
-   return c.copy(base).lerp(drift,ease(patch*.9+.45)*.7).lerp(vein,ease(veins*1.6-.15)*.6).lerp(rock,steep*.85)
-    .lerp(layer,steep*(.5+.5*Math.sin(y*1.9+patch*2.5))*.45).lerp(high,ease((y-34)/18)*.5);
+   return c.copy(base).lerp(drift,ease(patch*.9+.45)*.72).lerp(vein,ease(veins*1.6-.15)*.62).lerp(rock,steep*.88)
+    .lerp(layer,steep*(.5+.5*Math.sin(y*1.75+patch*2.4))*.48).lerp(high,ease((y-28)/20)*.58);
   };
   for(let i=0;i<p.count;i++){paint(p.getX(i),p.getY(i),p.getZ(i),normal.getY(i));colours.set([c.r,c.g,c.b],i*3);}
   geo.setAttribute("color",new THREE.BufferAttribute(colours,3));
   const grain=rich?grainTextures(v.seed):null;
-  ground=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.94,metalness:0,map:grain&&grain.map,normalMap:grain&&grain.relief,
-   normalScale:new THREE.Vector2(.5,.5)}));
-  ground.receiveShadow=shadow>0;scene.add(ground);sky.groundColor.copy(base).multiplyScalar(.5);
+  ground=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:biome.roughness,metalness:biome.archetype==="frozen"?.08:0,
+   map:grain&&grain.map,normalMap:grain&&grain.relief,normalScale:new THREE.Vector2(.55,.55)}));
+  ground.receiveShadow=shadow>0;scene.add(ground);sky.groundColor.copy(base).lerp(drift,.45).multiplyScalar(.85);
   // An edge hanging down round the valley's ground, and the tiles past it, drawn afresh for this world.
   forgetTiles();ground.add(skirtFor(geo,n));
   // Seen from out past it, the valley's ground is drawn coarser (the low look's), as nothing on it is near enough to
@@ -582,7 +779,7 @@ export function createSurface(renderer,{quality="high",rich=true,shadow=0,still=
   }
   // The rocks: lumps of the world's darker stone, sunk into the ground where the rules say, with the ground's grain
   // over them.
-  const rockMaterial=new THREE.MeshStandardMaterial({color:new THREE.Color().copy(rock).lerp(base,.25),roughness:.95,metalness:0,flatShading:true});
+  const rockMaterial=new THREE.MeshStandardMaterial({color:new THREE.Color().copy(rock).lerp(base,.22),roughness:biome.archetype==="frozen"?.42:.92,metalness:biome.archetype==="frozen"?.1:0,flatShading:true});
   if(grain)for(const [key,t] of [["map",grain.map],["normalMap",grain.relief]]){const copy=t.clone();copy.repeat.set(2,1);copy.needsUpdate=true;rockMaterial[key]=copy;}
   rocks=new THREE.InstancedMesh(rockGeometry(),rockMaterial,v.rocks.length);
   const m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler();
@@ -590,7 +787,7 @@ export function createSurface(renderer,{quality="high",rich=true,shadow=0,still=
   rocks.castShadow=rocks.receiveShadow=shadow>0;scene.add(rocks);
   // Stones strewn about the floor, too small to stand in the pilot's way, in the ground's darker and paler tones.
   const scatter=World.random(v.seed^0x68e31da4),count=STONES[quality]||STONES.low,tone=new THREE.Color(),from=Ground.VALLEY.pad+2,to=Ground.VALLEY.floor;
-  stones=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),new THREE.MeshStandardMaterial({roughness:.92,metalness:0,flatShading:true}),count);
+  stones=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),new THREE.MeshStandardMaterial({roughness:.9,metalness:0,flatShading:true}),count);
   for(let i=0;i<count;i++){
    const a=scatter()*Math.PI*2,d=Math.sqrt(from*from+scatter()*(to*to-from*from)),x=Math.cos(a)*d,z=Math.sin(a)*d,size=.07+Math.pow(scatter(),2.2)*.3;
    e.set(scatter()*6,scatter()*6,scatter()*6);
@@ -598,6 +795,34 @@ export function createSurface(renderer,{quality="high",rich=true,shadow=0,still=
    stones.setMatrixAt(i,m);stones.setColorAt(i,tone.copy(base).lerp(rock,.35+scatter()*.55).lerp(high,scatter()*.18));
   }
   stones.receiveShadow=shadow>0;scene.add(stones);
+  // Biome surface props: alpine groves, basalt stacks, sandstone hoodoos, glacier seracs or obsidian tors (1 draw call).
+  const propWant=PROPS[quality]||0;
+  if(propWant>0){
+   const propRng=World.random(v.seed^0x4a7b91e3),pA=new THREE.Color(biome.propA),pB=new THREE.Color(biome.propB),icy=biome.prop==="ice";
+   const propMat=new THREE.MeshStandardMaterial({color:"#ffffff",vertexColors:true,roughness:icy?.24:biome.prop==="meadow"?.88:.88,metalness:icy?.14:biome.prop==="crag"?.22:.04,
+    emissive:icy?"#2a6e99":"#000000",emissiveIntensity:icy?.20:0,flatShading:true});
+   const placedProps=[],pFrom=Ground.VALLEY.pad+8,pTo=Ground.VALLEY.floor+32;
+   for(let tries=0;tries<propWant*4&&placedProps.length<propWant;tries++){
+    const a=propRng()*Math.PI*2,d=Math.sqrt(pFrom*pFrom+propRng()*(pTo*pTo-pFrom*pFrom)),x=Math.cos(a)*d,z=Math.sin(a)*d;
+    const h0=Ground.height(v,x,z),hx=Ground.height(v,x+1.5,z)-h0,hz=Ground.height(v,x,z+1.5)-h0;
+    if(Math.hypot(hx,hz)>.85)continue;
+    if(f.site&&Math.hypot(x-f.site.x,z-f.site.z)<f.site.r+3)continue;
+    if(f.crate&&Math.hypot(x-f.crate.x,z-f.crate.z)<3.5)continue;
+    let blocked=false;
+    for(const k of v.rocks)if(Math.hypot(x-k.x,z-k.z)<k.r+2.2){blocked=true;break;}
+    if(!blocked&&f.caches)for(const ch of f.caches)if(Math.hypot(x-ch.x,z-ch.z)<4.8){blocked=true;break;}
+    if(blocked)continue;
+    const edge=Math.max(0,(d-pFrom)/(pTo-pFrom)),sc=(.7+propRng()*1.25)*(.8+edge*.85);
+    placedProps.push({x,y:h0-.12,z,sc,sy:sc*(.85+propRng()*.45),rot:propRng()*Math.PI*2,tilt:(propRng()-.5)*.14,mix:propRng()});
+   }
+   props=new THREE.InstancedMesh(propGeometry(biome.prop),propMat,Math.max(1,placedProps.length));
+   placedProps.forEach((o,i)=>{
+    e.set(o.tilt,o.rot,-o.tilt*.7);
+    m.compose(new THREE.Vector3(o.x,o.y,o.z),q.setFromEuler(e),new THREE.Vector3(o.sc,o.sy,o.sc));
+    props.setMatrixAt(i,m);props.setColorAt(i,tone.copy(pA).lerp(pB,o.mix));
+   });
+   props.count=placedProps.length;props.castShadow=false;props.receiveShadow=shadow>0;scene.add(props);
+  }
   // Crystals at the foot of some of the big rocks, leaning out from them, in a colour of their own and faintly lit from
   // within, catching the star and the sky.
   const shards=[];
@@ -631,12 +856,13 @@ export function createSurface(renderer,{quality="high",rich=true,shadow=0,still=
    const face=rich?moonTexture(r):null,moon=new THREE.Mesh(new THREE.SphereGeometry(size,24,16),new THREE.MeshStandardMaterial({color:face?"#ffffff":"#8f897f",map:face,roughness:.95,metalness:0,fog:false}));
    moon.position.set(Math.cos(h)*Math.sin(a)*1500,Math.sin(h)*1500,-Math.cos(h)*Math.cos(a)*1500);moon.renderOrder=-9;heavens.add(moon);moons.push(moon);
   }
-  // Clouds high over a cloudy world, drifting slowly.
-  if(v.clouds){
-   const t=cloudTexture(World.random(World.hash(v.id)+11));t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,4);
-   clouds=new THREE.Mesh(new THREE.PlaneGeometry(5000,5000).rotateX(Math.PI/2),new THREE.MeshBasicMaterial({map:t,color:new THREE.Color().copy(horizon).lerp(new THREE.Color("#ffffff"),.6),
-    transparent:true,opacity:.55,depthWrite:false,side:THREE.DoubleSide,fog:false}));
-   clouds.position.y=520;clouds.renderOrder=-8;heavens.add(clouds);
+  // Soft cumulus sky clouds (or thin ice-cirrus on frozen worlds so polar aurora shines right through).
+  if(v.clouds||(rich&&biome.clouds>=.34)){
+   const wispy=biome.archetype==="frozen"||biome.archetype==="arid";
+   const t=skyCloudTexture(v.seed^0x51a3c9,wispy,rich?256:128);
+   clouds=new THREE.Mesh(new THREE.SphereGeometry(1450,32,12,0,Math.PI*2,0,Math.PI*.48),new THREE.MeshBasicMaterial({map:t,
+    color:new THREE.Color(biome.cloudTint),transparent:true,opacity:wispy?.32:(v.clouds?.60:.46),depthWrite:false,side:THREE.BackSide,fog:false}));
+   clouds.position.y=-60;clouds.renderOrder=-8;heavens.add(clouds);
   }
   // Where the look is rich, the ship and the caches reflect this sky.
   if(rich){
@@ -655,7 +881,7 @@ export function createSurface(renderer,{quality="high",rich=true,shadow=0,still=
   lander.quaternion.setFromEuler(e.set(WRECK.roll*(fell()<.5?-1:1),Math.PI-a,-WRECK.pitch,"YZX"));
   lander.position.copy(nose).addScaledVector(new THREE.Vector3(1,0,0).applyQuaternion(lander.quaternion),-9*WRECK.scale);
   lander.updateMatrixWorld(true);smokeFrom.set(-9,0,0).applyMatrix4(lander.matrixWorld);
-  if(City){cityPlan=City.cityOf(sys);city=buildCity(v,cityPlan,horizon);scene.add(city);}
+  if(City){cityPlan=City.cityOf(sys);city=buildCity(v,cityPlan,horizon,biome);scene.add(city);}
   built=v.seed;cachesFor=null;
  }
  // A cache's colour: cyan for a part, violet for paint, gold for the buried one.
@@ -774,7 +1000,9 @@ export function createSurface(renderer,{quality="high",rich=true,shadow=0,still=
   // the ridges' slopes or up in the air, from where a sliver of the ground past the valley's square can show. More than
   // SIZE from the pad, past the city, nothing on the valley's ground is near enough to tell, so it's drawn coarser. Out past the valley's square, its ground is drawn coarser.
   const out=Math.hypot(x,z)>TILES_FROM.out||y>TILES_FROM.up;
-  if(groundFar){const away=Math.hypot(x,z)>SIZE;ground.visible=!away;groundFar.visible=away;}
+  const away=Math.hypot(x,z)>SIZE;
+  if(props)props.visible=!away;
+  if(groundFar){ground.visible=!away;groundFar.visible=away;}
   if(out!==tilesShown){tilesShown=out;for(const m of tiles.values())m.visible=out;if(rings2)for(const m of rings2)m.visible=out;}
   if(!out)return;
   if(!ringCell||x<ringCell.i*TILE-TILE_SLACK||x>(ringCell.i+1)*TILE+TILE_SLACK||z<ringCell.j*TILE-TILE_SLACK||z>(ringCell.j+1)*TILE+TILE_SLACK)
@@ -1006,15 +1234,16 @@ export function createSurface(renderer,{quality="high",rich=true,shadow=0,still=
   for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){if(r()>share)continue;x.fillStyle=lit;x.globalAlpha=.55+r()*.45;x.fillRect(i*cw+cw*.22,j*ch+ch*.2,cw*.56,ch*.55);}
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;windowsLive.add(t);t.addEventListener("dispose",()=>{windowsLive.delete(t);});return t;
  }
- function buildCity(v,plan,horizon){
+ function buildCity(v,plan,horizon,b){
   const g=new THREE.Group(),pal=plan.palette,m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),at=new THREE.Vector3(),size=new THREE.Vector3();
   const towers=plan.towers.map(o=>({...o,y:Ground.height(v,o.x,o.z)-3}));
   const lay=(geo,mat,list,place)=>{const mesh=new THREE.InstancedMesh(geo,mat,Math.max(1,list.length));list.forEach((o,i)=>{place(o,i);mesh.setMatrixAt(i,m);});
    mesh.count=list.length;mesh.castShadow=false;mesh.receiveShadow=false;g.add(mesh);return mesh;};
   const box=new THREE.BoxGeometry(1,1,1).translate(0,.5,0),turn=o=>q.setFromEuler(e.set(0,o.turn,0));
-  // The world's own colour, for a city that hasn't one of its own.
-  const hue=v.hue/360,own=new THREE.Color().setHSL(hue,.22,.22),ownTrim=new THREE.Color().setHSL(hue,.3,.6);
-  const body=pal.body?new THREE.Color(pal.body):own,trim=pal.trim?new THREE.Color(pal.trim):ownTrim,dark=pal.dark||"#"+own.clone().multiplyScalar(.6).getHexString();
+  // Architectural stone and metallic trim harmonised with the world's biome when a city has no custom palette.
+  const hue=v.hue/360,own=b?new THREE.Color(b.rock).lerp(new THREE.Color("#2a303a"),.45):new THREE.Color().setHSL(hue,.22,.22);
+  const ownTrim=b?new THREE.Color(b.layer).lerp(new THREE.Color(b.sunGlow),.4):new THREE.Color().setHSL(hue,.3,.6);
+  const body=pal.body?new THREE.Color(pal.body):own,trim=pal.trim?new THREE.Color(pal.trim):ownTrim,dark=pal.dark||"#"+own.clone().multiplyScalar(.55).getHexString();
   const lit=windows(pal.light,plan.style==="rail"?"#000000":dark,v.seed^0x2545f491,plan.style==="rail"?6:4,plan.style==="rail"?12:9,plan.style==="rail"?.3:.42);
   const rail=plan.style==="rail",glow=new THREE.MeshStandardMaterial({color:body,metalness:rail?.05:.5,roughness:rail?.75:.45,emissive:"#ffffff",emissiveMap:lit,emissiveIntensity:rail?.35:.9});
   const metal=new THREE.MeshStandardMaterial({color:trim,metalness:.8,roughness:.3});
@@ -1105,8 +1334,16 @@ export function createSurface(renderer,{quality="high",rich=true,shadow=0,still=
    else{pilotView(walker,f.valley,{position:fromPos,quaternion:fromQ});shipView(view,fwd,camera);const u=ease(k/CLIMB);
     camera.position.lerpVectors(fromPos,camera.position,u);camera.quaternion.slerpQuaternions(fromQ,camera.quaternion,u);mode=u<.5?"pilot":"ship";}
   }
+  const shotAge=f.gun?game.time-f.gun.shotAt:Infinity;
+  const shotKick=!still&&!driving&&f.phase==="ground"&&Number.isFinite(shotAge)&&shotAge>=0&&shotAge<.16
+   ?Math.sin(Math.min(1,shotAge/.018)*Math.PI/2)*Math.pow(1-shotAge/.16,2.2):0;
+  if(shotKick>0&&footView==="eye"){
+   const rollSign=((Math.round((f.gun.shotAt||0)*100)%2)?1:-1);
+   camera.quaternion.multiply(q.setFromEuler(e.set(shotKick*.018,0,rollSign*shotKick*.004)));
+  }
   camera.updateMatrixWorld();
   heavens.position.copy(camera.position);
+  skyMaterial.uniforms.time.value=still?0:t;
   if(clouds&&!still)clouds.material.map.offset.x+=dt*.002;
   // The star's light and its shadows follow the pilot, so the shadows close by are sharp.
   const focus=f.phase==="ground"?new THREE.Vector3(walker.x,walker.y,walker.z):craft.position;
@@ -1130,26 +1367,28 @@ export function createSurface(renderer,{quality="high",rich=true,shadow=0,still=
   const deep=mineRig.visible&&!!f.tiers.drill;rigDeep.visible=deep;rigTower.scale.y=deep?1.35:1;rigTower.position.y=deep?2:1.6;rigHead.position.y=deep?3.75:2.9;
   if(mineRig.visible&&!still)rigHead.rotation.y=t*.9;
   const weather=poseStrikes(f,game.time),bulls=poseHerd(f,game.time,f.phase==="ground"?walker:null),crashed=poseWreck(f,game.time),prowl=posePack(f,camera.position),cellsShown=poseCells(f,game.time);
-  const crateShown=poseCrate(f,game.time),shotsShown=poseShots(f);
-  sky.intensity=.6+1.6*flash;
+  const crateShown=poseCrate(f,game.time);
+  sky.intensity=.72+1.6*flash;
   const roverShown=poseRover(f,game,camera.position);
   // The cutter, held at the bottom right while the pilot is out; its beam while it cuts. Not at the rover's wheel.
   const out=mode==="pilot"&&!driving,behind=out&&footView==="behind";tool.visible=out;
   // The cutter or the sidearm in hand: the sidearm while it's the one in use, on the ground with nothing for the cutter.
   const arms=f.phase==="ground"&&f.arms?f.arms:null,design=arms?(arms.using==="found"&&arms.found?arms.found:arms.carried):null;
   const armed=out&&!!design&&!arms.cutter;holdSidearm(design);
-  for(const m of cutterParts)m.visible=!armed;if(sidearm){sidearm.visible=armed;if(armed)poseSidearm(sidearm,{shotAge:f.gun?game.time-f.gun.shotAt:Infinity,still});}
+  for(const m of cutterParts)m.visible=!armed;
+  for(let i=3;i<6;i++)tool.children[i].visible=!behind;
+  if(sidearm){sidearm.visible=armed;if(armed)poseSidearm(sidearm,{shotAge,still});}
   figure.visible=behind&&!driving;if(behind){swing=posePilot(figure,walker,still);figure.updateMatrixWorld(true);}
   const held=f.phase==="ground"&&walker.cut?walker.cut.id:null,target=held===null?null:drawn.find(c=>c.id===held)||(site&&site.id===held?site:null)||(f.pack?f.pack.bears.find(b=>b.id===held):null)||null;
   cutting=!!target;
   if(behind){
-   // Seen from behind, the cutter is in the figure's right hand, pointing where the pilot looks.
+   // Seen from behind, the cutter or sidearm sits cleanly in the armoured pilot's right hand, pointing where they aim.
    tool.scale.setScalar(.9);figure.userData.hand.getWorldPosition(tool.position);
    tool.quaternion.setFromEuler(e.set(walker.pitch,-walker.yaw,0,"YXZ"));lastYaw=null;
    emitter.emissiveIntensity=cutting?(still?5:4+Math.sin(t*40)):1.2;
   }else if(out){
    // At the bottom right of the view, whatever its shape, pointing in at the middle a few metres ahead. With motion on,
-   // it breathes a little, swings with each step, trails a turn and shakes as it cuts; with reduced motion it holds still.
+   // it breathes a little, swings with each step, trails a turn, climbs on recoil and shakes as it cuts.
    const ty=Math.tan(camera.fov*Math.PI/360),tx=ty*camera.aspect;
    const low=Math.max(HOLD.y[0],Math.min(HOLD.y[1],HOLD.y[0]+(camera.aspect-.45)*.4));
    tool.scale.setScalar(Math.max(HOLD.size[0],Math.min(HOLD.size[1],HOLD.size[0]+(camera.aspect-.45)*.45)));
@@ -1158,14 +1397,24 @@ export function createSurface(renderer,{quality="high",rich=true,shadow=0,still=
    lagYaw=still?0:lagYaw+(Math.max(-.08,Math.min(.08,turned*.03))-lagYaw)*Math.min(1,dt*8);
    if(!still){
     const pace=Math.min(1,Math.hypot(walker.vx,walker.vz)/WALK.speed),step=walker.walked/WALK.stride*Math.PI;
-    toolAt.x+=Math.sin(step)*.007*pace-lagYaw*.05;toolAt.y+=Math.sin(t*1.7)*.003+bob*.35;
+    toolAt.x+=Math.sin(step)*.007*pace-lagYaw*.05;toolAt.y+=Math.sin(t*1.7)*.003+bob*.35+(armed?shotKick*.009:0);
+    if(armed&&shotKick>0)toolAt.z+=shotKick*.024;
     if(cutting){toolAt.x+=Math.sin(t*61)*.0012;toolAt.y+=Math.cos(t*53)*.0012;}
    }
    tool.position.copy(toolAt).applyMatrix4(camera.matrixWorld);
    const ahead=2.6-HOLD.far;
-   tool.quaternion.copy(camera.quaternion).multiply(q.setFromEuler(e.set(Math.atan2(-toolAt.y,ahead)*.7,Math.atan2(toolAt.x,ahead)+lagYaw,.05)));
+   tool.quaternion.copy(camera.quaternion).multiply(q.setFromEuler(e.set(Math.atan2(-toolAt.y,ahead)*.7+(armed?shotKick*.085:0),Math.atan2(toolAt.x,ahead)+lagYaw,.05-(armed?shotKick*.022:0))));
    emitter.emissiveIntensity=cutting?(still?5:4+Math.sin(t*40)):1.2;
   }else lastYaw=null;
+  if(armed&&sidearm){tool.updateMatrixWorld(true);sidearm.userData.muzzle.getWorldPosition(muzzlePos);}
+  if(muzzleLight){
+   if(armed&&sidearm&&Number.isFinite(shotAge)&&shotAge>=0&&shotAge<.095){
+    muzzleLight.position.copy(muzzlePos);
+    muzzleLight.color.set(sidearm.userData.colour||"#9fe8ff").lerp(HOT,.55);
+    muzzleLight.intensity=9.5*Math.pow(1-shotAge/.095,1.8);
+   }else muzzleLight.intensity=0;
+  }
+  const shotsShown=poseShots(f,dt,camera.position,armed&&sidearm&&!behind?muzzlePos:null);
   beam.visible=cutting;
   if(cutting){
    tool.updateMatrixWorld(true);const from=TIP.clone().applyMatrix4(tool.matrixWorld),to=new THREE.Vector3(target.x,target.y+(target.bear?1.1:.5),target.z);
@@ -1199,7 +1448,7 @@ export function createSurface(renderer,{quality="high",rich=true,shadow=0,still=
  const spot=mtx=>{at.setFromMatrixPosition(mtx);return {x:+at.x.toFixed(1),y:+at.y.toFixed(1),z:+at.z.toFixed(1)};};
  function info(){
   const n=skyMaterial.uniforms.ringAxis.value;
-  return {...frameInfo,city:cityPlan?{style:cityPlan.style,grand:cityPlan.grand,towers:cityPlan.towers.length,landmark:cityPlan.landmark.kind,pod:pod?+Math.atan2(pod.position.z,pod.position.x).toFixed(3):null,textures:windowsLive.size}:null,rocks:rocks?rocks.count:0,stones:stones?stones.count:0,crystals:crystals?crystals.count:0,motes:motes.visible,rings:!!rings,ringToward:rings?+Math.atan2(-n.x,n.z).toFixed(3):null,moons:moons.length,clouds:!!clouds,shadows:sun.castShadow,
+  return {...frameInfo,biome:biome?biome.archetype:null,props:props?props.count:0,city:cityPlan?{style:cityPlan.style,grand:cityPlan.grand,towers:cityPlan.towers.length,landmark:cityPlan.landmark.kind,pod:pod?+Math.atan2(pod.position.z,pod.position.x).toFixed(3):null,textures:windowsLive.size}:null,rocks:rocks?rocks.count:0,stones:stones?stones.count:0,crystals:crystals?crystals.count:0,motes:motes.visible,rings:!!rings,ringToward:rings?+Math.atan2(-n.x,n.z).toFixed(3):null,moons:moons.length,clouds:!!clouds,shadows:sun.castShadow,
    grid:GRID[quality]||GRID.low,sunDir:{x:+sunDir.x.toFixed(3),y:+sunDir.y.toFixed(3),z:+sunDir.z.toFixed(3)},fog:scene.fog.far};
  }
  return {scene,frame,info,setShip,setFootView,setDriveView,setSuit,get sunDir(){return sunDir;},DIVE,DOWN,OUT,CLIMB,RISE};
