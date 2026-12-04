@@ -11,34 +11,133 @@ const FINISH={
  pearl:{metalness:.4,roughness:.3,clearcoat:.8,iridescence:.25},
  chrome:{metalness:1,roughness:.18,clearcoat:.6}
 };
-// Paint sits over panel seams; the geometry carries the silhouette at every distance.
-function patternTexture(pattern,base,over){
+// Weathered spacecraft hull maps: brushed metal alloy grain, panel-to-panel tonal shifts, recessed seams with worn
+// paint lips, micro-scratches, rivets, tail heat-scorch and paired bump/roughness maps (zero external assets).
+function hullTextures(pattern,base,over){
  if(typeof document==="undefined")return null;
- const c=document.createElement("canvas");c.width=c.height=256;
- const x=c.getContext("2d");if(!x)return null;
- x.fillStyle=base;x.fillRect(0,0,256,256);x.fillStyle=over;
- if(pattern==="stripe")x.fillRect(112,0,32,256);
- if(pattern==="twin"){x.fillRect(84,0,22,256);x.fillRect(150,0,22,256);}
- if(pattern==="chevron")for(let y=-64;y<256;y+=64){x.beginPath();x.moveTo(0,y);x.lineTo(128,y+48);x.lineTo(256,y);x.lineTo(256,y+20);x.lineTo(128,y+68);x.lineTo(0,y+20);x.fill();}
- if(pattern==="split")x.fillRect(0,0,128,256);
- if(pattern==="checker")for(let i=0;i<8;i++)for(let j=0;j<8;j++)if((i+j)%2)x.fillRect(i*32,j*32,32,32);
- if(pattern==="flame")for(let i=0;i<8;i++){x.beginPath();x.moveTo(i*32,256);x.quadraticCurveTo(i*32+4,150,i*32+16,90+(i%3)*30);x.quadraticCurveTo(i*32+28,150,i*32+32,256);x.fill();}
- if(pattern==="dots")for(let i=0;i<8;i++)for(let j=0;j<8;j++){x.beginPath();x.arc(i*32+16,j*32+16,7,0,Math.PI*2);x.fill();}
- x.strokeStyle="rgba(0,0,0,.24)";x.lineWidth=1;
- for(let y=0;y<=256;y+=64){x.beginPath();x.moveTo(0,y);x.lineTo(256,y);x.stroke();
-  for(let xx=(y%128?32:0);xx<256;xx+=96){x.strokeRect(xx+3,y+3,90,58);x.fillStyle="rgba(235,242,250,.22)";x.fillRect(xx+8,y+8,2,2);}}
- const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
+ const N=512,c=document.createElement("canvas"),b=document.createElement("canvas"),r=document.createElement("canvas");
+ c.width=c.height=b.width=b.height=r.width=r.height=N;
+ const x=c.getContext("2d"),bx=b.getContext("2d"),rx=r.getContext("2d");if(!x||!bx||!rx)return null;
+ // Deterministic pseudo-random helper seeded from pattern & colours so every design looks identical every run.
+ let seed=2166136261;
+ for(const ch of String(pattern+base+over))seed=Math.imul(seed^ch.charCodeAt(0),16777619)>>>0;
+ const rnd=()=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
+
+ // 1. Base coat + chosen livery pattern.
+ x.fillStyle=base;x.fillRect(0,0,N,N);x.fillStyle=over;
+ if(pattern==="stripe")x.fillRect(224,0,64,N);
+ if(pattern==="twin"){x.fillRect(168,0,44,N);x.fillRect(300,0,44,N);}
+ if(pattern==="chevron")for(let y=-128;y<N;y+=128){x.beginPath();x.moveTo(0,y);x.lineTo(256,y+96);x.lineTo(N,y);x.lineTo(N,y+40);x.lineTo(256,y+136);x.lineTo(0,y+40);x.fill();}
+ if(pattern==="split")x.fillRect(0,0,256,N);
+ if(pattern==="checker")for(let i=0;i<8;i++)for(let j=0;j<8;j++)if((i+j)%2)x.fillRect(i*64,j*64,64,64);
+ if(pattern==="flame")for(let i=0;i<8;i++){x.beginPath();x.moveTo(i*64,N);x.quadraticCurveTo(i*64+8,300,i*64+32,180+(i%3)*60);x.quadraticCurveTo(i*64+56,300,i*64+64,N);x.fill();}
+ if(pattern==="dots")for(let i=0;i<8;i++)for(let j=0;j<8;j++){x.beginPath();x.arc(i*64+32,j*64+32,14,0,Math.PI*2);x.fill();}
+
+ // Neutral height & smooth panel roughness baselines.
+ bx.fillStyle="#808080";bx.fillRect(0,0,N,N);
+ rx.fillStyle="#b8b8b8";rx.fillRect(0,0,N,N);
+
+ // 2. Panel-by-panel tonal & roughness variation so individual alloy plates catch light differently.
+ const rows=8;
+ for(let j=0;j<rows;j++){
+  const y=j*(N/rows),h=N/rows,off=(j%2)?64:0;
+  for(let xx=-64+off;xx<N;xx+=128){
+   const shift=(rnd()-.5)*18;
+   x.fillStyle=shift>0?`rgba(255,255,255,${(shift/255).toFixed(3)})`:`rgba(0,0,0,${(-shift/255).toFixed(3)})`;
+   x.fillRect(xx+2,y+2,124,h-4);
+   const rv=Math.round(168+rnd()*48);
+   rx.fillStyle=`rgb(${rv},${rv},${rv})`;rx.fillRect(xx+2,y+2,124,h-4);
+  }
+ }
+
+ // 3. Fine longitudinal brushed-metal grain.
+ for(let i=0;i<420;i++){
+  const gx=rnd()*N,gy=rnd()*N,gl=22+rnd()*90,bright=rnd()>.5;
+  x.fillStyle=bright?"rgba(240,248,255,.045)":"rgba(0,0,0,.045)";x.fillRect(gx,gy,1.2,gl);
+  bx.fillStyle=bright?"rgba(150,150,150,.18)":"rgba(105,105,105,.18)";bx.fillRect(gx,gy,1,gl);
+ }
+
+ // 4. Crisp recessed panel seams, metallic edge-wear highlights along panel lips, and rivet rows.
+ x.lineWidth=1.6;bx.lineWidth=2.2;rx.lineWidth=2.6;
+ for(let j=0;j<=rows;j++){
+  const y=j*(N/rows),off=(j%2)?64:0;
+  x.strokeStyle="rgba(0,0,0,.32)";x.beginPath();x.moveTo(0,y);x.lineTo(N,y);x.stroke();
+  x.strokeStyle="rgba(235,244,255,.16)";x.beginPath();x.moveTo(0,y+2);x.lineTo(N,y+2);x.stroke();
+  bx.strokeStyle="#323232";bx.beginPath();bx.moveTo(0,y);bx.lineTo(N,y);bx.stroke();
+  rx.strokeStyle="#ededed";rx.beginPath();rx.moveTo(0,y);rx.lineTo(N,y);rx.stroke();
+  if(j===rows)continue;
+  for(let xx=off;xx<N;xx+=128){
+   x.strokeStyle="rgba(0,0,0,.28)";x.strokeRect(xx+1,y+1,126,N/rows-2);
+   x.strokeStyle="rgba(230,240,250,.13)";x.strokeRect(xx+3,y+3,122,N/rows-6);
+   bx.strokeStyle="#3a3a3a";bx.strokeRect(xx+1,y+1,126,N/rows-2);
+   rx.strokeStyle="#e4e4e4";rx.strokeRect(xx+1,y+1,126,N/rows-2);
+   // Fastener rivet rows near panel corners.
+   x.fillStyle="rgba(225,235,245,.26)";bx.fillStyle="#c0c0c0";
+   for(const dx of [10,28,98,116])for(const dy of [9,N/rows-11]){
+    x.fillRect(xx+dx,y+dy,2.4,2.4);bx.fillRect(xx+dx,y+dy,2.6,2.6);
+   }
+  }
+ }
+
+ // 5. Subtle micrometeorite scratches & edge scuffs catching metallic glints.
+ for(let i=0;i<75;i++){
+  const sx=rnd()*N,sy=rnd()*N,ang=(rnd()-.5)*.9,len=8+rnd()*36;
+  x.strokeStyle="rgba(235,244,255,.18)";x.lineWidth=1;x.beginPath();x.moveTo(sx,sy);x.lineTo(sx+Math.cos(ang)*len,sy+Math.sin(ang)*len);x.stroke();
+  bx.strokeStyle="#505050";bx.lineWidth=1;bx.beginPath();bx.moveTo(sx,sy);bx.lineTo(sx+Math.cos(ang)*len,sy+Math.sin(ang)*len);bx.stroke();
+  rx.strokeStyle="#787878";rx.lineWidth=1.2;rx.beginPath();rx.moveTo(sx,sy);rx.lineTo(sx+Math.cos(ang)*len,sy+Math.sin(ang)*len);rx.stroke();
+ }
+
+ // 6. Aft heat-scorch & grime gradient near the engine bulkhead (v -> 1).
+ const scorch=x.createLinearGradient(0,N*.74,0,N);
+ scorch.addColorStop(0,"rgba(12,10,9,0)");scorch.addColorStop(.65,"rgba(18,14,12,.22)");scorch.addColorStop(1,"rgba(10,8,7,.48)");
+ x.fillStyle=scorch;x.fillRect(0,N*.74,N,N*.26);
+ const rScorch=rx.createLinearGradient(0,N*.76,0,N);
+ rScorch.addColorStop(0,"rgba(245,245,245,0)");rScorch.addColorStop(1,"rgba(245,245,245,.65)");
+ rx.fillStyle=rScorch;rx.fillRect(0,N*.76,N,N*.24);
+
+ const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;
+ const bumpMap=new THREE.CanvasTexture(b);bumpMap.anisotropy=4;
+ const roughnessMap=new THREE.CanvasTexture(r);roughnessMap.anisotropy=4;
+ return {map,bumpMap,roughnessMap};
 }
 
-// Local stencil atlas: small service markings, not a new downloaded asset.
+// Local aerospace stencil atlas: crisp Starherd service markings and hazard stripes, zero external assets.
 function stencilTexture(){
  if(typeof document==="undefined")return null;
  const c=document.createElement("canvas");c.width=256;c.height=128;const x=c.getContext("2d");if(!x)return null;
- x.fillStyle="#202831";x.fillRect(0,0,256,128);x.strokeStyle="#77838c";x.lineWidth=2;x.strokeRect(3,3,250,122);
- x.fillStyle="#c4cdd2";x.font="bold 24px monospace";x.fillText("RCS / 02",16,37);x.font="13px monospace";x.fillText("PRESSURISED",16,61);x.fillText("SERVICE ACCESS",16,81);
- for(let i=0;i<12;i++){x.fillStyle=i%2?"#252b30":"#b8a078";x.fillRect(16+i*18,101,18,10);}
- const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
+ x.fillStyle="#1c232b";x.fillRect(0,0,256,128);
+ x.strokeStyle="#77838c";x.lineWidth=2;x.strokeRect(3,3,250,122);
+ x.fillStyle="#5fe3f0";x.fillRect(14,14,4,26);
+ x.fillStyle="#dce5ec";x.font="bold 22px monospace";x.fillText("STARHERD 02",26,35);
+ x.fillStyle="#a8b4be";x.font="12px monospace";x.fillText("PRESSURISED · NO STEP",16,60);x.fillText("RCS / SERVICE ACCESS",16,80);
+ for(let i=0;i<14;i++){x.fillStyle=i%2?"#1c232b":"#caa86b";x.fillRect(14+i*16,98,16,12);}
+ x.fillStyle="#8a96a0";for(const [fx,fy] of [[10,10],[244,10],[10,116],[244,116]])x.fillRect(fx,fy,3,3);
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;
 }
+
+// Animated plasma exhaust & heat-shimmer shader (FrontSide closed cone, 1 draw call per thruster, still under reduced motion).
+const FLAME_VERTEX=`varying vec3 vPos;varying vec3 vNormal;varying vec3 vView;
+void main(){
+ vPos=position;
+ vec4 mv=modelViewMatrix*vec4(position,1.);
+ vNormal=normalize(normalMatrix*normal);
+ vView=normalize(-mv.xyz);
+ gl_Position=projectionMatrix*mv;
+}`;
+const FLAME_FRAGMENT=`varying vec3 vPos;varying vec3 vNormal;varying vec3 vView;
+uniform vec3 uColour;uniform float uTime;
+void main(){
+ float along=clamp(-vPos.y/1.6,0.,1.);
+ float edge=pow(abs(dot(normalize(vNormal),normalize(vView))),.85);
+ // Mach-diamond shock nodes near the nozzle + flowing high-velocity exhaust shimmer.
+ float mach=.55+.45*sin(along*28.-uTime*36.);
+ float shimmer=.82+.18*sin(along*14.-uTime*22.+vPos.x*18.);
+ float core=exp(-along*3.8)*(.65+.55*mach);
+ float plume=pow(1.-along,1.55)*shimmer;
+ vec3 hot=mix(uColour,vec3(1.,.98,.94),clamp(core*.85+.2,0.,1.));
+ float alpha=clamp((plume*.75+core*.65)*edge,0.,1.);
+ gl_FragColor=vec4(hot*(1.35+core*1.8)*edge,alpha*.92);
+}`;
 
 // Closed octagonal cross-sections along z. Unlike cones, these have shoulders,
 // a flat underside, a nose and a full-width engine bulkhead. All units are local.
@@ -89,9 +188,10 @@ function batch(ship,loose){
 // draw of its own (docs/WILDWAKE.md, "Seen on the ship").
 export function buildShip(design,fitted=[]){
  const d=H()?H().tidy(design):design,p=d.paint,{length:L,width:W,height:Y}=d.hull;
- const map=patternTexture(p.pattern,p.primary,p.secondary),finish=FINISH[p.finish]||FINISH.gloss;
+ const tex=hullTextures(p.pattern,p.primary,p.secondary),finish=FINISH[p.finish]||FINISH.gloss;
  const material=(name,opts)=>{const m=new THREE.MeshPhysicalMaterial(opts);m.name=name;return m;};
- const hull=material("armour",{color:map?"#ffffff":p.primary,map,bumpMap:map,bumpScale:.018,...finish,envMapIntensity:1.15});
+ const hull=material("armour",{color:tex?"#ffffff":p.primary,map:tex?.map||null,bumpMap:tex?.bumpMap||null,bumpScale:.024,
+  roughnessMap:tex?.roughnessMap||null,...finish,envMapIntensity:1.25});
  const panel=material("panels",{color:p.secondary,metalness:.62,roughness:.48,clearcoat:.2});
  const dark=material("recess",{color:"#10171e",metalness:.45,roughness:.65});
  const metal=material("titanium",{color:"#697780",metalness:.88,roughness:.36});
@@ -190,8 +290,9 @@ export function buildShip(design,fitted=[]){
  const rear=sections.at(-1)[0],engineZ=rear+.1,rack=Math.max(sections.at(-1)[1]*1.8,(count-1)*spacing+.55*s);
  box([rack,.26*Y,.5],trim,[0,-.04,rear-.12]);
  const flames=new THREE.Group(),nozzles=[];
- const flameMat=new THREE.MeshBasicMaterial({color:new THREE.Color(p.glow).lerp(new THREE.Color("#ffffff"),.5).multiplyScalar(2),transparent:true,opacity:.65,blending:THREE.AdditiveBlending,depthWrite:false});
- const flameGeo=new THREE.ConeGeometry(.16*s,1.6,10).translate(0,-.8,0);
+ const flameMat=new THREE.ShaderMaterial({vertexShader:FLAME_VERTEX,fragmentShader:FLAME_FRAGMENT,transparent:true,depthWrite:false,
+  blending:THREE.AdditiveBlending,uniforms:{uColour:{value:new THREE.Color(p.glow)},uTime:{value:0}}});
+ const flameGeo=new THREE.ConeGeometry(.17*s,1.65,12).translate(0,-.825,0);
  for(const x of xs){
   if(e.shape==="block")box([.5*s,.45*s,.92],hull,[x,-.04,engineZ]);
   else add(new THREE.CylinderGeometry(.26*s,.29*s,.92,12),hull,[x,-.04,engineZ],[Math.PI/2,0,0]);
@@ -314,12 +415,13 @@ export function buildShip(design,fitted=[]){
  // Fasteners and inspection plates scale like hardware, not toy blocks.
  for(const side of [-1,1])for(let i=0;i<5;i++)add(new THREE.CylinderGeometry(.018,.018,.025,6),metal,[side*.29*W,roof*Y+.045,(.3+i*.22)*L]);
  batch(ship,loose);ship.add(flames);
- Object.assign(ship.userData,{flames,engines:glow,canopy,nozzles,glow:p.glow,design:H()?H().encode(d):null,fitted:shown});ship.rotation.order="YXZ";return ship;
+ Object.assign(ship.userData,{flames,flameMat,engines:glow,canopy,nozzles,glow:p.glow,design:H()?H().encode(d):null,fitted:shown});ship.rotation.order="YXZ";return ship;
 }
 
 function disposeBody(body){
  const geometries=new Set(),materials=new Set(),textures=new Set();
- body?.traverse(m=>{if(m.geometry)geometries.add(m.geometry);if(m.material)for(const mat of Array.isArray(m.material)?m.material:[m.material]){materials.add(mat);if(mat.map)textures.add(mat.map);}});
+ body?.traverse(m=>{if(m.geometry)geometries.add(m.geometry);if(m.material)for(const mat of Array.isArray(m.material)?m.material:[m.material]){materials.add(mat);
+  for(const k of ["map","bumpMap","roughnessMap"])if(mat[k])textures.add(mat[k]);}});
  geometries.forEach(g=>g.dispose());textures.forEach(t=>t.dispose());materials.forEach(m=>m.dispose());
 }
 

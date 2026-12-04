@@ -183,15 +183,70 @@ export function createPost(renderer,scene,camera,quality,over=null){
  return {composer,bloom,inside};
 }
 
-// A star's corona: a white-hot face and slowly turning rays in the star's own colour. It faces the camera.
+// A boiling star's photosphere (docs/PLAN.md, "Stars"): animated 3D plasma granulation cells, cooler dark magnetic
+// sunspots ringed by bright faculae, solar limb darkening and a blazing chromospheric rim (frozen under reduced motion).
+const STAR_VERTEX=`varying vec3 vObjPos;varying vec3 vWorldPos;varying vec3 vWorldNormal;
+void main(){
+ vObjPos=position;
+ vec4 w=modelMatrix*vec4(position,1.);vWorldPos=w.xyz;
+ vWorldNormal=normalize(mat3(modelMatrix)*normal);
+ gl_Position=projectionMatrix*viewMatrix*w;
+}`;
+const STAR_FRAGMENT=`varying vec3 vObjPos;varying vec3 vWorldPos;varying vec3 vWorldNormal;
+uniform vec3 uColour;uniform float uTime;uniform float uSeed;
+${NOISE}
+void main(){
+ vec3 p=normalize(vObjPos),N=normalize(vWorldNormal),V=normalize(cameraPosition-vWorldPos);
+ float ndv=max(dot(N,V),0.);
+ vec3 drift=vec3(uTime*.055,-uTime*.038,uTime*.045);
+ // High-contrast boiling super-granulation cells + fine fiery plasma filaments.
+ float g1=fbm(p*4.8+drift+vec3(uSeed));
+ float g2=fbm(p*12.5-drift*1.6+vec3(g1*2.1));
+ float g3=fbm(p*24.0+drift*2.2-vec3(g2*1.4));
+ float cells=clamp(g1*.42+g2*.46+g3*.26,0.,1.);
+ // Cooler dark magnetic sunspot umbrae ringed by blazing bright faculae.
+ float spotField=fbm(p*3.4+vec3(uSeed*1.7+.4)+drift*.35);
+ float umbra=smoothstep(.66,.82,spotField);
+ float faculae=smoothstep(.52,.67,spotField)*(1.-umbra);
+ // Physically inspired limb darkening + incandescent chromospheric rim flare.
+ float limb=pow(ndv,.62);
+ float rim=pow(1.-ndv,2.8);
+ // Keep convective lanes richly saturated below bloom threshold so the boiling surface stays razor-sharp,
+ // while hot filament crests, faculae and the limb rim push cleanly into bloom.
+ vec3 tint=pow(clamp(uColour,vec3(.05),vec3(1.)),vec3(1.4));
+ vec3 cool=tint*vec3(.42,.13,.04);
+ vec3 plasma=mix(tint*vec3(.92,.48,.16),uColour,.32);
+ vec3 hot=mix(uColour,vec3(1.,.98,.92),.68);
+ vec3 col=mix(cool,plasma,smoothstep(.26,.62,cells));
+ col=mix(col,hot,smoothstep(.60,.90,cells)*.88+faculae*.62);
+ col=mix(col,cool*.18,umbra*.90);
+ col*=(.36+.74*limb);
+ col+=mix(plasma,hot,.45)*rim*(1.15+.65*g2);
+ gl_FragColor=vec4(col,1.);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+}`;
+export function starSurfaceMaterial(colour,seed=1){
+ return new THREE.ShaderMaterial({vertexShader:STAR_VERTEX,fragmentShader:STAR_FRAGMENT,
+  uniforms:{uColour:{value:new THREE.Color(colour)},uTime:{value:0},uSeed:{value:((seed>>>0)%997)/37}}});
+}
+
+// A star's corona: magnetic prominence arcs licking off the limb, slowly turning rays and a subtle anamorphic flare.
 const CORONA_VERTEX=`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
-// The rays are a few slow waves round the star, cheap enough to cover much of a phone's screen when the ship is close.
+// Cheap enough to cover much of a phone's screen when the ship is close.
 const CORONA_FRAGMENT=`varying vec2 vUv;uniform vec3 colour;uniform float time;
 void main(){
  vec2 p=vUv*2.-1.;float r=length(p),a=atan(p.y,p.x);
  float rays=.5+.2*sin(a*7.+time*.3)+.17*sin(a*13.-time*.23+1.3)+.13*sin(a*23.+time*.17+4.1);
- float glow=exp(-r*12.)*1.+exp(-r*5.)*.4*(.35+rays)+exp(-r*2.6)*.03;
- gl_FragColor=vec4(colour*glow*smoothstep(1.,.5,r),1.);
+ // Curling magnetic prominence loops hugging the star's rim.
+ float arcWave=.5+.5*sin(a*5.+time*.24+sin(a*3.-time*.18)*2.1);
+ float prom=exp(-pow((r-.19)/.045,2.))*smoothstep(.54,.94,arcWave)*.85;
+ // Subtle horizontal anamorphic solar flare streak.
+ float streak=exp(-abs(p.y)*36.)*exp(-abs(p.x)*2.7)*.24;
+ float glow=exp(-r*10.)*.55+exp(-r*5.2)*.34*(.35+rays)+exp(-r*2.6)*.035+prom+streak;
+ vec3 warm=mix(colour*vec3(1.,.62,.28),colour,.55);
+ vec3 tint=mix(warm,vec3(1.,.96,.88),clamp(streak*2.2+exp(-r*12.)*.35,0.,1.));
+ gl_FragColor=vec4(tint*glow*smoothstep(1.,.48,r),1.);
 }`;
 export function corona(colour,size){
  const material=new THREE.ShaderMaterial({vertexShader:CORONA_VERTEX,fragmentShader:CORONA_FRAGMENT,transparent:true,depthWrite:false,

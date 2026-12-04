@@ -47,7 +47,7 @@
 // don't tumble. A mothership's shield and cells don't pulse, it doesn't burn as it breaks up (its lights dim instead),
 // and its blast doesn't spread, only glowing and fading where it was.
 import * as THREE from "../vendor/three.module.min.js";
-import {QUALITY,qualityFor,bakeSky,deepSpaceBackdrop,createPost,corona,atmosphere,planetTextures,worldMaterial,cloudMaterial,rimMaterial,spikeTexture,rockGeometry,headlights,wreckParts,mothershipParts,ribbon,
+import {QUALITY,qualityFor,bakeSky,deepSpaceBackdrop,createPost,starSurfaceMaterial,corona,atmosphere,planetTextures,worldMaterial,cloudMaterial,rimMaterial,spikeTexture,rockGeometry,headlights,wreckParts,mothershipParts,ribbon,
  ringBands,ringGeometry,ringMaterial,moonTexture} from "./look.js";
 import {createCockpit,COCKPIT_FOV} from "./cockpit.js";
 import {createSurface} from "./surface.js";
@@ -309,7 +309,7 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
  function rebuild(){
   const design=shipDesign,fitted=[...shipFitted],next=buildShip(design,fitted);next.position.copy(body.position);next.rotation.copy(body.rotation);
   body.remove(lights.group);lights.dispose();lights=headlights(lampsFor(next),{rich:Q.rich});
-  ship.remove(body);body.traverse(m=>{m.geometry?.dispose();if(m.material){m.material.map?.dispose();m.material.dispose();}});
+  ship.remove(body);body.traverse(m=>{m.geometry?.dispose();if(m.material){for(const k of ["map","bumpMap","roughnessMap"])m.material[k]?.dispose();m.material.dispose();}});
   body=next;ship.add(body);next.add(lights.group);for(const t of trails){t.clear();t.tint(trailColour(body.userData.glow));}
   surface.setShip?.(()=>buildShip(design,fitted));deckShip=()=>buildShip(design,fitted);deckView?.setShip(deckShip);
   return body.userData.design;
@@ -320,6 +320,50 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
   if(next.length===shipFitted.length&&next.every((x,i)=>x===shipFitted[i]))return;
   if(shipDesign===undefined)shipDesign=globalThis.SebKeysHangar?globalThis.SebKeysHangar.TAURUS:undefined;
   shipFitted=next;rebuild();
+ }
+ // Ship hull battle damage (docs/PLAN.md, "Ships"): intermittent sparks and venting coolant vapour when shields drop
+ // below full (cosmetic only; suppressed on low look and with reduced motion, 0 draws at full shields).
+ const DMG_N=Q.rich&&!still?48:0,dmgPos=new Float32Array(Math.max(1,DMG_N)*3),dmgCol=new Float32Array(Math.max(1,DMG_N)*3);
+ const dmgGeo=new THREE.BufferGeometry();
+ dmgGeo.setAttribute("position",new THREE.BufferAttribute(dmgPos,3));dmgGeo.setAttribute("color",new THREE.BufferAttribute(dmgCol,3));
+ const dmgPoints=new THREE.Points(dmgGeo,new THREE.PointsMaterial({size:.55,map:glow,vertexColors:true,transparent:true,opacity:.9,depthWrite:false,blending:THREE.AdditiveBlending}));
+ dmgPoints.frustumCulled=false;dmgPoints.visible=false;scene.add(dmgPoints);
+ const dmgPool=[],dmgEmitPos=new THREE.Vector3(),dmgOff=new THREE.Vector3();
+ let dmgCarry=0,dmgSeed=733,hitShake=0,damageShown=0;
+ const dmgRand=()=>{dmgSeed=(Math.imul(dmgSeed,1664525)+1013904223)>>>0;return dmgSeed/4294967296;};
+ const shakeQ=new THREE.Quaternion(),shakeE=new THREE.Euler();
+ function stepDamage(game,s,dt,hit,fresh,inside){
+  if(fresh||!DMG_N||game.over||game.docked){dmgPool.length=0;dmgPoints.visible=false;damageShown=0;hitShake=0;return;}
+  if(hit)hitShake=1;else hitShake*=Math.exp(-dt*7.5);
+  const hurt=Math.max(0,3-(game.shields??3));
+  if(hurt>0){
+   // Burst of sparks on a fresh hit + continuous venting & intermittent sparks while damaged.
+   const burst=hit?12:0;
+   dmgCarry+=(hurt===1?12:28)*dt+burst;
+   const spawn=Math.min(18,Math.floor(dmgCarry));dmgCarry-=spawn;
+   for(let i=0;i<spawn;i++){
+    const spark=burst>0||dmgRand()<.42,side=dmgRand()<.5?-1:1;
+    dmgOff.set(side*(.6+dmgRand()*.8),(dmgRand()-.4)*.35,.4+dmgRand()*1.4);
+    dmgEmitPos.copy(dmgOff).applyMatrix4(body.matrixWorld);
+    const sp=spark?5+dmgRand()*8:1.5+dmgRand()*3;
+    dmgPool.push({x:dmgEmitPos.x,y:dmgEmitPos.y,z:dmgEmitPos.z,
+     vx:(s.vx||0)*.25+(dmgRand()-.5)*sp,vy:(s.vy||0)*.25+(dmgRand()-.3)*sp,vz:(s.vz||0)*.25+(dmgRand()-.5)*sp,
+     life:spark?.28+dmgRand()*.24:.55+dmgRand()*.45,max:spark?.52:1,spark});
+    if(dmgPool.length>DMG_N)dmgPool.shift();
+   }
+  }
+  const step=Math.min(dt,.05);let alive=0;
+  for(let i=dmgPool.length-1;i>=0;i--){
+   const p=dmgPool[i];p.life-=step;if(p.life<=0){dmgPool.splice(i,1);continue;}
+   p.x+=p.vx*step;p.y+=p.vy*step;p.z+=p.vz*step;
+   const k=Math.max(0,p.life/p.max),o=alive*3;
+   dmgPos[o]=p.x;dmgPos[o+1]=p.y;dmgPos[o+2]=p.z;
+   if(p.spark){const g=k*k*2.4;dmgCol[o]=1*g;dmgCol[o+1]=(.52+.42*k)*g;dmgCol[o+2]=(.18+.5*k*k)*g;}
+   else{const g=k*.52;dmgCol[o]=.65*g;dmgCol[o+1]=.82*g;dmgCol[o+2]=.98*g;}
+   alive++;
+  }
+  damageShown=alive;dmgPoints.visible=alive>0&&!inside;
+  if(dmgPoints.visible){dmgGeo.setDrawRange(0,alive);dmgGeo.attributes.position.needsUpdate=dmgGeo.attributes.color.needsUpdate=true;}
  }
  // Dust close by, streaking past as the ship moves, so speed reads even far from anything. It stays in a box round
  // the ship, each mote wrapping to the far side as it leaves.
@@ -364,10 +408,15 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
   if(local){scene.remove(local);local.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){
    for(const t of [o.material.map,...Object.values(o.material.uniforms||{}).map(u=>u.value)])if(t&&t.isTexture)t.dispose();o.material.dispose();}});}
   const s=galaxy.systems[index],group=new THREE.Group();group.position.set(s.x,s.y,s.z);
-  // The star burns white-hot, bright enough to bloom, inside a corona of slowly turning rays in its own colour.
+  // The star's boiling photosphere (rich tiers) or plain glowing orb (low), plus prominence corona.
+  // The star's colour also tints the local system's ambient and fill lighting on ships and moons.
   const colour=new THREE.Color(s.star.colour),radius=2.2+s.star.size*.35;starColour.copy(colour);
-  group.add(new THREE.Mesh(new THREE.SphereGeometry(radius,32,20),new THREE.MeshBasicMaterial({color:colour.clone().multiplyScalar(1.2)})));
-  if(Q.rich){const crown=corona(colour,radius*11);group.add(crown);group.userData.corona=crown;}
+  sun.color.copy(colour).lerp(new THREE.Color("#ffffff"),.28);
+  ambient.color.set("#9aa6c2").lerp(colour,.34);
+  fill.color.set("#dfe8ff").lerp(colour,.28);
+  const starMat=Q.rich?starSurfaceMaterial(colour,World.hash(s.id)):new THREE.MeshBasicMaterial({color:colour.clone().multiplyScalar(1.2)});
+  group.add(new THREE.Mesh(new THREE.SphereGeometry(radius,Q.rich?48:32,Q.rich?28:20),starMat));
+  if(Q.rich){group.userData.starMat=starMat;const crown=corona(colour,radius*11);group.add(crown);group.userData.corona=crown;}
   else{const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:glow,color:colour,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
    halo.scale.setScalar(radius*7);group.add(halo);}
   // The world sits where World.worldAt says, the same way out in every run, so the fight is fought round it. It turns
@@ -514,6 +563,7 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
     u.world.material.uniforms.uSunLocal.value.copy(sun.position);u.world.worldToLocal(u.world.material.uniforms.uSunLocal.value);
     if(u.clouds)u.world.material.uniforms.uCloudSpin.value=((u.clouds.rotation.y-u.world.rotation.y)/(Math.PI*2))%1;
    }
+   if(u.starMat&&!still)u.starMat.uniforms.uTime.value+=dt;
    if(u.corona&&!still)u.corona.material.uniforms.time.value+=dt;
    // Moons go round slowly, the farther the slower, and fade as the camera nears one, so none fills the view.
    for(const m of u.moons){
@@ -536,7 +586,7 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
   // The carrier hull/parked player's space model and old flight trails aren't visible from its interior. Nothing in
   // the game is moved or cloned. Other ships, worlds, moons and mission objects are the live flight scene.
   renderBayLayers({renderer,post,world:scene,camera,eye:interiorEye,deck:deck.scene,dt,
-   hidden:[ship,carrierBody,bayRing,shipShield,streaks,moteLines,veil,...trails.map(v=>v.mesh)]});
+   hidden:[ship,carrierBody,bayRing,shipShield,streaks,moteLines,dmgPoints,veil,...trails.map(v=>v.mesh)]});
  }
  // On the carrier's hangar deck: the deck drawn instead of the galaxy, from the pilot's eye.
  let onDeck=false;
@@ -595,15 +645,20 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
    if(!camReady){camPos.copy(want);camReady=true;}else camPos.lerp(want,1-Math.exp(-dt*(still?14:4.5)));
    camera.position.copy(camPos);look.set(s.x+g.x*12,s.y+g.y*12-4,s.z+g.z*12);camera.lookAt(look);
   }
+  stepDamage(game,s,dt,hit,fresh,view==="cockpit");
+  if(hitShake>.005&&!still){
+   const mag=hitShake*hitShake;
+   camera.quaternion.multiply(shakeQ.setFromEuler(shakeE.set(Math.sin(t*73)*.014*mag,Math.cos(t*61)*.012*mag,Math.sin(t*89)*.018*mag)));
+  }
   camera.updateMatrixWorld();
   if(backdrop)backdrop.position.copy(camera.position);
   // Each engine lays down its trail, bright while it thrusts; nothing is laid down mid-jump.
   const burn=state.jump?0:s.boosting?1:s.thrusting?.6:0;
   const nozzles=body.userData.nozzles;
   trails.forEach((trail,i)=>{if(!nozzles[i]){if(trail.size)trail.clear();return;}nozzle.copy(nozzles[i]);body.localToWorld(nozzle);trail.push(nozzle.x,nozzle.y,nozzle.z,burn);});
-  // The engines' lights glow brighter the harder they burn, and they and the flames flicker; with reduced motion they
-  // burn steady.
+  // The engines' lights glow brighter the harder they burn, and they and the flames shimmer; still with reduced motion.
   const flames=body.userData.flames;flames.visible=s.thrusting||!!state.jump;for(const f of flames.children)f.scale.set(pose.width,pose.flame,pose.width);
+  if(body.userData.flameMat)body.userData.flameMat.uniforms.uTime.value=still?0:t;
   body.userData.engines.emissiveIntensity=ENGINE*pose.glow;
   // The headlights go out for a jump and flicker on again as it ends.
   const jumpNow=!!state.jump;if(beam.jumping&&!jumpNow)beam.since=-1;beam.jumping=jumpNow;
@@ -1035,6 +1090,7 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
   systems:galaxy?galaxy.systems.length:0,lanes:galaxy?galaxy.lanes.length:0,local:localIndex,streaks:streaking,
   halos:haloCount,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,fov:Math.round(camera.fov),...counts,worldShield:worldShield.visible,shipShield:shipShield.visible,
   dust:!!(local&&local.userData.dust),rings:!!(local&&local.userData.rings),moons:local?local.userData.moons.length:0,world:local?local.userData.worldInfo:null,
+  star:local?{boiling:!!local.userData.starMat,colour:"#"+starColour.getHexString()}:null,damage:damageShown,
   view,cockpit:view==="cockpit"?{...cockpit.info(),mask:cockpit.maskOnce(camera)}:null,ship:ship.visible,design:body.userData.design,fitted:[...(body.userData.fitted||[])],engines:body.userData.nozzles.length,
   sway:{x:body.position.x,y:body.position.y,z:body.position.z,roll:body.rotation.z,pitch:body.rotation.x,yaw:body.rotation.y,
    glow:body.userData.engines.emissiveIntensity/ENGINE,flame:body.userData.flames.children[0].scale.y},tilt,

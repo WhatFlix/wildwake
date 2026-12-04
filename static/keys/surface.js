@@ -303,7 +303,7 @@ export function createSurface(renderer,{quality="high",rich=true,shadow=0,still=
  // one before did.
  function setShip(make){
   const next=make();next.scale.setScalar(SCALE);next.position.copy(body.position);next.rotation.copy(body.rotation);
-  craft.remove(body);body.traverse(m=>{m.geometry?.dispose();if(m.material){m.material.map?.dispose();m.material.dispose();}});
+  craft.remove(body);body.traverse(m=>{m.geometry?.dispose();if(m.material){for(const k of ["map","bumpMap","roughnessMap"])m.material[k]?.dispose();m.material.dispose();}});
   body=next;craft.add(body);if(shadow>0)body.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
   canopy=body.userData.canopy;shut={y:canopy.position.y,x:canopy.rotation.x};
   paintRover();

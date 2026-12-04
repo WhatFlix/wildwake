@@ -82,7 +82,7 @@ const GLASS_VERTEX=`attribute float rise;varying vec3 vN;varying vec3 vV;varying
 void main(){vRise=rise;vec4 w=modelMatrix*vec4(position,1.);vec3 n=mat3(modelMatrix)*normal;vN=n/length(n);vV=w.xyz-cameraPosition;vP=position;
  gl_Position=projectionMatrix*viewMatrix*w;}`;
 const GLASS_FRAGMENT=`varying vec3 vN;varying vec3 vV;varying vec3 vP;varying float vRise;uniform samplerCube sky;uniform float hasSky;uniform vec3 sun;
-uniform vec3 sunColour;uniform vec3 glow;
+uniform vec3 sunLocal;uniform vec3 sunColour;uniform vec3 glow;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 // Smooth value noise: the hash at the corners of each cell, blended across it, so nothing on the glass has a square edge.
 float soft(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
@@ -96,6 +96,16 @@ void main(){
  float scuff=smoothstep(.8,.97,soft(vP.xy*240.))*.6+smoothstep(.55,.9,soft(vP.xy*31.))*.08;
  float toward=max(dot(v,sun),0.);col+=sunColour*(pow(toward,24.)*(.05+scuff)*.5+pow(toward,400.)*.2);
  col+=sunColour*pow(max(dot(r,sun),0.),900.)*3.;
+ // Horizontal anamorphic lens glare & soft iris ghost across the cockpit glass when facing the system's star.
+ if(sunLocal.z<-.25){
+  vec3 vl=normalize(vP),sl=normalize(sunLocal);
+  float aim=smoothstep(.45,.94,max(dot(vl,sl),0.));
+  vec2 dd=vl.xy-sl.xy;
+  float streak=exp(-abs(dd.y)*48.)*exp(-abs(dd.x)*3.0)*aim*.36;
+  float ghost1=exp(-pow(length(vl.xy+sl.xy*.52)*8.5,2.))*smoothstep(.58,.95,max(dot(vl,sl),0.))*.13;
+  float ghost2=exp(-pow(length(vl.xy+sl.xy*.86)*14.,2.))*smoothstep(.68,.97,max(dot(vl,sl),0.))*.08;
+  col+=sunColour*streak+mix(sunColour,vec3(.55,.88,1.),.45)*ghost1+mix(sunColour,vec3(1.,.82,.55),.35)*ghost2;
+ }
  // The instruments' glow, mirrored faintly in the foot of the canopy just above the dash, stronger where the glass turns
  // away and fading as it rises, broken by the same scuffs.
  col+=glow*pow(1.-clamp(vRise,0.,1.),3.)*(.1+.5*f)*(.85+scuff);
@@ -137,7 +147,7 @@ export function createCockpit(renderer,{rich=true,shadow=0,still=false}={}){
  const keyMat=new THREE.MeshStandardMaterial({color:"#ffffff",metalness:.35,roughness:.45,envMapIntensity:1}),ledMat=new THREE.MeshBasicMaterial({color:"#ffffff"});
  const glassMat=rich?new THREE.ShaderMaterial({vertexShader:GLASS_VERTEX,fragmentShader:GLASS_FRAGMENT,transparent:true,depthWrite:false,
   blending:THREE.AdditiveBlending,side:THREE.DoubleSide,uniforms:{sky:{value:null},hasSky:{value:0},sun:{value:new THREE.Vector3(0,0,-1)},
-   sunColour:{value:new THREE.Color("#fff4e0")},glow:{value:new THREE.Color(COLOUR.cyan).multiplyScalar(.6)}}}):null;
+   sunLocal:{value:new THREE.Vector3(0,0,-1)},sunColour:{value:new THREE.Color("#fff4e0")},glow:{value:new THREE.Color(COLOUR.cyan).multiplyScalar(.6)}}}):null;
  // The screens share one canvas, drawn from the run at most ten times a second and only when what they show has
  // changed: the main one on its left half, the attitude and the mission on its right. They glow enough to bloom.
  const board=document.createElement("canvas");board.width=1024;board.height=200;const ink=board.getContext("2d");
@@ -377,7 +387,7 @@ export function createCockpit(renderer,{rich=true,shadow=0,still=false}={}){
   star.position.copy(middle).addScaledVector(toStar,reach+.5);star.target.position.copy(middle);star.target.updateMatrixWorld();
   star.color.copy(starColour).lerp(white,.55);
   inverse.copy(root.matrixWorld).invert();light.copy(toStar).transformDirection(inverse);
-  if(glassMat){glassMat.uniforms.sun.value.copy(toStar);glassMat.uniforms.sunColour.value.copy(star.color);}
+  if(glassMat){glassMat.uniforms.sun.value.copy(toStar);glassMat.uniforms.sunLocal.value.copy(light);glassMat.uniforms.sunColour.value.copy(star.color);}
   // The bounce off the glare shield is as strong as how far ahead the star is.
   bounce.color.copy(star.color);bounce.intensity=(rich?.4:.3)*Math.max(0,-light.z);
   for(const l of run.lasers)if(!seen.has(l)){seen.add(l);if(!still)flashing=1;}
