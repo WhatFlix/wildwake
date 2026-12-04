@@ -1,4 +1,4 @@
-// No Man's Keys' contracts beyond the salvage (static/keys/missions.js and the run in static/keys/fight.js), without a
+// Wildwake's contracts beyond the salvage (static/keys/missions.js and the run in static/keys/fight.js), without a
 // browser: escorting a convoy of the Starherd's freighters out to their jump ring through raids of bears, and scanning a
 // quiet world's anomalies against the clock. Which worlds offer them, how big they are and what they pay come from the
 // storm level alone; the same run flown the same way plays out the same; and every reward is in-game points.
@@ -6,12 +6,12 @@ const test=require('node:test');const assert=require('node:assert/strict');
 const World=require('./static/keys/world.js'),Rules=require('./static/keys/rules.js'),Fight=require('./static/keys/fight.js'),Missions=require('./static/keys/missions.js');
 
 const coin=(id,rank,change,home,extra={})=>({id,name:id,rank,price:1,market_cap:1e12/Math.pow(rank,1.7),change_24h:change,labels:[],home,...extra});
-// A labelled, made-up snapshot (the same as test_keys_missions.cjs): the core is stormy (7%), Ethereum breezy, Tether a
-// quiet port, Solana a tempest, Bonk uncharted, Degen calm and Arbitrum severe.
+// A labelled, made-up snapshot (the same as test_keys_missions.cjs): the core is stormy (7%), Elthera breezy, Harbren a
+// quiet port, Sunmere a tempest, Brindle uncharted, Dellin calm and Orrin severe.
 function snapshot(sign=1){
- return {fetched_at:'2026-10-24T12:00:00Z',constellations:[{id:'ethereum',name:'Ethereum',supported:true},{id:'solana',name:'Solana',supported:true}],
-  coins:[coin('bitcoin',1,sign*7,null),coin('ethereum',2,sign*-3,'ethereum'),coin('tether',3,.01,'ethereum',{labels:['Stablecoin']}),
-   coin('solana',4,sign*-25,'solana'),coin('bonk',5,null,'solana'),coin('degen',6,sign*.5,'ethereum'),coin('arbitrum',7,sign*15,'ethereum')]};
+ return {fetched_at:'2026-10-24T12:00:00Z',constellations:[{id:'glass-verge',name:'Glass Verge',supported:true},{id:'starherd-reach',name:'Starherd Reach',supported:true}],
+  coins:[coin('corvane',1,sign*7,null),coin('elthera',2,sign*-3,'glass-verge'),coin('harbren',3,.01,'glass-verge',{labels:['Port']}),
+   coin('sunmere',4,sign*-25,'starherd-reach'),coin('brindle',5,null,'starherd-reach'),coin('dellin',6,sign*.5,'glass-verge'),coin('orrin',7,sign*15,'glass-verge')]};
 }
 const newRun=(sign=1,seed=77)=>Fight.createRun({galaxy:World.build(snapshot(sign),5),seed});
 const at=(run,id)=>run.state.flight.galaxy.systems.findIndex(s=>s.id===id);
@@ -40,14 +40,14 @@ const guard=run=>()=>{
 
 test('which worlds offer an escort or a recon comes from the storm level alone, and each goes once it is done',()=>{
  const run=newRun();
- assert.deepEqual(Missions.offers(sysOf(run,'degen')),['salvage','recon','land']);
- assert.deepEqual(Missions.offers(sysOf(run,'ethereum')),['defend','salvage','recon','land']);
- assert.deepEqual(Missions.offers(sysOf(run,'bitcoin')),['defend','raid','escort','land']);
- assert.deepEqual(Missions.offers(sysOf(run,'arbitrum')),['defend','storm','raid','escort']);
- assert.deepEqual(Missions.offers(sysOf(run,'solana')),['defend','storm','raid']);
- assert.deepEqual(Missions.offers(sysOf(run,'tether')),[]);assert.deepEqual(Missions.offers(sysOf(run,'bonk')),[]);
- assert.deepEqual(Missions.offers(sysOf(run,'bitcoin'),{done:{'escort:bitcoin':true}}),['defend','raid','land']);
- assert.deepEqual(Missions.offers(sysOf(run,'degen'),{done:{'recon:degen':true}}),['salvage','land']);
+ assert.deepEqual(Missions.offers(sysOf(run,'dellin')),['salvage','recon','land']);
+ assert.deepEqual(Missions.offers(sysOf(run,'elthera')),['defend','salvage','recon','land']);
+ assert.deepEqual(Missions.offers(sysOf(run,'corvane')),['defend','raid','escort','land']);
+ assert.deepEqual(Missions.offers(sysOf(run,'orrin')),['defend','storm','raid','escort']);
+ assert.deepEqual(Missions.offers(sysOf(run,'sunmere')),['defend','storm','raid']);
+ assert.deepEqual(Missions.offers(sysOf(run,'harbren')),[]);assert.deepEqual(Missions.offers(sysOf(run,'brindle')),[]);
+ assert.deepEqual(Missions.offers(sysOf(run,'corvane'),{done:{'escort:corvane':true}}),['defend','raid','land']);
+ assert.deepEqual(Missions.offers(sysOf(run,'dellin'),{done:{'recon:dellin':true}}),['salvage','land']);
  // The same moves the other way round: the same offers everywhere.
  const down=newRun(-1);
  for(const s of run.state.flight.galaxy.systems)assert.deepEqual(Missions.offers(sysOf(down,s.id)),Missions.offers(s),s.id);
@@ -83,12 +83,12 @@ test('the convoy and the anomalies are laid out the same for the same run and tr
 });
 
 test('escort: raids come from ahead, each bear that reaches a freighter dents it, and with every freighter lost the escort fails and stays on offer',()=>{
- const run=newRun();assert.equal(run.state.flight.system,at(run,'bitcoin'));
+ const run=newRun();assert.equal(run.state.flight.system,at(run,'corvane'));
  assert.ok(run.state.offers.includes('escort'));assert.equal(run.take('escort'),true);
  const f=run.state.fight;assert.equal(f.ships.length,3);assert.equal(f.raids,3);
  const taken=run.state.events.find(e=>e.kind==='mission');assert.deepEqual({mission:taken.mission,ships:taken.ships,raids:taken.raids,bears:taken.bears},{mission:'escort',ships:3,raids:3,bears:9});
  // Out of the way, far above the world, the ship does nothing.
- const w=World.worldAt(sysOf(run,'bitcoin')),away={x:w.x,y:w.y+400,z:w.z};
+ const w=World.worldAt(sysOf(run,'corvane')),away={x:w.x,y:w.y+400,z:w.z};
  const events=steps(run,60,()=>{hold(run,away);return {};});
  const raids=events.filter(e=>e.kind==='raiders');assert.deepEqual(raids.map(e=>e.raid),[1,2,3]);assert.ok(raids.every(e=>e.bears===3));
  assert.equal(events.filter(e=>e.kind==='rammed').length,6,'two dents each, and the third loses it');
@@ -104,7 +104,7 @@ test('escort: guarded, the convoy goes through its ring, and the reward is share
  const done=events.find(e=>e.kind==='done'&&e.mission==='escort');
  const E=Missions.MISSIONS.escort,full=E.reward+E.perLevel*2;
  assert.deepEqual(done,{kind:'done',mission:'escort',points:full,through:3,ships:3});
- assert.equal(run.state.done['escort:bitcoin'],true);assert.ok(!run.state.offers.includes('escort'));
+ assert.equal(run.state.done['escort:corvane'],true);assert.ok(!run.state.offers.includes('escort'));
  // Each freighter goes through as its place in the column reaches the ring, at the convoy's own pace.
  for(const s of f.ships)assert.ok(s.through&&!s.lost);
  // One lost: two thirds of the reward, to the nearest ten.
@@ -128,7 +128,7 @@ test('escort: the convoy keeps its pace at any frame rate, so each freighter is 
 });
 
 test('recon: holding within reach of an anomaly fills its scan, leaving keeps what was scanned, and each scan pays as it is done',()=>{
- const run=newRun();goTo(run,at(run,'degen'));assert.ok(run.state.offers.includes('recon'));assert.equal(run.take('recon'),true);
+ const run=newRun();goTo(run,at(run,'dellin'));assert.ok(run.state.offers.includes('recon'));assert.equal(run.take('recon'),true);
  const f=run.state.fight,R=Missions.MISSIONS.recon;f.bears.length=0;
  const taken=run.state.events.find(e=>e.kind==='mission');assert.equal(taken.anomalies,3);assert.equal(taken.seconds,75);
  const a=f.anomalies[0],inside={x:a.x+a.reach*.5,y:a.y,z:a.z},outside={x:a.x+a.reach*3,y:a.y,z:a.z};
@@ -141,22 +141,22 @@ test('recon: holding within reach of an anomaly fills its scan, leaving keeps wh
 });
 
 test('recon: every anomaly scanned in time pays the reward and a little for each second to spare; out of time, it fails and stays on offer',()=>{
- const run=newRun();goTo(run,at(run,'degen'));run.take('recon');const f=run.state.fight,R=Missions.MISSIONS.recon;f.bears.length=0;
+ const run=newRun();goTo(run,at(run,'dellin'));run.take('recon');const f=run.state.fight,R=Missions.MISSIONS.recon;f.bears.length=0;
  const start=run.state.time;let events=[];
  for(const a of f.anomalies)events.push(...steps(run,R.scan+.05,()=>{hold(run,a);return {};}));
  const done=events.find(e=>e.kind==='done');
  const left=Math.floor(f.deadline-(start+(R.scan+.05)*2+R.scan)+1e-9);
  assert.equal(done.mission,'recon');assert.equal(done.total,3);assert.ok(Math.abs(done.seconds-left)<=1);
  assert.equal(done.points,R.reward+R.perLevel*0+R.perSecond*done.seconds);
- assert.equal(run.state.score,R.perScan*3+done.points);assert.equal(run.state.done['recon:degen'],true);assert.ok(!run.state.offers.includes('recon'));
+ assert.equal(run.state.score,R.perScan*3+done.points);assert.equal(run.state.done['recon:dellin'],true);assert.ok(!run.state.offers.includes('recon'));
  // Another run, and nothing scanned before the clock runs out.
- const late=newRun();goTo(late,at(late,'degen'));late.take('recon');late.state.fight.bears.length=0;
+ const late=newRun();goTo(late,at(late,'dellin'));late.take('recon');late.state.fight.bears.length=0;
  const gone=steps(late,R.seconds[0]+1,()=>{hold(late,{x:0,y:9999,z:0});return {};});
  assert.ok(gone.some(e=>e.kind==='failed'&&e.mission==='recon'));assert.equal(late.state.fight,null);assert.ok(late.state.offers.includes('recon'));
 });
 
 test('recon: a scan fills at the same moment at any frame rate, and only while the ship is within reach',()=>{
- const moment=dt=>{const run=newRun();goTo(run,at(run,'degen'));run.take('recon');const f=run.state.fight;f.bears.length=0;
+ const moment=dt=>{const run=newRun();goTo(run,at(run,'dellin'));run.take('recon');const f=run.state.fight;f.bears.length=0;
   const a=f.anomalies[1],t0=run.state.time;let t=null;
   // Flying slowly straight through the anomaly's reach, from one side to the other.
   hold(run,{x:a.x-a.reach-1,y:a.y,z:a.z});

@@ -1,6 +1,6 @@
 (function(root){
 "use strict";
-// Wildwake, milestone 1, step 7 (docs/NO_MANS_KEYS.md, "Showing a friend"): an outpost as a short code to share,
+// Wildwake, milestone 1, step 7 (docs/WILDWAKE.md, "Showing a friend"): an outpost as a short code to share,
 // "POST1-" and Crockford's base32 (no I, L, O or U), with a check so a mistyped code is never read as another outpost.
 // Pure: it reads and sends nothing.
 //

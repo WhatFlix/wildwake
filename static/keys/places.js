@@ -1,6 +1,6 @@
-// No Man's Keys (working title; docs/NO_MANS_KEYS.md, "Wildwake, milestone 2: a world to walk"): the places to find on a
-// world. Pure and seeded: where they lie comes from the world's coin id alone, so they're the same places on every
-// landing, every run and every device, and nothing here reads a price or a holding (rules 14 to 16).
+// Wildwake (docs/WILDWAKE.md, "Wildwake, milestone 2: a world to walk"): the places to find on a
+// world. Pure and seeded: where they lie comes from the world's own id alone, so they're the same places on every
+// landing, every run and every device, and nothing here reads a price or a holding (AGENTS.md, rule 1).
 //
 // Each world has one waymark (a standing ring of the Starherd's, for finding your way), two or three veins of its own
 // resource, one or two wrecks and one ruin. They lie out in the open country, past the city and never in the valley,
@@ -23,7 +23,7 @@ const LIE={near:400,far:1100,apart:220,steep:.35,foot:6,tries:48};
 const COUNT={waymark:[1,1],vein:[2,3],wreck:[1,2],ruin:[1,1]};
 const KINDS=["waymark","vein","wreck","ruin"];
 const FIND=14,SEE=700;
-// What the cutter gets from a place, and how long till it gives again (docs/NO_MANS_KEYS.md, "Places to find"): a vein,
+// What the cutter gets from a place, and how long till it gives again (docs/WILDWAKE.md, "Places to find"): a vein,
 // 4 of its world's own resource; a wreck, 2 parts. Each then gives nothing for 20 hours. How far round a vein or a wreck
 // is, for the cutter's reach.
 const WORK={vein:{resource:4,every:20*3600e3,r:2.4},wreck:{parts:2,every:20*3600e3,r:4}};
@@ -42,7 +42,7 @@ const IDS=KINDS.flatMap(k=>Array.from({length:COUNT[k][1]},(_,i)=>COUNT[k][1]>1?
 const FOOT=[[0,0],...[.5,1].flatMap(k=>Array.from({length:16},(_,i)=>[Math.cos(i*TAU/16)*LIE.foot*k,Math.sin(i*TAU/16)*LIE.foot*k]))];
 // The steepest the ground is under a place, at those points.
 function steepest(v,x,z){let s=0;for(const [dx,dz] of FOOT)s=Math.max(s,Ground.slope(v,x+dx,z+dz));return s;}
-// A world's places, from its valley (Ground.valleyOf), which carries the coin's id and seed. Each is
+// A world's places, from its valley (Ground.valleyOf), which carries the world's id and seed. Each is
 // {id,kind,x,y,z,turn}: x and z on the world, y the ground under it.
 function placesOf(v){
  const own=World.random(World.hash("places:"+String(v&&v.id||""))),out=[];

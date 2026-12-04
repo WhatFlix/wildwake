@@ -1,4 +1,4 @@
-// No Man's Keys (working title; docs/NO_MANS_KEYS.md): the cockpit, the view from inside the Taurus.
+// Wildwake (docs/WILDWAKE.md): the cockpit, the view from inside the Taurus.
 //
 // It's built in 3D: a canopy frame of machined graphite that rises from the dash at each side and arches overhead, with
 // small status lights along it; a matt glare shield over the instruments, sealed to the glass in bone, with the head-up

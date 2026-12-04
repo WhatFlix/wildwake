@@ -1,4 +1,4 @@
-// No Man's Keys (working title; docs/NO_MANS_KEYS.md): the look. What makes the galaxy read as a place rather than a
+// Wildwake (docs/WILDWAKE.md): the look. What makes the galaxy read as a place rather than a
 // diagram, kept apart from the scene so the scene stays about what's in it:
 // - the sky: ESA's Gaia map of the Milky Way (static/keys/scene.js, docs/CREDITS.md), and, when that picture can't be had,
 //   a nebula sky of two great coloured clouds, wisps, crowded stars and faint constellations, drawn once on the GPU into a cube map when the page starts, so it costs

@@ -1,4 +1,4 @@
-// A controller in No Man's Keys (static/keys/pad.js): read as the browser reports a PS4 controller with the standard
+// A controller in Wildwake (static/keys/pad.js): read as the browser reports a PS4 controller with the standard
 // layout. Its sticks rest without creeping, its triggers count part way down, a press counts once, and each part of the
 // game asks the right buttons.
 const test=require('node:test');const assert=require('node:assert/strict');

@@ -1,4 +1,4 @@
-// Wildwake (docs/NO_MANS_KEYS.md, "Wildwake, milestone 1: the home sector"): choosing a home world, on a card of its
+// Wildwake (docs/WILDWAKE.md, "Wildwake, milestone 1: the home sector"): choosing a home world, on a card of its
 // own. The first run asks for one; the pause card and the end card can change it, for the next run. Kept on this
 // device only (static/keys/home.js holds the record). It keeps the home's freighter too, the Long Haul: each seam a run
 // cracks is kept as it opens, so leaving mid-run loses nothing, and the last one keeps the heat shield it frees. So is each
@@ -24,7 +24,7 @@ export function createHome({kept,keep,pilot=()=>"",slots=()=>1}){
   latest();galaxy=g;then=after;opener=document.activeElement;
   const list=el("keys-home-list"),now=H.startAt(home,g),here=now.missing?null:now.home;
   el("keys-home-title").textContent=first?"Choose your home":"Change your home";
-  el("keys-home-text").textContent=first?"Your home is a calm world among the market's largest coins. Every run starts there, and it's where your home sector will grow. You can change it later.":
+  el("keys-home-text").textContent=first?"Your home is a calm world among the galaxy's greatest stars. Every run starts there, and it's where your home sector will grow. You can change it later.":
    "A new home is where your next run starts. Anything you've built stays where it is.";
   list.replaceChildren();
   for(const c of H.choices(g)){
@@ -43,7 +43,7 @@ export function createHome({kept,keep,pilot=()=>"",slots=()=>1}){
   card.hidden=false;(list.querySelector("button")||el("keys-home-skip")).focus({preventScroll:true});
  }
  el("keys-home-skip").addEventListener("click",()=>{const go=close();go?.();});
- // Showing a friend (docs/NO_MANS_KEYS.md, "Showing a friend"): each of your outposts in this galaxy with its code, and the
+ // Showing a friend (docs/WILDWAKE.md, "Showing a friend"): each of your outposts in this galaxy with its code, and the
  // friends' outposts opened from theirs, each to forget.
  const nameOf=id=>{const s=galaxy&&(galaxy.systems||[]).find(x=>x.id===id);return s&&s.coin&&s.coin.name||id;};
  const say=text=>{el("keys-home-said").textContent=text;};
@@ -83,6 +83,7 @@ export function createHome({kept,keep,pilot=()=>"",slots=()=>1}){
  addEventListener("storage",e=>{if(e.key===null||e.key.endsWith("home"))latest();});
  return {
   open,isOpen:()=>!card.hidden,
+  prune:g=>{latest();const next=H.prune(home,g),out=H.write(next);if(out!==H.write(home)){home=next;keep("home",out);}},
   needs:g=>{latest();return H.needs(home,g)&&H.choices(g).length>0;},
   startAt:g=>{latest();return H.startAt(home,g);},
   // The freighter for a run in this galaxy (none in a practice galaxy), and what a run says of it.
@@ -134,7 +135,7 @@ export function createHome({kept,keep,pilot=()=>"",slots=()=>1}){
     // Places on worlds: a landing, a place found and the waymark seen, kept by world (a practice galaxy's apart).
     if(e.kind==="out"&&e.world){latest();home=H.landOn(home,{practice:!!e.practice},e.world,Date.now(),e.name);keep("home",H.write(home));}
     if(e.kind==="place"){latest();home=H.findPlace(home,{practice:!!e.practice},e.world,e.id,Date.now(),e.name);keep("home",H.write(home));}
-    // Someone brought out of a Whale in the market's galaxy comes home to the carrier.
+    // Someone brought out of a Whale comes home to the carrier.
     if(e.kind==="pod"&&e.item==="people"&&!e.practice){latest();home=H.bringHome(home);keep("home",H.write(home));}
     if(e.kind==="waymark"){latest();home=H.seeWaymark(home,{practice:!!e.practice},e.world);keep("home",H.write(home));}
    }

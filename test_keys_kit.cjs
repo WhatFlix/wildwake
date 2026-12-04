@@ -1,4 +1,4 @@
-// Sidearms on foot in No Man's Keys (static/keys/kit.js), as the armoury is the ship's weapon: every frame and every
+// Sidearms on foot in Wildwake (static/keys/kit.js), as the armoury is the ship's weapon: every frame and every
 // setting fires the same bolts a second, as far, and a bear takes the same hits, so a score is a score whatever the
 // pilot carries. A design is made whole whatever it was, travels as a short code, and only the pistol is carried from
 // the start: the rest are found on the ground.

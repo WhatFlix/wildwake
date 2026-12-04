@@ -1,9 +1,7 @@
-// No Man's Keys (working title; docs/NO_MANS_KEYS.md): the page. It reads the market snapshot SEB already keeps
-// (/api/market-orbit) and, signed in, which coins the account holds, builds the galaxy from it with a new seed for each run, and flies the Taurus
-// through it. While the page is open and in view it reads the snapshot again at most every five minutes; a new one is a
-// market shift, which changes storms but moves nothing. When the market can't be read, it says so and offers the last
-// galaxy this device read, with the time it was read, or a practice galaxy of made-up stars (rule 6). A galaxy from that
-// saved snapshot says so until the market can be read again, and then it follows the market.
+// Wildwake (docs/WILDWAKE.md): the page. It builds the galaxy from the game's own stars (static/keys/world.js, own) with a
+// new seed for each run, and flies the Taurus through it. While the page is open and in view it reads the space weather
+// again at most every five minutes; the weather changes every quarter of an hour, which changes storms but moves
+// nothing. Nothing is fetched: the game is plain files, and everything it keeps stays on the device.
 //
 // A run is static/keys/fight.js. Arriving at a system lists the missions it offers (static/keys/missions.js) on a board
 // at the side: tap one, or press its number. The page shows the points, the combo, the ship's shields, the world's and the
@@ -14,7 +12,7 @@
 // flies the same galaxy again, from the same seed, or a new one.
 //
 // The screen keeps its middle clear for flying. The system you're in is at the top left, with its storm and when the
-// market was read, and more about it behind More; the points, the shields, the view, Pause and Leave are at the top right; the mission under way is at the top;
+// space weather was read, and more about it behind More; the points, the shields, the view, Pause and Leave are at the top right; the mission under way is at the top;
 // the missions on offer are at the side and can be closed; and the radar, the next system and the jump are at the bottom
 // left (static/keys/map.js), though on a touch screen Next and Jump sit at the bottom right, beside Boost and Thrust,
 // and the next system is beside the radar, or on a phone held upright at the top right, under the points. The radar opens the galaxy map, which holds the run still while it's open. A crosshair
@@ -42,7 +40,6 @@ import {createHome} from "./home_page.js";
 import {createCarrier} from "./carrier_page.js";
 import {createSuit} from "./suit_page.js";
 import {createTuck} from "./tuck.js";
-import {createProgress,RESTORED,KEYS as PROGRESS_KEYS} from "./progress_page.js";
 
 const Pad=window.SebKeysPad;
 const World=window.SebKeysWorld,Fight=window.SebKeysFight,Missions=window.SebKeysMissions,Rules=window.SebKeysRules,Ground=window.SebKeysGround,Rover=window.SebKeysRover,Mine=window.SebKeysMine,Places=window.SebKeysPlaces;
@@ -62,43 +59,14 @@ function placeTarget(){
 if(upright){placeTarget();if(upright.addEventListener)upright.addEventListener("change",placeTarget);}
 const when=v=>window.SebWhen?window.SebWhen.at(v):new Date(v).toLocaleString();
 
-// A guest is a visitor who isn't signed in: the market snapshot is for signed-in pilots, so a guest flies a practice
-// galaxy, and the cards offer signing in to fly the market's.
-let guest=false;
-// The coins the account holds, by exact CoinGecko id, read once from the holdings Today shows (/api/portfolios, saved
-// values and cached prices, so no provider is asked), as Market in orbit does. They're ringed in gold, and a held coin's
-// system says so: that a coin is held, never how much. Nothing in the game changes with it, it's never kept on the
-// device, and a guest or a practice galaxy reads none.
-let heldCoins=new Set(),heldRead=null;
-function readHeld(){
- if(heldRead)return heldRead;
- heldRead=(async()=>{
-  try{const r=await fetch("/api/portfolios",{credentials:"same-origin",headers:{Accept:"application/json"}});if(!r.ok)return;
-   const body=await r.json(),ids=new Set();
-   for(const row of Array.isArray(body&&body.holdings)?body.holdings:[]){
-    const id=row&&typeof row.asset_id==="string"&&row.asset_id.startsWith("cg:")?row.asset_id.slice(3):"",value=Number(row&&row.value),amount=Number(row&&row.quantity);
-    if(id&&((row.value!==null&&Number.isFinite(value)&&value>0)||(row.quantity!==null&&Number.isFinite(amount)&&amount>0)))ids.add(id);}
-   heldCoins=ids;}
-  catch(_){}
-  // Read after the run began: the lines and an open map say it as well.
-  showHeld();if(run&&galaxy){hud();if(mapOpen)galaxyMap.draw(run,yours);}
- })();
- return heldRead;
-}
-const yours=sys=>!practice&&!!sys&&!!sys.coin&&heldCoins.has(sys.coin.id);
-// The rings, and the map's key line for them, for the galaxy flown now.
-function showHeld(){el("keys-map-held").hidden=practice||!galaxy||!galaxy.systems.some(yours);if(scene&&galaxy)scene.setHeld(practice?[]:[...heldCoins]);}
-let scene=null,run=null,galaxy=null,snapshot=null,practice=false,saved=false,paused=false,started=false,frame=0,last=0,lastRead=0,reading=null,asked=false;
-// What this device remembers: the view, whether the system's details are open, the sound switch, the best score and
-// the last market snapshot read, for when the market can't be read; and, while progress is brought back from the
-// account, a marker for other tabs (static/keys/progress_page.js, seb-keys-restored). Nothing else is kept.
+let scene=null,run=null,galaxy=null,snapshot=null,paused=false,started=false,frame=0,last=0,lastRead=0,reading=null,asked=false;
+// What this device remembers: the view, whether the system's details are open, the sound switch, the best score, and
+// the game's progress (the hangar, home, story and the like, each kept by its own module). Nothing leaves the device.
 const kept=(key,fallback)=>{try{return localStorage.getItem("seb-keys-"+key)||fallback;}catch(_){return fallback;}};
 // Whether it was kept: a full or blocked device refuses the write.
-// While progress is being brought back from the account (static/keys/progress_page.js), nothing is kept: the copy just
-// written isn't written over before the page loads again. Left half done ("progress"), the seven progress keys aren't
-// kept until it's brought back again, while settings still are.
-let restoring=false;
-const keep=(key,value)=>{if(restoring===true||(restoring==="progress"&&PROGRESS_KEYS.includes(key)))return false;try{localStorage.setItem("seb-keys-"+key,value);return true;}catch(_){return false;}};
+const keep=(key,value)=>{try{localStorage.setItem("seb-keys-"+key,value);return true;}catch(_){return false;}};
+// The game once kept its last reading of another galaxy here; nothing reads it now, so it's cleared away.
+try{localStorage.removeItem("seb-keys-snapshot");}catch(_){}
 const sound=createSound();
 // Sound a browser holds back starts at the first click, tap or key, wherever it lands. A run started from a controller
 // alone says what's needed, as the controller's buttons can't start it.
@@ -164,41 +132,22 @@ function fresh(){
  return (Date.now()>>>0)||1;
 }
 function seed(){return World.fromCode(new URLSearchParams(location.search).get("run"))||fresh();}
-async function read(){
- try{
-  const r=await fetch("/api/market-orbit",{credentials:"same-origin",headers:{Accept:"application/json"}});
-  if(r.status===401){lastRead=Date.now();guest=true;for(const a of document.querySelectorAll("[data-sign-in]"))a.hidden=false;return null;}
-  const body=r.ok?await r.json():null;lastRead=Date.now();
-  const good=body&&body.ok&&Array.isArray(body.coins)&&body.coins.length?body:null;
-  if(good)keepSnapshot(good);
-  return good;
- }catch(_){lastRead=Date.now();return null;}
-}
-// Each snapshot read is kept on the device for when the market can't be read: only what a galaxy is built from, which
-// for 300 coins is about 40 KB, and nothing about the account.
-function keepSnapshot(s){
- try{
-  keep("snapshot",JSON.stringify({ok:true,fetched_at:s.fetched_at,
-   coins:s.coins.map(c=>({id:c.id,name:c.name,symbol:c.symbol,rank:c.rank,market_cap:c.market_cap,change_24h:c.change_24h,labels:c.labels,home:c.home})),
-   constellations:(s.constellations||[]).map(c=>({id:c.id,name:c.name,supported:c.supported}))}));
- }catch(_){}
-}
-// The saved snapshot, if there's one a galaxy can be built from and it says when it was read; anything else counts as
-// none.
-function savedSnapshot(){try{return World.usable(JSON.parse(kept("snapshot","")));}catch(_){return null;}}
+// The galaxy's space weather now (static/keys/world.js, own): the game's own stars, their storms changing every quarter of
+// an hour. Nothing is fetched.
+function read(){lastRead=Date.now();return World.own(Date.now());}
 
 // What the bar at the top says about the system you're in.
 function storyOf(sys){
- if(sys.port)return "Quiet port: a dollar stablecoin, which barely moves by design.";
- if(sys.uncharted)return "Uncharted: its 24-hour move couldn't be read.";
- const size=Math.abs(sys.coin.change).toFixed(1)+"%",story=sys.flavour==="siege"?" · Bear siege":sys.flavour==="stampede"?" · Stampede":"";
- return sys.storm.name+story+" · moved "+size+" in 24 hours";
+ if(sys.port)return "Quiet port: a harbour the space weather never reaches.";
+ if(sys.uncharted)return "Uncharted: no one has read its weather.";
+ const size=Math.abs(sys.coin.change).toFixed(1),story=sys.flavour==="siege"?" · Bear siege":sys.flavour==="stampede"?" · Stampede":"";
+ return sys.storm.name+story+" · wind force "+size;
 }
-// When the system's coin launched and what its world wears for it, or nothing when its launch isn't on record.
+// When the system's world was founded and what it wears for its age, or nothing when its founding isn't known.
 function ageLine(sys){
  if(!sys.age)return "";
  const marks=[sys.world.rings?"rings":"",sys.world.moons?count(sys.world.moons,"moon","moons"):""].filter(Boolean).join(" and ");
- return "Launched in "+sys.age.launched.slice(0,4)+" · "+count(sys.age.years,"year","years")+(marks?": "+marks:"");
+ return "Founded in "+sys.age.launched.slice(0,4)+" · "+count(sys.age.years,"year","years")+(marks?": "+marks:"");
 }
 // The mission in words. A defence: its story, the wave, the bears still to come and the world's shield. A storm run:
 // the next gate and the seconds left. A salvage: the seams cracked while any are sealed, the pods caught, and any lost.
@@ -409,18 +358,16 @@ function take(kind){
 function hud(){
  const g=run.flight.state,sys=galaxy.systems[g.system],sector=galaxy.sectors[sys.sector];
  el("keys-sector").textContent=(sys.core?"The core · ":"")+(sector?sector.name:"");
- // The heading is the coin's name alone, so a long one still fits a phone beside More; a coin the account holds says
- // so first on the line under it.
+ // The heading is the star's name alone, so a long one still fits a phone beside More.
  el("keys-system").textContent=sys.coin.name;
- el("keys-storm").textContent=(yours(sys)?"One of your coins · ":"")+storyOf(sys);
+ el("keys-storm").textContent=storyOf(sys);
  const age=el("keys-age"),line=ageLine(sys);age.hidden=!line;age.textContent=line;
- // Where the stars came from and when they were read is always on screen, and a practice galaxy says it's made up. The
- // run's code is behind More.
- el("keys-source").textContent=practice?"Practice galaxy: made-up stars, not the market.":(saved?"Saved market data, read ":"Public market data, read ")+when(galaxy.at)+".";
+ // When the space weather was read is always on screen. The run's code is behind More.
+ el("keys-source").textContent="Space weather, read "+when(galaxy.at)+".";
  el("keys-run").textContent="Run "+galaxy.code+".";
  const t=g.jump?g.jump.to:g.target,jump=el("keys-jump");
  if(t===null||t===undefined){el("keys-target").textContent=phone?"Next system: tap Next, or a star a lane leads to.":"Next system: press T, or click a star a lane leads to.";jump.disabled=true;}
- else{const o=galaxy.systems[t];el("keys-target").textContent="Next: "+o.coin.name+(yours(o)?" · one of your coins":"")+" · "+(o.port?"Quiet port":o.uncharted?"Uncharted":o.storm.name);jump.disabled=!!g.jump;}
+ else{const o=galaxy.systems[t];el("keys-target").textContent="Next: "+o.coin.name+" · "+(o.port?"Quiet port":o.uncharted?"Uncharted":o.storm.name);jump.disabled=!!g.jump;}
  jump.textContent=g.jump?"Jumping…":"Jump";
  // Docked with the carrier, Jump launches instead, and the line says where the ship is.
  if(run.state.docked){jump.textContent="Launch";jump.disabled=false;el("keys-target").textContent=run.state.deck?"On your carrier's hangar deck.":"Docked with your carrier.";}
@@ -531,7 +478,7 @@ function placeLabels(){
  for(const i of near){
   let node=labels.get(i);if(!node){node=document.createElement("span");node.className="keys-label";node.textContent=galaxy.systems[i].coin.name;box.appendChild(node);labels.set(i,node);}
   const p=scene.project(i);node.hidden=!p||!p.visible;if(p&&p.visible){node.style.left=p.x+"px";node.style.top=p.y+"px";}
-  node.classList.toggle("is-target",g.target===i);node.classList.toggle("is-held",yours(galaxy.systems[i]));
+  node.classList.toggle("is-target",g.target===i);
  }
 }
 
@@ -578,7 +525,7 @@ function placeMarks(){
 // bear, a wreck's seam or a mothership's target, and a bracket closes round it. Neither shows mid-jump, at the end, or
 // with the map open.
 const AIM=60,sights={box:el("keys-sights"),aim:el("keys-aim"),lock:el("keys-lock"),locked:null,seam:null,target:null,cache:null};
-// The compass strip on foot (docs/NO_MANS_KEYS.md, "Finding your way"): the way to the ship, the outpost on this world
+// The compass strip on foot (docs/WILDWAKE.md, "Finding your way"): the way to the ship, the outpost on this world
 // if there is one, the nearest place not found yet and the waymark once seen (static/keys/places.js), across a half
 // circle from the pilot's left to their right. Each mark has its own shape and its distance; one further round than the
 // strip reaches sits at its end. For a screen reader, the same in words, said afresh only when it changes enough to
@@ -679,13 +626,13 @@ function placeSights(){
 const radar=createRadar(el("keys-radar")),galaxyMap=createGalaxyMap(el("keys-galaxy"));
 // The story (static/keys/story_page.js): each run's events counted, and a chapter unlocked said in a corner and kept in
 // the logbook. It never stops the run.
-// The story names the pilot's home world, the one for this kind of galaxy (a practice galaxy has its own).
+// The story names the pilot's home world.
 let conversation=null;
 const story=createStory({kept,keep,still,ruins:()=>homes?homes.ruins():[],flying:()=>started&&!paused&&!!run&&!run.state.over,
  // The flight to URSA's heart follows the story mid-run: offered once it's due, gone once the choice is made.
  heart:due=>{if(run&&!run.state.over){run.setHeart(due);hud();}},closed:()=>{if(benchHeld){benchHeld=false;if(paused)pause(false);}},
- home:()=>{const v=homes?.view();return (practice?v?.practice:v?.home)?.name||null;},
- // The Long Haul is there to fly only with a home in a market galaxy, while it's still sealed; a beacon is lit once an
+ home:()=>{const v=homes?.view();return v?.home?.name||null;},
+ // The Long Haul is there to fly only with a home in the galaxy, while it's still sealed; a beacon is lit once an
  // outpost is built.
  flags:()=>{const h=galaxy&&homes?homes.haul(galaxy):null,v=homes?.view();return {haul:!!h&&!h.done,built:!!v&&Object.keys(v.outposts||{}).length>0};},
  progress:()=>{const v=homes?.view();return v?{seams:v.freighter.seams_open.length,freed:v.freighter.done,outposts:Object.keys(v.outposts||{}).length}:null;}});
@@ -722,7 +669,7 @@ const hangar=scene?createHangar({scene,still,kept,keep,run:()=>run,pause:()=>{if
   makes:()=>homes?homes.makes():{},resources:()=>homes?homes.resources():0,make:id=>homes?homes.make(id):{error:"unknown"}},
  sidearms:()=>homes?homes.sidearms():[],frames:()=>homes?homes.frames():[]}):null;
 // What the stations in the rooms off the deck say when used (static/keys/deck.js's ROOMS). What each does comes in the
-// next steps of "Wildwake, milestone 3: life aboard" (docs/NO_MANS_KEYS.md); until then each says so. The galley and the
+// next steps of "Wildwake, milestone 3: life aboard" (docs/WILDWAKE.md); until then each says so. The galley and the
 // bunk have their own lines (ate and slept).
 const ROOM_STATION_SAYS={
  scanner:"The suit scanner. Reading your suit isn't ready yet.",
@@ -742,12 +689,7 @@ conversation=createConversation({story,progress:crewProgress,near:nearbyCrew,hol
 // Home, on the pause card and the end card: a new home for the next run, chosen from this galaxy's worlds.
 for(const button of document.querySelectorAll("[data-open-home]")){if(homes)button.addEventListener("click",()=>{if(galaxy)homes.open(galaxy);});else button.hidden=true;}
 for(const button of document.querySelectorAll("[data-open-hangar]")){if(hangar)button.addEventListener("click",()=>hangar.open());else button.hidden=true;}
-// Bringing progress back from the account loads the page again; the run's salvage isn't banked into the copy brought back.
-const progress=createProgress({restoring:on=>{restoring=on==="progress"?on:!!on;}});
-// Progress brought back in another tab of the game: this one stops keeping what it holds and loads again, so it reads
-// the copy and never writes its old progress over it.
-window.addEventListener("storage",e=>{if(e.key===RESTORED&&e.newValue){restoring=true;location.reload();}});
-window.addEventListener("pagehide",()=>{if(!restoring)hangar?.bank();});
+window.addEventListener("pagehide",()=>{hangar?.bank();});
 let radarSeen=radar.seen;
 function mapJump(){
  const t=run.state.flight.target,b=el("keys-map-jump");b.disabled=t===null||t===undefined||!!run.state.flight.jump;
@@ -755,7 +697,7 @@ function mapJump(){
 }
 function openMap(open){
  const was=mapOpen;mapOpen=!!open&&started&&!!run&&!run.state.over;el("keys-map").hidden=!mapOpen;last=0;
- if(mapOpen){release();galaxyMap.draw(run,yours);mapJump();el("keys-map-close").focus({preventScroll:true});
+ if(mapOpen){release();galaxyMap.draw(run);mapJump();el("keys-map-close").focus({preventScroll:true});
   if(!was)say("The galaxy map. "+(phone?"Tap":"Click")+" a star a lane leads to, to choose it.");}
  else if(was)canvas.focus({preventScroll:true});
  pauseCard();
@@ -764,9 +706,7 @@ function openMap(open){
 function pauseCard(){const open=started&&paused&&!mapOpen&&run&&!run.state.over&&!story?.heartOpen()&&!conversation?.isOpen(),was=!el("keys-paused").hidden;
  // A why-not from calling the ship belongs to the card it was asked on: gone when the card opens afresh.
  if(open&&!was){const said=el("keys-call-said");if(said){said.hidden=true;said.textContent="";}}
- el("keys-paused").hidden=!open;el("keys-call-off").hidden=!canCallOff();el("keys-call-ship").hidden=!canCallShip();el("keys-paused-help").textContent=pauseHelp();
- // Your progress on the account, for a signed-in pilot, read again each time the card opens.
- if(open&&!was)progress.show(!guest);}
+ el("keys-paused").hidden=!open;el("keys-call-off").hidden=!canCallOff();el("keys-call-ship").hidden=!canCallShip();el("keys-paused-help").textContent=pauseHelp();}
 // The pause card's help, for where the pilot is now and the controls in hand: on a touch screen the buttons on it, and
 // with a keyboard the keys.
 function pauseHelp(){
@@ -830,7 +770,7 @@ function tell(events){
  const out=[];
  for(const e of events){
   const sys=e.system!==undefined?galaxy.systems[e.system]:null;
-  if(e.kind==="arrive")out.push("Arrived at "+sys.coin.name+(yours(sys)?", one of your coins":"")+". "+storyOf(sys)+".");
+  if(e.kind==="arrive")out.push("Arrived at "+sys.coin.name+". "+storyOf(sys)+".");
   else if(e.kind==="offers")out.push(offersLine(e.offers));
   else if(e.kind==="refused")out.push("No lane runs from here to "+sys.coin.name+".");
   else if(e.kind==="mission"){
@@ -1014,7 +954,7 @@ function over(){
  el("keys-board").hidden=true;el("keys-missions").hidden=true;pauseCard();release();story?.settle();
  say("Run over. "+el("keys-over-text").textContent+(line?" "+line:""));el("keys-again").focus({preventScroll:true});
 }
-function size(){const r=canvas.getBoundingClientRect();scene.resize(Math.max(1,r.width),Math.max(1,r.height));radar.measure();if(mapOpen&&run)galaxyMap.draw(run,yours);}
+function size(){const r=canvas.getBoundingClientRect();scene.resize(Math.max(1,r.width),Math.max(1,r.height));radar.measure();if(mapOpen&&run)galaxyMap.draw(run);}
 const glass=el("keys-glass");let glassShown="0";
 function tick(time){
  frame=0;if(!started)return;
@@ -1032,35 +972,31 @@ function tick(time){
  if(!el("keys-next").hidden)radarSeen=radar.draw(run,sights.locked);
  // From the cockpit, a hit on the ship shows as a rim of light round the screen, as the ship's shield does outside.
  const rim=view==="cockpit"&&run.state.safe>0?Math.min(.85,run.state.safe*.45).toFixed(2):"0";if(rim!==glassShown){glassShown=rim;glass.style.opacity=rim;}
- if(!held&&!document.hidden&&Date.now()-lastRead>SHIFT_MS&&!reading)shiftMarket();
+ if(!held&&!document.hidden&&Date.now()-lastRead>SHIFT_MS&&!reading)shiftWeather();
  frame=requestAnimationFrame(tick);
 }
-// A new snapshot: storms change where the coins are; nothing moves.
-async function shiftMarket(){
- if(practice)return;
- reading=read();const next=await reading;reading=null;
- if(!next||!run)return;
- // The holdings are read once the market can be read, also when the run began on the saved galaxy.
- readHeld();
- // A galaxy from the saved snapshot follows the market from here.
- const back=saved;saved=false;
+// New space weather: storms change where the stars are; nothing moves.
+async function shiftWeather(){
+ reading=Promise.resolve(read());const next=await reading;reading=null;
+ if(!next||!run||next.fetched_at===galaxy.at)return;
  snapshot=next;const out=World.shift(galaxy,next);galaxy=out.galaxy;run.setGalaxy(galaxy);scene.setGalaxy(galaxy);
- // A system whose storm grew offers a bonus defence: one whose move couldn't be read before only has been read.
+ // A system whose storm grew offers a bonus defence. (One whose lost reading has come back hasn't grown.)
  const bonus=(run.state.events.find(e=>e.kind==="bonuses")||{systems:[]}).systems.length;
  if(out.rose.length)sound.play("shift");
- const grew=out.rose.length===1?"The market shifted: 1 system's storm grew":out.rose.length?"The market shifted: "+out.rose.length+" systems' storms grew":"The market shifted";
- say((back?"The market can be read again. ":"")+grew+(!bonus?".":bonus===out.rose.length?(bonus===1?", and it offers a bonus defence.":", and each offers a bonus defence."):
+ const grew=out.rose.length===1?"The space weather changed: 1 system's storm grew":out.rose.length?"The space weather changed: "+out.rose.length+" systems' storms grew":"The space weather changed";
+ say(grew+(!bonus?".":bonus===out.rose.length?(bonus===1?", and it offers a bonus defence.":", and each offers a bonus defence."):
   ". "+(bonus===1?"1 of them offers":bonus+" of them offer")+" a bonus defence."));
  boardKey=null;hud();
 }
-// A run on the snapshot already read (or a practice galaxy), from a seed.
+// A run on the galaxy's stars, laid out from a seed.
 function launch(s,same){
  hangar?.bank();
  // A new run is a new galaxy, unless it's the same one again: the last one's star names go with it.
  for(const node of labels.values())node.remove();labels.clear();
- galaxy=same&&galaxy?galaxy:practice?World.practice(s):World.build(snapshot,s);runSeed=s;
+ galaxy=same&&galaxy?galaxy:World.build(snapshot,s);runSeed=s;
+ homes?.prune(galaxy);
  // The first run on a galaxy of this kind asks for a home (static/keys/home_page.js), then starts there.
- if(!same&&!started&&homes?.needs(galaxy)&&!asked){asked=true;el("keys-intro").hidden=true;el("keys-offline").hidden=true;
+ if(!same&&!started&&homes?.needs(galaxy)&&!asked){asked=true;el("keys-intro").hidden=true;
   homes.open(galaxy,{first:true,after:()=>launch(s,true)});return;}
  const home=homes?homes.startAt(galaxy):{index:0,home:null,missing:false};
  // The pilot's carrier waits at home (static/keys/missions.js), when there is one.
@@ -1069,49 +1005,29 @@ function launch(s,same){
  best=Math.max(best,bestKept());bestBefore=best;
  run=Fight.createRun({galaxy,seed:s,slots:fittingSlots(),made:homes?homes.frames():[],clock:()=>Date.now(),work:homes?(kind,world,id,practice,load)=>homes.work(kind,world,id,practice,load):undefined,weapon:hangar?.weapon(),sidearm:hangar?.sidearm(),heart:!!story?.heartDue(),at:home.index,haul:homes?homes.haul(galaxy):null,outposts:homes?homes.outposts(galaxy):[],tiers:homes?homes.tiers(galaxy):{},visits:homes?homes.visits(galaxy):{},places:homes?homes.places(galaxy):{},now:Date.now(),found:homes?homes.sidearms():[],fitted:homes?homes.fitted():[],roverKit:homes?()=>homes.rover():[],
   // Whales come once Wren's recording has warned of one: the Long Haul's first seam opened.
-  whales:!!homes&&(homes.view()?.freighter?.seams_open?.length||0)>0,carrier:carrierAt});run.setRooms(carrierSheet?carrierSheet.view().rooms:[]);crewAboard();scene.setFitted?.(run.state.fitted);scene.setGalaxy(galaxy);showHeld();size();
- el("keys-intro").hidden=true;el("keys-offline").hidden=true;el("keys-over").hidden=true;el("keys-hud").hidden=false;el("keys-next").hidden=false;el("keys-pad").hidden=false;radar.measure();
+  whales:!!homes&&(homes.view()?.freighter?.seams_open?.length||0)>0,carrier:carrierAt});run.setRooms(carrierSheet?carrierSheet.view().rooms:[]);crewAboard();scene.setFitted?.(run.state.fitted);scene.setGalaxy(galaxy);size();
+ el("keys-intro").hidden=true;el("keys-over").hidden=true;el("keys-hud").hidden=false;el("keys-next").hidden=false;el("keys-pad").hidden=false;radar.measure();
  el("keys-drag").hidden=false;drag.yaw=drag.pitch=0;
  // While a run is on, the site's bar steps aside so the galaxy has the whole screen; Leave is at the top right.
  document.body.classList.add("is-flying");
  started=true;paused=false;el("keys-pause").textContent="Pause";boardClosed=false;pauseCard();
  story?.resume();story?.hear([{kind:"started"}]);
- const first=practice&&guest?"You're not signed in, so this is a practice galaxy of made-up stars. Sign in to fly the market's galaxy.":
-  practice?"The market couldn't be read, so this is a practice galaxy of made-up stars.":
-  saved?"The market couldn't be read, so this is the last galaxy this device read, from "+when(galaxy.at)+".":"";
  const where=home.home&&!home.missing?"Home: "+galaxy.systems[home.index].coin.name+".":
   (home.missing?"Your home, "+home.home.name+", isn't in this galaxy, so you start at the core: ":"Arrived at the core: ")+galaxy.systems[0].coin.name+".";
- boardKey=null;say([first,where].filter(Boolean).join(" ")+(run.state.offers.length?" "+offersLine(run.state.offers):""));sound.play("arrive");
+ boardKey=null;say(where+(run.state.offers.length?" "+offersLine(run.state.offers):""));sound.play("arrive");
  hud();canvas.focus({preventScroll:true});last=0;if(!frame)frame=requestAnimationFrame(tick);
  setTimeout(()=>{if(sound.waiting()){const now=el("keys-say").textContent;if(!now.includes(SOUND_WAITS))say((now?now+" ":"")+SOUND_WAITS);}},600);
 }
-async function start(){
+function start(){
  if(!scene)return;
- // Start is the first tap, so sound may begin here, before the market is read.
+ // Start is the first tap, so sound may begin here.
  sound.start();
- const button=el("keys-start");button.disabled=true;button.textContent="Reading the market…";
- snapshot=await read();
- if(snapshot){practice=saved=false;readHeld();launch(seed());return;}
- // Not signed in: a practice galaxy, whatever this device kept from before.
- if(guest){practice=true;saved=false;launch(seed());return;}
- // The market can't be read. With a saved snapshot, the player chooses it or a practice galaxy; without one, it's a
- // practice galaxy.
- const old=savedSnapshot();
- if(!old){practice=true;saved=false;launch(seed());return;}
- el("keys-offline-text").textContent="This device kept the last galaxy it read, from "+when(old.fetched_at)+
-  ". Its storms are the market as it was then, not now. A practice galaxy has made-up stars.";
- el("keys-intro").hidden=true;el("keys-offline").hidden=false;el("keys-saved").focus({preventScroll:true});
+ snapshot=read();launch(seed());
 }
-function flySaved(){
- const old=savedSnapshot();if(!scene||started)return;
- if(old){snapshot=old;practice=false;saved=true;}else{practice=true;saved=false;}
- launch(seed());
-}
-function flyPractice(){if(!scene||started)return;practice=true;saved=false;launch(seed());}
-// Another run on the same snapshot, laid out from a new seed. It doesn't read the market again.
-function again(){if(scene&&started)launch(fresh());}
+// Another run on the same stars, laid out from a new seed, under the weather as it is now.
+function again(){if(scene&&started){snapshot=read();launch(fresh());}}
 // The same galaxy again, from the same seed: the same stars in the same places, the same run code, and the storms as the
-// market was last read. A run never changes the galaxy it flies, so it's the one just flown.
+// weather was last read. A run never changes the galaxy it flies, so it's the one just flown.
 function replay(){if(scene&&started&&galaxy)launch(runSeed,true);}
 function pause(on){
  // The hangar holds the run while it's open: nothing resumes it from behind.
@@ -1128,8 +1044,8 @@ function atHeart(){
  story.openHeart({chosen:()=>after(run.heartDone()),left:()=>after(run.heartLeave())});pauseCard();
 }
 function choose(){
- if(!run||run.state.over)return;const t=run.nextTarget();if(t!==null){sound.play("target");const o=galaxy.systems[t];say("Next system: "+o.coin.name+(yours(o)?", one of your coins":"")+". J jumps.");}hud();
- if(mapOpen){galaxyMap.draw(run,yours);mapJump();}
+ if(!run||run.state.over)return;const t=run.nextTarget();if(t!==null){sound.play("target");const o=galaxy.systems[t];say("Next system: "+o.coin.name+". J jumps.");}hud();
+ if(mapOpen){galaxyMap.draw(run);mapJump();}
 }
 // The hatch, docked with the carrier: Climb out onto the hangar deck, or Board back at the ship's hatch.
 function hatch(){
@@ -1174,7 +1090,7 @@ document.addEventListener("keydown",e=>{
   return;
  }
  if(!started||run.state.over||e.target.closest&&e.target.closest("a,input,select,textarea"))return;
- // The map holds the run still, so Tab stays inside it while it's open, as it does in SEB's sheets.
+ // The map holds the run still, so Tab stays inside it while it's open, as a sheet does.
  if(mapOpen&&e.key==="Tab"){
   const stops=[...el("keys-map").querySelectorAll("button:not([disabled])")],i=stops.indexOf(document.activeElement);e.preventDefault();
   if(stops.length)stops[e.shiftKey?(i<=0?stops.length-1:i-1):(i<0||i===stops.length-1?0:i+1)].focus({preventScroll:true});return;
@@ -1350,8 +1266,6 @@ canvas.addEventListener("click",e=>{
  if(hit!==null&&run.target(hit)){sound.play("target");say("Next system: "+galaxy.systems[hit].coin.name+".");hud();}
 });
 el("keys-start").addEventListener("click",start);
-el("keys-saved").addEventListener("click",flySaved);
-el("keys-practice").addEventListener("click",flyPractice);
 el("keys-again").addEventListener("click",again);
 el("keys-replay").addEventListener("click",replay);
 // A button pressed in play: on a touch screen as the finger lands, so it works while another finger is on a stick or
@@ -1399,7 +1313,7 @@ el("keys-map-close").addEventListener("click",()=>openMap(false));
 el("keys-map-jump").addEventListener("click",jump);
 el("keys-galaxy").addEventListener("click",e=>{
  if(!mapOpen)return;const r=e.currentTarget.getBoundingClientRect(),hit=galaxyMap.pick(run,e.clientX-r.left,e.clientY-r.top);
- if(hit!==null&&run.target(hit)){sound.play("target");say("Next system: "+galaxy.systems[hit].coin.name+(yours(galaxy.systems[hit])?", one of your coins":"")+".");hud();galaxyMap.draw(run,yours);mapJump();}
+ if(hit!==null&&run.target(hit)){sound.play("target");say("Next system: "+galaxy.systems[hit].coin.name+".");hud();galaxyMap.draw(run);mapJump();}
 });
 for(const b of document.querySelectorAll(".keys-sound"))b.addEventListener("click",()=>soundSwitch(!sound.on));
 details(kept("details","closed")==="open");setView(view);if(scene){scene.setFootView(footView);scene.setDriveView(driveView);}soundSwitch(kept("sound","on")!=="off");
@@ -1427,9 +1341,9 @@ controlSwitch("invert",controls.invert);controlSwitch("swap",controls.swap);
 el("keys-invert").addEventListener("click",()=>controlSwitch("invert",!controls.invert));
 el("keys-swap-sticks").addEventListener("click",()=>controlSwitch("swap",!controls.swap));
 const PAD_REPEAT=320;
-const CARDS=["keys-conversation","keys-hangar","keys-home","keys-logbook","keys-map","keys-paused","keys-over","keys-offline","keys-intro"];
+const CARDS=["keys-conversation","keys-hangar","keys-home","keys-logbook","keys-map","keys-paused","keys-over","keys-intro"];
 const openCard=()=>{for(const id of CARDS){const c=el(id);if(c&&!c.hidden&&c.offsetParent!==null)return c;}return null;};
-// A card's buttons and links (the sign-in link a guest is offered among them).
+// A card's buttons and links.
 const stopsIn=card=>[...card.querySelectorAll("button:not([disabled]),a[href],summary,[tabindex='0'],select,input:not([type=hidden]):not([readonly])")].filter(n=>n.offsetParent!==null&&!n.disabled&&!n.closest("[hidden]"));
 function padMove(card,dir){
  const stops=stopsIn(card);if(!stops.length)return;const i=stops.indexOf(document.activeElement);
@@ -1519,14 +1433,14 @@ for(const b of fullButtons){b.hidden=!fullOK;b.addEventListener("click",full);}
 document.addEventListener("fullscreenchange",()=>{fullLabel();if(scene)size();});fullLabel();
 
 // For the page's tests: what is happening, read without touching it.
-window.SebKeysView={conversation:()=>conversation?.view()||null,progress:()=>progress.view(),home:()=>homes?homes.view():null,suit:()=>suitPicker?suitPicker.view():null,carrier:()=>carrierSheet?carrierSheet.view():null,story:()=>story?story.view():null,hangar:()=>hangar?hangar.view():null,input,pause,start,choose,jump,again,replay,take,where:i=>scene&&galaxy?scene.project(i):null,onScreen:p=>scene?scene.screen(p):null,
+window.SebKeysView={conversation:()=>conversation?.view()||null,home:()=>homes?homes.view():null,suit:()=>suitPicker?suitPicker.view():null,carrier:()=>carrierSheet?carrierSheet.view():null,story:()=>story?story.view():null,hangar:()=>hangar?hangar.view():null,input,pause,start,choose,jump,again,replay,take,where:i=>scene&&galaxy?scene.project(i):null,onScreen:p=>scene?scene.screen(p):null,
  mapShown:()=>galaxyMap.shown,
  mapWhere:i=>{const p=galaxyMap.where(i),r=el("keys-galaxy").getBoundingClientRect();return p?{x:r.left+p.x,y:r.top+p.y}:null;},
  get flight(){return run?run.flight:null;},get run(){return run;},
  state(){
-  if(!run)return {started,practice,best,scene:scene?scene.info():null,sound:sound.info()};
+  if(!run)return {started,best,scene:scene?scene.info():null,sound:sound.info()};
   const r=run.state,g=r.flight,sys=galaxy.systems[g.system],f=r.fight;
-  return {started,practice,saved,paused,still,held:galaxy.systems.filter(yours).length,code:galaxy.code,at:galaxy.at,view,mapOpen,radar:{...radarSeen},
+  return {started,paused,still,code:galaxy.code,at:galaxy.at,view,mapOpen,radar:{...radarSeen},
    sights:{shown:!el("keys-sights").hidden,aim:!el("keys-aim").hidden,locked:sights.locked,seam:sights.seam,target:sights.target,cache:sights.cache},
    docked:r.docked,carrier:!!r.dock,deck:r.deck?{x:+r.deck.x.toFixed(2),z:+r.deck.z.toFixed(2),yaw:+r.deck.yaw.toFixed(3),away:r.deck.away,facing:run.facing()?.id||null}:null,score:r.score,turned:r.turned,combo:r.combo,shields:r.shields,over:r.over,decided:{...r.decided},lasers:r.lasers.length,bulls:r.bulls.length,
    fight:f?{kind:f.kind,id:f.id,level:f.level,waves:f.waves,wave:f.wave,bears:f.bears.length,waiting:f.waiting,shield:f.shield,flavour:f.flavour,

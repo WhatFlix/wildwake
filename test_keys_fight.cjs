@@ -1,4 +1,4 @@
-// Fighting in No Man's Keys (static/keys/fight.js), without a browser: only a storm brings bears, a laser turns a bear
+// Fighting in Wildwake (static/keys/fight.js), without a browser: only a storm brings bears, a laser turns a bear
 // into a bull with Bearfall's points and combos, it locks on near the nose, bears that reach the ship or the world take
 // their shields, clearing every wave defends the world, a quiet port repairs the ship, and the same run flown the same
 // way scores the same whichever way every coin moved.
@@ -6,12 +6,12 @@ const test=require('node:test');const assert=require('node:assert/strict');
 const World=require('./static/keys/world.js'),Rules=require('./static/keys/rules.js'),Fight=require('./static/keys/fight.js');
 
 const coin=(id,rank,change,home,extra={})=>({id,name:id,rank,price:1,market_cap:1e12/Math.pow(rank,1.7),change_24h:change,labels:[],home,...extra});
-// A labelled, made-up snapshot: the core is stormy (7%), Ethereum breezy, Tether a quiet port, Solana a tempest, Bonk
-// uncharted and Degen calm.
+// A labelled, made-up snapshot: the core is stormy (7%), Elthera breezy, Harbren a quiet port, Sunmere a tempest, Brindle
+// uncharted and Dellin calm.
 function snapshot(sign=1){
- return {fetched_at:'2026-10-24T12:00:00Z',constellations:[{id:'ethereum',name:'Ethereum',supported:true},{id:'solana',name:'Solana',supported:true}],
-  coins:[coin('bitcoin',1,sign*7,null),coin('ethereum',2,sign*-3,'ethereum'),coin('tether',3,.01,'ethereum',{labels:['Stablecoin']}),
-   coin('solana',4,sign*-25,'solana'),coin('bonk',5,null,'solana'),coin('degen',6,sign*.5,'ethereum')]};
+ return {fetched_at:'2026-10-24T12:00:00Z',constellations:[{id:'glass-verge',name:'Glass Verge',supported:true},{id:'starherd-reach',name:'Starherd Reach',supported:true}],
+  coins:[coin('corvane',1,sign*7,null),coin('elthera',2,sign*-3,'glass-verge'),coin('harbren',3,.01,'glass-verge',{labels:['Port']}),
+   coin('sunmere',4,sign*-25,'starherd-reach'),coin('brindle',5,null,'starherd-reach'),coin('dellin',6,sign*.5,'glass-verge')]};
 }
 const at=(run,id)=>run.state.flight.galaxy.systems.findIndex(s=>s.id===id);
 // A run at the core, with its defence taken: the core is stormy, so it offers one.
@@ -47,14 +47,14 @@ function autopilot(run){
 
 test('only a storm brings bears: breezy and stormier worlds have a fight; calm worlds, quiet ports and uncharted systems have none',()=>{
  const g=World.build(snapshot(),5),by=id=>g.systems.find(s=>s.id===id);
- assert.deepEqual(['bitcoin','ethereum','solana','tether','bonk','degen'].map(id=>Fight.fightable(by(id))),[true,true,true,false,false,false]);
- // The waves, bears and bonus on offer at each storm level, as docs/NO_MANS_KEYS.md sets them out.
+ assert.deepEqual(['corvane','elthera','sunmere','harbren','brindle','dellin'].map(id=>Fight.fightable(by(id))),[true,true,true,false,false,false]);
+ // The waves, bears and bonus on offer at each storm level, as docs/WILDWAKE.md sets them out.
  assert.deepEqual([1,2,3,4].map(Fight.offer),[
   {waves:2,bears:[4,5],bonus:250},{waves:3,bears:[5,6,7],bonus:500},{waves:4,bears:[6,7,8,9],bonus:750},{waves:5,bears:[7,8,9,10,11],bonus:1000}]);
  for(let level=1;level<4;level++)assert.ok(Fight.speedOf(level+1,1)>Fight.speedOf(level,1));
  const run=newRun(),f=run.state.fight;
  assert.deepEqual({system:f.system,level:f.level,waves:f.waves,flavour:f.flavour,shield:f.shield},{system:0,level:2,waves:3,flavour:'stampede',shield:5});
- goTo(run,at(run,'degen'));assert.equal(run.state.fight,null);
+ goTo(run,at(run,'dellin'));assert.equal(run.state.fight,null);
 });
 
 test('a laser turns a bear into a bull, scored as Bearfall scores: 100 times the combo, 4× at most, and 50 more for a long shot',()=>{
@@ -222,8 +222,8 @@ test('bears that reach the world take its shield; with the last, they overrun it
  const run=newRun(),r=run.state;
  const events=steps(run,40);
  assert.deepEqual(events.filter(e=>e.kind==='landed').map(e=>e.shield),[4,3,2,1,0]);
- assert.ok(events.some(e=>e.kind==='overrun'));assert.equal(r.fight,null);assert.deepEqual(r.decided,{bitcoin:'overrun'});assert.equal(r.score,0);
- goTo(run,at(run,'ethereum'));assert.ok(r.offers.includes('defend'));
+ assert.ok(events.some(e=>e.kind==='overrun'));assert.equal(r.fight,null);assert.deepEqual(r.decided,{corvane:'overrun'});assert.equal(r.score,0);
+ goTo(run,at(run,'elthera'));assert.ok(r.offers.includes('defend'));
  goTo(run,0);assert.deepEqual(r.offers,['raid','escort','land'],'the core stays overrun: only its mothership is left to raid, and its valley to land in');assert.equal(run.take('defend'),false);assert.equal(r.fight,null);
 });
 
@@ -236,7 +236,7 @@ test('a bear that reaches the world before a shot reaches it lands, at any frame
   r.lasers.push({x:b.x,y:b.y+11,z:b.z,px:b.x,py:b.y+11,pz:b.z,vx:0,vy:-Fight.LASER.speed,vz:0,life:Fight.LASER.life,run:0});
   const events=steps(run,.2,{},dt);
   assert.deepEqual(events.filter(e=>e.kind==='landed'||e.kind==='overrun'||e.kind==='bull').map(e=>e.kind),['landed','overrun'],'at '+dt);
-  assert.equal(r.score,0,'at '+dt);assert.deepEqual(r.decided,{bitcoin:'overrun'});
+  assert.equal(r.score,0,'at '+dt);assert.deepEqual(r.decided,{corvane:'overrun'});
  }
 });
 
@@ -246,9 +246,9 @@ test('clearing every wave defends the world: 250 points a storm level, a shield 
  assert.deepEqual(events.filter(e=>e.kind==='wave').map(e=>e.wave+' of '+e.waves),['1 of 3','2 of 3','3 of 3']);
  assert.equal(events.filter(e=>e.kind==='bull').length,18);
  assert.deepEqual(events.find(e=>e.kind==='defended'),{kind:'defended',system:0,level:2,bonus:500,shield:true,mission:'defend'});
- assert.equal(r.shields,3);assert.deepEqual(r.decided,{bitcoin:'defended'});assert.equal(r.fight,null);assert.equal(run.defended(),1);
+ assert.equal(r.shields,3);assert.deepEqual(r.decided,{corvane:'defended'});assert.equal(r.fight,null);assert.equal(run.defended(),1);
  const bulls=events.filter(e=>e.kind==='bull').reduce((n,e)=>n+e.points,0);assert.equal(r.score,bulls+500);
- goTo(run,at(run,'ethereum'));goTo(run,0);assert.deepEqual(r.offers,['raid','escort','land']);assert.equal(run.take('defend'),false);
+ goTo(run,at(run,'elthera'));goTo(run,0);assert.deepEqual(r.offers,['raid','escort','land']);assert.equal(run.take('defend'),false);
 });
 
 test('size, not direction: the same run flown the same way, with every coin\'s move flipped, scores the same; only the story changes',()=>{
@@ -258,19 +258,19 @@ test('size, not direction: the same run flown the same way, with every coin\'s m
   const play=seconds=>{for(let i=0;i<seconds/.016;i++){run.step(.016,pilot());
    for(const e of r.events)if(e.kind!=='arrive')log.push([r.time.toFixed(3),e]);
    if(i%31===0)log.push(['where',[r.flight.ship,...(r.fight?r.fight.bears:[])].map(o=>[o.x,o.y,o.z].map(v=>v.toFixed(3)).join(' '))]);}};
-  play(90);goTo(run,at(run,'solana'));assert.equal(run.take('defend'),true);const tempest={level:r.fight.level,waves:r.fight.waves,flavour:r.fight.flavour};play(120);
+  play(90);goTo(run,at(run,'sunmere'));assert.equal(run.take('defend'),true);const tempest={level:r.fight.level,waves:r.fight.waves,flavour:r.fight.flavour};play(120);
   return {flavour,tempest,log,score:r.score,turned:r.turned,shields:r.shields,decided:r.decided,bulls:r.bulls.length};};
  const up=fly(1),down=fly(-1);
  assert.equal(up.flavour,'stampede');assert.equal(down.flavour,'siege');
  assert.deepEqual(up.tempest,{level:4,waves:5,flavour:'siege'});assert.deepEqual(down.tempest,{level:4,waves:5,flavour:'stampede'});
  const plain=x=>JSON.stringify({...x,flavour:null,tempest:{...x.tempest,flavour:null}});
  assert.equal(plain(up),plain(down));
- assert.ok(up.score>1000);assert.deepEqual(up.decided,{bitcoin:'defended',solana:'defended'});
+ assert.ok(up.score>1000);assert.deepEqual(up.decided,{corvane:'defended',sunmere:'defended'});
 });
 
 test('a quiet port repairs the ship\'s shields',()=>{
  const run=newRun(),r=run.state;r.shields=1;
- const port=at(run,'tether');goTo(run,at(run,'ethereum'));
+ const port=at(run,'harbren');goTo(run,at(run,'elthera'));
  assert.equal(run.target(port),true);run.jump();const events=steps(run,3);
  assert.deepEqual(events.find(e=>e.kind==='repaired'),{kind:'repaired',shields:3});assert.equal(r.shields,3);assert.equal(r.fight,null);
 });
@@ -278,15 +278,15 @@ test('a quiet port repairs the ship\'s shields',()=>{
 test('jumping away lets the fight go and keeps the points; coming back offers it again, with new bears',()=>{
  const run=newRun(),r=run.state,first=r.fight;hold(first);bearAt(run,20);shoot(run);assert.equal(r.score,100);
  steps(run,4);const before=r.fight.bears.map(b=>[b.x,b.y,b.z]);
- goTo(run,at(run,'ethereum'));assert.equal(r.score,100);assert.equal(r.fight,null);
- assert.equal(run.take('defend'),true);assert.equal(r.fight.id,'ethereum');
- goTo(run,0);assert.equal(r.fight,null);assert.deepEqual(r.offers,['defend','raid','escort','land']);assert.equal(run.take('defend'),true);assert.equal(r.fight.id,'bitcoin');assert.notEqual(r.fight,first);assert.equal(r.fight.wave,0);assert.equal(r.fight.shield,5);
+ goTo(run,at(run,'elthera'));assert.equal(r.score,100);assert.equal(r.fight,null);
+ assert.equal(run.take('defend'),true);assert.equal(r.fight.id,'elthera');
+ goTo(run,0);assert.equal(r.fight,null);assert.deepEqual(r.offers,['defend','raid','escort','land']);assert.equal(run.take('defend'),true);assert.equal(r.fight.id,'corvane');assert.notEqual(r.fight,first);assert.equal(r.fight.wave,0);assert.equal(r.fight.shield,5);
  steps(run,4);assert.notDeepEqual(r.fight.bears.map(b=>[b.x,b.y,b.z]),before);
 });
 
-test('a market shift mid-fight changes the galaxy\'s storms, but the fight keeps the storm it started with',()=>{
+test('a change in the weather mid-fight changes the galaxy\'s storms, but the fight keeps the storm it started with',()=>{
  const run=newRun(),r=run.state;steps(run,4);
- const {galaxy}=World.shift(r.flight.galaxy,{...snapshot(),coins:snapshot().coins.map(c=>({...c,change_24h:c.id==='bitcoin'?30:c.change_24h}))});
+ const {galaxy}=World.shift(r.flight.galaxy,{...snapshot(),coins:snapshot().coins.map(c=>({...c,change_24h:c.id==='corvane'?30:c.change_24h}))});
  run.setGalaxy(galaxy);assert.equal(r.flight.galaxy.systems[0].storm.name,'Tempest');assert.equal(r.fight.level,2);assert.equal(r.fight.waves,3);
 });
 

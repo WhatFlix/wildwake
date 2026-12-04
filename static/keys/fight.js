@@ -1,8 +1,8 @@
-// No Man's Keys (working title; docs/NO_MANS_KEYS.md): a run, with missions and fighting. Arriving at a system lists the
+// Wildwake (docs/WILDWAKE.md): a run, with missions and fighting. Arriving at a system lists the
 // missions it offers (static/keys/missions.js), and the player takes one:
 // - Defend the world: bears gather round the world and come for it, and for the ship when it's close. Clear every wave
 //   and the world is defended, for a bonus and a shield back. Let them reach it too often and they overrun it.
-// - Bonus defence: one big wave, for twice the bonus, where a market shift grew the storm.
+// - Bonus defence: one big wave, for twice the bonus, where a change in the weather grew the storm.
 // - Storm run: fly through the gates in order to the eye before the clock runs out, past rocks that knock seconds off
 //   it and bears that hunt the ship.
 // - Salvage: crack open a wreck by shooting its glowing seams, and catch the pods each spills, parts and paint for the
@@ -60,7 +60,7 @@ const LASER={speed:260,life:.6,cooldown:.17,most:7,aim:.25,assist:.9,nose:2.6};
 // last and comes a little faster; a stormier world has more waves, more bears and faster ones.
 const BEAR={min:1.6,max:2.5,speed:8,level:2.4,wave:1.1,chase:24,spawn:[58,80],clear:30,every:.6,most:12,lead:3,calm:2.2};
 const WAVES=[0,2,3,4,5];
-// Gemini's bear types (docs/NO_MANS_KEYS.md, "Bears"), in a defence's waves after the first, by the storm's size only:
+// Gemini's bear types (docs/WILDWAKE.md, "Bears"), in a defence's waves after the first, by the storm's size only:
 // - a Grizzly, from a severe storm (level 2): every so often it rears up, all but still, then charges;
 // - a Panda, from level 3: turned, it splits into two cubs, smaller and quicker, each to be turned in its turn;
 // - a Polar, from a tempest (level 4): part of each few seconds it's out of phase, a ring round it, and lasers pass
@@ -85,7 +85,7 @@ const POD={spill:7,spread:3,drag:.55,drop:.3};
 const RARE={near:32,speed:55,weave:2.4,sway:.45,runs:6,leash:110};
 
 const waves=level=>WAVES[level]||0;
-// The Ursa Major (docs/NO_MANS_KEYS.md, "Bears"): one of URSA's great drones, which comes to a tempest's defence once
+// The Ursa Major (docs/WILDWAKE.md, "Bears"): one of URSA's great drones, which comes to a tempest's defence once
 // its last wave is turned, so the world isn't defended till it's turned too. Big and slow, it takes this many hits, each
 // worth a little, and every few seconds it calls two bears to it, while there are few enough about. Reaching the world, it
 // takes two pieces of its shield and is thrown back out to where bears come in; reaching the ship, it takes a shield and
@@ -200,7 +200,7 @@ function tidyKit(sidearm,found){
 // once here, and whether it can make a storm landing, for the whole run.
 // whales: whether Whales come yet, true once the pilot has been warned of one (the Long Haul's first seam opened, as
 // static/keys/home.js keeps it). Till then no world has one. carrier: the home world's exact coin id, where the pilot's
-// carrier waits (docs/NO_MANS_KEYS.md, "Your carrier"); none without a home. heart: true once the story has reached the
+// carrier waits (docs/WILDWAKE.md, "Your carrier"); none without a home. heart: true once the story has reached the
 // argument over URSA and no choice is made yet, so the core offers the flight to URSA's heart.
 function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,outposts,tiers,visits,places,sidearm,found:frames,fitted,whales,carrier,heart,roverKit}={}){
  // The rover's fittings built at the fabricator (static/keys/rover.js, KIT): a list, or a function giving it, read at
@@ -245,7 +245,7 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
  }
  // Launch from the carrier: out of the bay, facing away and drifting clear. Says whether it launched. (Named apart
  // from a mothership bay's launch of its bears.)
- // Life aboard (docs/NO_MANS_KEYS.md, "Eating and sleeping"): a meal at the galley and a sleep in the bunk, each once a
+ // Life aboard (docs/WILDWAKE.md, "Eating and sleeping"): a meal at the galley and a sleep in the bunk, each once a
  // run, are small boosts for the rest of the run, never points. Well fed, the suit's jets carry this much fuel on every
  // landing (WALK.fuel, 1.2 seconds, otherwise); rested, every landing starts with the guard.
  function wellKept(f){
@@ -806,7 +806,7 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
  // Call the mission under way off, as leaving the system would drop it: no points, nothing marked done, and it's on
  // offer here again. Not while the ship is down in a valley, mid-jump, or with a mothership breaking up (that raid is won).
  // Says whether it was called off.
- // Calling the ship (docs/NO_MANS_KEYS.md, "Finding your way and getting about"): on foot, far from the ship, with no
+ // Calling the ship (docs/WILDWAKE.md, "Finding your way and getting about"): on foot, far from the ship, with no
  // bear close, the Taurus comes down on level ground near the pilot and waits there; it can be boarded once it's down,
  // and takes off from there. Returns why not, or null.
  function callShip(now=false){
@@ -1519,7 +1519,7 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
  }
  // What the cutter would work on now, while the pilot is out on the ground: a bear coming, or a cache.
  function cutterOn(){const f=r.fight;return f&&f.kind==="land"&&f.phase==="ground"?Ground.cutterOn(f.walker,workable(f),f.pack.bears,beamOf(f,r.time)):null;}
- // A market shift changes storms; a mission already going keeps the storm it started with. A system whose storm grew
+ // A change in the weather changes storms; a mission already going keeps the storm it started with. A system whose storm grew
  // offers a bonus defence until it's flown. Only a storm read both before and after can have grown: a coin whose move
  // couldn't be read before hasn't grown, it has only been read.
  function setGalaxy(next){

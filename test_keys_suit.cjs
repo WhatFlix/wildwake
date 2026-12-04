@@ -1,4 +1,4 @@
-// Your pilot's suit (docs/NO_MANS_KEYS.md, "Your pilot's suit"): what the pilot wears on foot, chosen in the logbook and
+// Your pilot's suit (docs/WILDWAKE.md, "Your pilot's suit"): what the pilot wears on foot, chosen in the logbook and
 // kept on the device. Pure: static/keys/suit.js. For the eye only, free, and worth nothing.
 const test=require('node:test');const assert=require('node:assert/strict');
 const S=require('./static/keys/suit.js');

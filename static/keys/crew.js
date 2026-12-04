@@ -1,4 +1,4 @@
-// No Man's Keys (working title; docs/NO_MANS_KEYS.md, "Wildwake, milestone 3: life aboard", "The crew, and talking to
+// Wildwake (working title; docs/WILDWAKE.md, "Wildwake, milestone 3: life aboard", "The crew, and talking to
 // them"): the cast aboard the carrier. Each comes aboard with the story's chapter they're first heard in, and stands
 // where their work is: Old Tam at the bay window charting the storms, Captain Isa on a screen by the console, Pip by the
 // Taurus's legs (or in the garden, once there is one), Marlow by the workbench (or at the workshop's fabricator), and
@@ -34,7 +34,7 @@ const CREW=[
 ];
 const BY_ID=new Map(CREW.map(c=>[c.id,c]));
 
-// The people brought home (docs/NO_MANS_KEYS.md, "The people brought home"): those a Whale evacuation brought out, now
+// The people brought home (docs/WILDWAKE.md, "The people brought home"): those a Whale evacuation brought out, now
 // the carrier's crew too. Up to six are about the deck, each with a first name of the game's own (never anyone real),
 // standing where they've made a place: by the bay window, along the walls and by the back. Each comes aboard in this
 // order as the count of people brought home grows.

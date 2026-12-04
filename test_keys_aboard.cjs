@@ -1,12 +1,12 @@
-// Eating and sleeping aboard (docs/NO_MANS_KEYS.md, "Wildwake, milestone 3: life aboard", "Eating and sleeping"): a meal
+// Eating and sleeping aboard (docs/WILDWAKE.md, "Wildwake, milestone 3: life aboard", "Eating and sleeping"): a meal
 // at the galley and a sleep in the bunk, each once a run, are small boosts for the rest of the run, never points. Pure:
 // static/keys/fight.js and static/keys/deck.js, with made-up snapshots only.
 const test=require('node:test'),assert=require('node:assert/strict');
 const World=require('./static/keys/world.js'),Rules=require('./static/keys/rules.js'),Fight=require('./static/keys/fight.js'),Deck=require('./static/keys/deck.js'),Ground=require('./static/keys/ground.js');
 const coin=(id,rank,change,home,extra={})=>({id,name:id,rank,price:1,market_cap:1e12/Math.pow(rank,1.7),change_24h:change,labels:[],home,...extra});
-const snapshot=()=>({fetched_at:'2026-11-11T12:00:00Z',constellations:[{id:'ethereum',name:'Ethereum',supported:true},{id:'solana',name:'Solana',supported:true}],
- coins:[coin('bitcoin',1,7,null),coin('ethereum',2,-3,'ethereum'),coin('tether',3,.01,'ethereum',{labels:['Stablecoin']}),coin('solana',4,-25,'solana'),
-  coin('bonk',5,null,'solana'),coin('degen',6,.5,'ethereum'),coin('arbitrum',7,15,'ethereum')]});
+const snapshot=()=>({fetched_at:'2026-11-11T12:00:00Z',constellations:[{id:'glass-verge',name:'Glass Verge',supported:true},{id:'starherd-reach',name:'Starherd Reach',supported:true}],
+ coins:[coin('corvane',1,7,null),coin('elthera',2,-3,'glass-verge'),coin('harbren',3,.01,'glass-verge',{labels:['Port']}),coin('sunmere',4,-25,'starherd-reach'),
+  coin('brindle',5,null,'starherd-reach'),coin('dellin',6,.5,'glass-verge'),coin('orrin',7,15,'glass-verge')]});
 const STEP=1/60,face=(w,x,z)=>{w.yaw=Math.atan2(x-w.x,-(z-w.z));};
 const at=(run,id)=>run.state.flight.galaxy.systems.findIndex(s=>s.id===id);
 function goTo(run,index){
@@ -27,7 +27,7 @@ function land(run,id){
 }
 // A run docked with its carrier at the home world, the pilot out on the deck by a room's station.
 function atStation(rooms,station){
- const galaxy=World.build(snapshot(),5),run=Fight.createRun({galaxy,seed:77,at:galaxy.systems.findIndex(s=>s.id==='degen'),carrier:'degen'}),r=run.state;
+ const galaxy=World.build(snapshot(),5),run=Fight.createRun({galaxy,seed:77,at:galaxy.systems.findIndex(s=>s.id==='dellin'),carrier:'dellin'}),r=run.state;
  const d=r.dock.bay,s=r.flight.ship;Object.assign(s,{x:d.x+d.nx*6,y:d.y+d.ny*6,z:d.z+d.nz*6,vx:-d.nx*40,vy:-d.ny*40,vz:-d.nz*40});
  for(let i=0;i<30&&!r.docked;i++)run.step(.016,{fire:true});assert.equal(r.docked,true);
  run.setRooms(rooms);assert.equal(run.hatch(),"out");assert.ok(r.deck);
@@ -49,10 +49,10 @@ test('a sleep in the bunk: rested, once a run; again, it says so',()=>{
 test('well fed, every landing\'s jets carry a quarter more fuel; rested, every landing starts with the guard; neither, as before',()=>{
  assert.equal(Fight.MEAL.fuel,Ground.WALK.fuel*1.25);
  const galaxy=()=>World.build(snapshot(),5);
- const plain=Fight.createRun({galaxy:galaxy(),seed:77}),f0=land(plain,'degen');
+ const plain=Fight.createRun({galaxy:galaxy(),seed:77}),f0=land(plain,'dellin');
  assert.equal(f0.walker.fuelMost||Ground.WALK.fuel,Ground.WALK.fuel);assert.equal(f0.walker.fuel,Ground.WALK.fuel);assert.equal(f0.perks.guard,false);
  const run=Fight.createRun({galaxy:galaxy(),seed:77});run.state.fed=true;run.state.rested=true;
- const f=land(run,'degen');assert.equal(f.walker.fuelMost,Fight.MEAL.fuel);assert.equal(f.walker.fuel,Fight.MEAL.fuel);assert.equal(f.perks.guard,true);
+ const f=land(run,'dellin');assert.equal(f.walker.fuelMost,Fight.MEAL.fuel);assert.equal(f.walker.fuel,Fight.MEAL.fuel);assert.equal(f.perks.guard,true);
  // A jet cell picked up still gives its own, larger tank (this world and seed have one).
  const cell=f.cells.find(c=>c.kind==='jets');assert.ok(cell,'a jet cell on this landing');
  {const w=f.walker;Object.assign(w,{x:cell.x,z:cell.z+3,y:Ground.height(f.valley,cell.x,cell.z+3),away:true});face(w,cell.x,cell.z);
@@ -62,5 +62,5 @@ test('well fed, every landing\'s jets carry a quarter more fuel; rested, every l
  for(let i=0;i<120&&f.phase==='ground';i++){face(w,f.pad.hatch.x,f.pad.hatch.z);run.step(STEP,{thrust:true});}
  assert.notEqual(f.phase,'ground','back aboard');
  for(let i=0;i<3000&&r.fight;i++)run.step(STEP,{});assert.equal(r.fight,null,'the landing done');
- const again=land(run,'degen');assert.equal(again.walker.fuelMost,Fight.MEAL.fuel);assert.equal(again.walker.fuel,Fight.MEAL.fuel);assert.equal(again.perks.guard,true);
+ const again=land(run,'dellin');assert.equal(again.walker.fuelMost,Fight.MEAL.fuel);assert.equal(again.walker.fuel,Fight.MEAL.fuel);assert.equal(again.perks.guard,true);
 });

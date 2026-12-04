@@ -1,4 +1,4 @@
-// No Man's Keys (working title; docs/NO_MANS_KEYS.md): how the Taurus moves about its flight path, for the eye alone.
+// Wildwake (docs/WILDWAKE.md): how the Taurus moves about its flight path, for the eye alone.
 // The flight (static/keys/rules.js) says where the ship is and where its nose points. This adds what makes it look flown
 // rather than placed: it floats a little, never quite repeating; it banks into a turn and rolls level again after, a
 // little past and back; its nose leads a climb or a dive, lifts as it speeds up and dips as it slows; it trembles under

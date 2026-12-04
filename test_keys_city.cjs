@@ -1,44 +1,58 @@
-// No Man's Keys' coin cities (static/keys/city.js), without a browser: each world's city from its coin's exact id and
-// home chain, never its ticker or its move; the same city every time and whichever way the coin moved; standing beyond
-// the ridges' crest where the pilot can't walk, so the valley is just as it was; and colours that are the game's own,
-// clear of each coin's brand and of the gain, loss and warning colours.
+// Wildwake's cities (static/keys/city.js), without a browser: each world's city from its star's place in the galaxy and
+// its sector, never its weather; the same city every time and whichever way the wind blows; standing beyond the ridges'
+// crest where the pilot can't walk, so the valley is just as it was; and colours that are the game's own, clear of the
+// warning colours.
 const test=require('node:test');const assert=require('node:assert/strict');
-const C=require('./static/keys/city.js'),G=require('./static/keys/ground.js');
-const sys=(id,home=null,extra={})=>({id,coin:{id,name:id,symbol:extra.symbol||'',home,change:extra.change??1}});
+const C=require('./static/keys/city.js'),G=require('./static/keys/ground.js'),World=require('./static/keys/world.js');
+const sys=(id,home=null,extra={})=>({id,coin:{id,name:id,symbol:'',rank:extra.rank??99,home,change:extra.change??1}});
+// The three greatest stars, as a galaxy numbers them.
+const core=()=>sys('corvane',null,{rank:1}),second=()=>sys('elthera','glass-verge',{rank:2}),third=()=>sys('sunmere','starherd-reach',{rank:3});
 
-test('Bitcoin, Ethereum and Solana each have a city made by hand, by their exact id',()=>{
- assert.deepEqual(C.styleOf(sys('bitcoin')),{style:'vault',grand:true});
- assert.deepEqual(C.styleOf(sys('ethereum','ethereum')),{style:'lattice',grand:true});
- assert.deepEqual(C.styleOf(sys('solana','solana')),{style:'rail',grand:true});
- assert.equal(C.cityOf(sys('bitcoin')).landmark.kind,'monolith');
- assert.equal(C.cityOf(sys('ethereum','ethereum')).landmark.kind,'platforms');
- assert.equal(C.cityOf(sys('solana','solana')).landmark.kind,'loop');
+test('the three greatest stars each have a city made by hand, by their place in the galaxy',()=>{
+ assert.deepEqual(C.styleOf(core()),{style:'vault',grand:true});
+ assert.deepEqual(C.styleOf(second()),{style:'lattice',grand:true});
+ assert.deepEqual(C.styleOf(third()),{style:'rail',grand:true});
+ assert.equal(C.cityOf(core()).landmark.kind,'monolith');
+ assert.equal(C.cityOf(second()).landmark.kind,'platforms');
+ assert.equal(C.cityOf(third()).landmark.kind,'loop');
+ // In the game's own galaxy, whatever the weather: its first three systems, and no others.
+ for(const time of [0,5e11,1.8e12]){
+  const g=World.build(World.own(time),7);
+  assert.deepEqual(g.systems.slice(0,3).map(s=>C.styleOf(s)),[{style:'vault',grand:true},{style:'lattice',grand:true},{style:'rail',grand:true}]);
+  assert.ok(g.systems.slice(3).every(s=>!C.styleOf(s).grand));
+ }
 });
 
-test('every other coin has a smaller city in its home chain\'s style, never matched by its ticker',()=>{
- assert.deepEqual(C.styleOf(sys('jupiter','solana')),{style:'rail',grand:false});
- assert.deepEqual(C.styleOf(sys('pepe','ethereum')),{style:'lattice',grand:false});
- assert.deepEqual(C.styleOf(sys('aerodrome','base')),{style:'lattice',grand:false});
- assert.deepEqual(C.styleOf(sys('dogecoin')),{style:'vault',grand:false},'a chain of its own: a smaller vault');
- assert.deepEqual(C.styleOf(sys('some-token','tron')),{style:'spires',grand:false},'a chain with no city of its own: the spires');
- // A coin that shares a ticker with Bitcoin, or wraps it, isn't Bitcoin.
- assert.equal(C.styleOf(sys('wrapped-bitcoin','ethereum',{symbol:'BTC'})).grand,false);
- assert.equal(C.styleOf(sys('btc',null,{symbol:'BTC'})).grand,false);
+test('every other world has a smaller city in its sector\'s style, never matched by its name',()=>{
+ assert.deepEqual(C.styleOf(sys('tamsin','starherd-reach')),{style:'rail',grand:false});
+ assert.deepEqual(C.styleOf(sys('pelham','glass-verge')),{style:'lattice',grand:false});
+ assert.deepEqual(C.styleOf(sys('kessin','ursine-deep')),{style:'vault',grand:false});
+ assert.deepEqual(C.styleOf(sys('aerowen','ember-drift')),{style:'spires',grand:false});
+ assert.deepEqual(C.styleOf(sys('dapple')),{style:'vault',grand:false},'no sector: a smaller vault');
+ assert.deepEqual(C.styleOf(sys('some-world','far-shoal')),{style:'spires',grand:false},'a sector with no city of its own: the spires');
+ // Every sector of the game's own galaxy has a style, and the four between them use all four.
+ const g=World.build(World.own(0),3),styles=new Set(g.systems.slice(3).map(s=>C.styleOf(s).style));
+ assert.deepEqual([...styles].sort(),['lattice','rail','spires','vault']);
+ // A world that shares the core's name, or has no place in the list, isn't the core.
+ assert.equal(C.styleOf(sys('corvane',null,{rank:9})).grand,false);
+ assert.equal(C.styleOf({id:'corvane'}).grand,false);
  // A town or a grand city has its towers, but for the few left out of its streets.
- for(const [c,n] of [[C.cityOf(sys('jupiter','solana')),C.COUNT.town],[C.cityOf(sys('bitcoin')),C.COUNT.grand]]){
+ for(const [c,n] of [[C.cityOf(sys('tamsin','starherd-reach')),C.COUNT.town],[C.cityOf(core()),C.COUNT.grand]]){
   assert.ok(c.towers.length<=n&&c.towers.length>=n*.75,c.id+' '+c.towers.length);}
 });
 
-test('a city is the same every time, and whichever way its coin moved',()=>{
- for(const id of ['bitcoin','ethereum','jupiter','dogecoin']){
-  const up=C.cityOf(sys(id,id==='jupiter'?'solana':null,{change:24})),down=C.cityOf(sys(id,id==='jupiter'?'solana':null,{change:-24})),none=C.cityOf(sys(id,id==='jupiter'?'solana':null,{change:null}));
+test('a city is the same every time, and whichever way the wind blows',()=>{
+ // The three grand cities, a town in a sector and one with none.
+ for(const [id,home,rank] of [['corvane',null,1],['elthera','glass-verge',2],['sunmere','starherd-reach',3],['tamsin','starherd-reach',6],['dapple',null,5]]){
+  const up=C.cityOf(sys(id,home,{rank,change:24})),down=C.cityOf(sys(id,home,{rank,change:-24})),none=C.cityOf(sys(id,home,{rank,change:null}));
   assert.deepEqual(up,down,id);assert.deepEqual(up,none,id);
  }
- assert.notDeepEqual(C.cityOf(sys('jupiter','solana')).towers,C.cityOf(sys('bonk','solana')).towers,'two coins, two cities');
+ assert.notDeepEqual(C.cityOf(sys('tamsin','starherd-reach')).towers,C.cityOf(sys('brindle','starherd-reach')).towers,'two coins, two cities');
 });
 
 test('a city stands beyond the ridges\' crest, where the pilot can\'t walk, and on the valley\'s ground',()=>{
- for(const s of [sys('bitcoin'),sys('ethereum','ethereum'),sys('solana','solana'),sys('jupiter','solana'),sys('x','tron')]){
+ for(const s of [core(),second(),third(),sys('tamsin','starherd-reach'),sys('x','far-shoal')]){
+  if(s.coin.rank<=3)assert.equal(C.cityOf(s).grand,true,s.id);
   const c=C.cityOf(s),near=[...c.towers.map(t=>Math.hypot(t.x,t.z)-Math.max(t.w,t.depth)*.75),Math.hypot(c.landmark.x,c.landmark.z)-10];
   for(const d of near)assert.ok(d>G.VALLEY.edge,s.id+' '+d.toFixed(1));
   for(const t of c.towers)assert.ok(Math.abs(t.x)<300&&Math.abs(t.z)<300,s.id);
@@ -60,20 +74,20 @@ test('the colours are the game\'s own: no brand colours, and no gain, loss or wa
  }
 });
 
-test('nothing in a city reads the market, a price or a ticker, and nothing in it is worth money',()=>{
+test('nothing in a city reads a market, a price or a ticker, and nothing in it is worth money',()=>{
  const text=require('node:fs').readFileSync('static/keys/city.js','utf8').replace(/\/\/.*$/gm,'');
  assert.ok(!/\b(change|price|market_cap|symbol|ticker|usd|buy|sell|token)\b/i.test(text));
 });
 
 test('a pass leads out through the city: a street along each of the world\'s passes, with no tower, landmark or pylon in it',()=>{
  const G=require('./static/keys/ground.js'),W=require('./static/keys/world.js');
- const ids=[['bitcoin',null],['ethereum',null],['solana',null],['jupiter','solana'],['pepe','ethereum'],['dogecoin',null],['some-token','tron'],
-  ...Array.from({length:40},(_,i)=>['coin-'+i,['ethereum','solana','base',null,'tron'][i%5]])];
+ const ids=[['corvane',null,1],['elthera','glass-verge',2],['sunmere','starherd-reach',3],['tamsin','starherd-reach'],['pelham','glass-verge'],['dapple',null],['some-token','far-shoal'],
+  ...Array.from({length:40},(_,i)=>['coin-'+i,['glass-verge','starherd-reach','ember-drift',null,'far-shoal'][i%5]])];
  // Clear of a street's middle line by this much more than the thing's own size.
  // (sizes are kept to the centimetre, so a centimetre's allowance)
  const clear=(c,x,z,size)=>c.streets.every(s=>x*Math.cos(s.a)+z*Math.sin(s.a)<=0||Math.abs(-x*Math.sin(s.a)+z*Math.cos(s.a))>=C.STREET.clear+size-.01);
- for(const [id,home] of ids){
-  const c=C.cityOf(sys(id,home));
+ for(const [id,home,rank] of ids){
+  const c=C.cityOf(sys(id,home,{rank}));if(rank)assert.equal(c.grand,true,id);
   // The streets are the ground's own passes.
   assert.deepEqual(c.streets.map(s=>s.a),G.passesOf({id,seed:W.hash('valley:'+id)}).map(p=>p.a));
   assert.ok(c.streets.length>=2,id);
@@ -87,16 +101,24 @@ test('a pass leads out through the city: a street along each of the world\'s pas
 });
 
 test('the towers a street leaves standing are exactly where they always were',()=>{
- // Each city's first twelve towers as they were before the streets, read from the ground before the world opened up:
- // [x, z, width, depth, height, lit]. Every one is still there, the same to the last figure, or it stood in a street.
- const BEFORE={"bitcoin":[[-187.25983410684748,-176.86375139441384,18.01,20.04,37.86,0.385],[-177.2781336792856,-199.50182268532424,17,15.02,71.79,0.648],[-164.8766446410562,-226.2942498370683,19.69,18.31,32.6,0.484],[-139.57266773634856,-241.30500328430273,24.24,20.23,48.68,0.562],[-117.71219050151478,-249.29084527767236,20.22,19.88,48.75,0.514],[-90.58131024699453,-255.87944735317762,19.08,13.48,55.02,0.154],[-64.72867437600031,-254.49236027831918,21.02,19.97,33.88,0.319],[-49.94369811661113,-286.8971046828282,24.93,20.19,32.6,0.578],[-27.98023054357117,-249.67042017850892,16.41,15.85,35.2,0.915],[-8.682766656926535,-255.76146946007833,16.86,14.2,30.44,0.24],[21.523895255008348,-252.10744681408482,23.53,19.26,51.12,0.376],[42.29997906694137,-280.00388067208263,14.94,14.5,28.74,0.486]],"pepe":[[-248.60886657240295,-125.9302847444404,13.81,14.17,28.32,0.246],[-204.94431883684214,-155.58027304022198,16.78,19.04,43.81,0.195],[-191.65635345322121,-191.90907009635416,11.92,13.67,33.16,0.713],[-143.9764189513689,-220.32769205861823,15.08,15.82,41.85,0.067],[-99.80428358396651,-239.91421619433768,15.58,16.98,19.01,0.416],[-68.5325260270671,-248.6781679129451,17.49,16.5,22.74,0.673],[-28.297315353703304,-288.14465749208176,15.86,14.32,25.61,0.673],[8.717147883241125,-253.3969109887093,12.68,8.98,55.91,0.959],[59.71830021767599,-282.216011399799,16.94,17.98,21.01,0.717],[87.92531802578408,-265.79870410118536,16.61,15.56,27.88,0.985],[132.57175481276488,-256.0759890405623,15.16,14.71,41.6,0.789],[163.38995643169707,-222.33342548099043,14.58,15.6,47.66,0.378]]};
- for(const [id,home] of [['bitcoin',null],['pepe','ethereum']]){
-  const c=C.cityOf(sys(id,home));let kept=0;
-  for(const [x,z,w,depth,h,lit] of BEFORE[id]){
+ // Each city's towers as they'd stand with no streets, by the same draws in the same order: [x, z, width, depth,
+ // height, lit]. Every one is still there, the same to the last figure, or it stood in a street.
+ const TAU=Math.PI*2,before=(id,size)=>{
+  const own=World.random(World.hash('city:'+id)),n=C.COUNT[size],[lo,hi]=C.HEIGHT[size],[wlo,whi]=C.WIDTH[size],a0=own()*TAU,out=[];
+  for(let i=0;i<n;i++){
+   const a=a0+(i+.2+own()*.6)*TAU/n,far=own(),d=C.RING.from+far*(C.RING.to-C.RING.from);
+   const w=wlo+own()*(whi-wlo),h=lo+Math.pow(own(),1.4)*(hi-lo)*(1-.35*far),depth=w*(.7+own()*.5),lit=own();
+   out.push([Math.cos(a)*d,Math.sin(a)*d,+w.toFixed(2),+depth.toFixed(2),+h.toFixed(2),+lit.toFixed(3)]);
+  }
+  return out;
+ };
+ for(const [s,size] of [[core(),'grand'],[sys('pelham','glass-verge'),'town']]){
+  const c=C.cityOf(s),id=s.id;let kept=0,gone=0;
+  for(const [x,z,w,depth,h,lit] of before(id,size)){
    const now=c.towers.find(t=>t.x===x&&t.z===z);
    if(now){assert.deepEqual([now.w,now.depth,now.h,now.lit],[w,depth,h,lit],id+' tower at '+x+','+z);kept++;}
-   else assert.ok(C.inStreet(c,x,z,Math.hypot(w,depth)/2-.01),id+' tower gone from outside a street');
+   else{assert.ok(C.inStreet(c,x,z,Math.hypot(w,depth)/2-.01),id+' tower gone from outside a street');gone++;}
   }
-  assert.ok(kept>=8,id+' kept '+kept);
+  assert.equal(kept,c.towers.length,id);assert.ok(gone>0,id+' has a street through its towers');assert.ok(kept>=C.COUNT[size]*.75,id+' kept '+kept);
  }
 });

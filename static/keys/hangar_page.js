@@ -1,4 +1,4 @@
-// No Man's Keys (docs/NO_MANS_KEYS.md, "The hangar"): the hangar's screen. Design a ship slot by slot (a shape for
+// Wildwake (docs/WILDWAKE.md, "The hangar"): the hangar's screen. Design a ship slot by slot (a shape for
 // each, tuned by its sliders) and paint it any colour, see it turn in the preview, save it, share it as a code, and
 // fly it, in the Weapon tab tune the ship's weapon and fit it, and in the Sidearm tab choose and tune the sidearm carried
 // down to a landing. The parts and paint a run brings home are banked
@@ -319,7 +319,7 @@ export function createHangar({scene,still=false,kept,keep,run,pause,fitting=null
    grid.append(b);
   }
   panel.append(grid);
-  // What resources build (docs/NO_MANS_KEYS.md, "What resources build"): a component not owned yet that has a recipe is
+  // What resources build (docs/WILDWAKE.md, "What resources build"): a component not owned yet that has a recipe is
   // made here from what the mines have dug, from any worlds. Kept only once the device keeps it; otherwise nothing is
   // spent.
   const makes=fitting.makes?fitting.makes():{},have=fitting.resources?fitting.resources():0;

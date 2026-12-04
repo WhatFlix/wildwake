@@ -1,13 +1,13 @@
-// Gemini's bear types in No Man's Keys (docs/NO_MANS_KEYS.md, "Bears"; static/keys/fight.js): in a defence's waves after
+// Gemini's bear types in Wildwake (docs/WILDWAKE.md, "Bears"; static/keys/fight.js): in a defence's waves after
 // the first, a Grizzly from a severe storm rears up then charges, a Panda from level 3 splits into two cubs when turned,
 // and a Polar from a tempest phases out, a ring round it, and lasers pass through it then. By the storm's size only.
 const test=require('node:test');const assert=require('node:assert/strict');
 const World=require('./static/keys/world.js'),Rules=require('./static/keys/rules.js'),Fight=require('./static/keys/fight.js');
 
 const coin=(id,rank,change,home)=>({id,name:id,rank,price:1,market_cap:1e12/Math.pow(rank,1.7),change_24h:change,labels:[],home});
-// A labelled, made-up snapshot: the core stormy (7%), Ethereum breezy (-3%), Solana a tempest (-25%).
-const snapshot=(sign=1)=>({fetched_at:'2026-10-24T12:00:00Z',constellations:[{id:'ethereum',name:'Ethereum',supported:true},{id:'solana',name:'Solana',supported:true}],
- coins:[coin('bitcoin',1,sign*7,null),coin('ethereum',2,sign*-3,'ethereum'),coin('solana',4,sign*-25,'solana'),coin('degen',6,sign*.5,'ethereum')]});
+// A labelled, made-up snapshot: the core stormy (7%), Elthera breezy (-3%), Sunmere a tempest (-25%).
+const snapshot=(sign=1)=>({fetched_at:'2026-10-24T12:00:00Z',constellations:[{id:'glass-verge',name:'Glass Verge',supported:true},{id:'starherd-reach',name:'Starherd Reach',supported:true}],
+ coins:[coin('corvane',1,sign*7,null),coin('elthera',2,sign*-3,'glass-verge'),coin('sunmere',4,sign*-25,'starherd-reach'),coin('dellin',6,sign*.5,'glass-verge')]});
 const steps=(run,seconds,input={},dt=.016)=>{const events=[];for(let t=0;t<seconds-1e-9;t+=dt){run.step(dt,typeof input==='function'?input():input);events.push(...run.state.events);}return events;};
 const defence=(sign=1,seed=77)=>{const run=Fight.createRun({galaxy:World.build(snapshot(sign),5),seed});assert.equal(run.take('defend'),true);return run;};
 // A bear of a type, held where the test puts it, ahead of the ship, in the fight under way.
@@ -32,7 +32,7 @@ test('the types come by the storm\'s size only, in waves after the first: a Griz
 });
 
 test('a real tempest defence brings each type, says the first of each once, and the same run with every coin\'s move flipped brings the same bears',()=>{
- const fly=sign=>{const g=World.build(snapshot(sign),5),run=Fight.createRun({galaxy:g,seed:77,at:g.systems.findIndex(s=>s.id==='solana')});
+ const fly=sign=>{const g=World.build(snapshot(sign),5),run=Fight.createRun({galaxy:g,seed:77,at:g.systems.findIndex(s=>s.id==='sunmere')});
   assert.equal(run.state.flight.galaxy.systems[run.state.flight.system].storm.level,4);assert.equal(run.take('defend'),true);
   const f=run.state.fight,seen=[],events=[];
   // Clear each wave as it comes, so the waves go by: every bear there is turned to a bull at once.

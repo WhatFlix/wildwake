@@ -1,4 +1,4 @@
-// No Man's Keys (docs/NO_MANS_KEYS.md, "Your pilot's suit"): what the pilot wears on foot, chosen in the logbook beside
+// Wildwake (docs/WILDWAKE.md, "Your pilot's suit"): what the pilot wears on foot, chosen in the logbook beside
 // their name and kept on this device. Pure: the choices, a record made safe when it's read, and the colours the figure
 // (static/keys/pilot.js) is drawn in. It reads and sends nothing, and it's for the eye only: a suit changes nothing
 // about how the pilot walks, what they reach or what they hit, and it's worth nothing anywhere.

@@ -1,4 +1,4 @@
-// No Man's Keys (docs/NO_MANS_KEYS.md, "Your carrier"): the carrier's sheet, opened from its console on the hangar deck.
+// Wildwake (docs/WILDWAKE.md, "Your carrier"): the carrier's sheet, opened from its console on the hangar deck.
 // Name it, paint it and build rooms off its deck, paying with what the hangar has banked (static/keys/carrier.js has the
 // rules). The carrier is kept on this device under "carrier", and the bank under "hangar", as the hangar keeps it.
 //

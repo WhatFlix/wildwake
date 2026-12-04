@@ -1,13 +1,13 @@
 'use strict';
-// The fabricator's attachments (docs/NO_MANS_KEYS.md, "Wildwake, milestone 3: life aboard", "Building, at the
+// The fabricator's attachments (docs/WILDWAKE.md, "Wildwake, milestone 3: life aboard", "Building, at the
 // fabricator"): each a gain and a cost on the ship's own numbers, never the weapon's; a second fitting place with the
 // carrier's workshop; made from what the mines and veins dig. Pure: parts.js, home.js and fight.js, made-up data only.
 const test=require('node:test'),assert=require('node:assert/strict');
 const Rules=require('./static/keys/rules.js'),P=require('./static/keys/parts.js'),H=require('./static/keys/home.js'),Fight=require('./static/keys/fight.js'),World=require('./static/keys/world.js');
 const base={...Rules.FLY},close=(a,b)=>assert.ok(Math.abs(a-b)<1e-9,`${a} != ${b}`);
 const coin=(id,rank,change,home,extra={})=>({id,name:id,rank,price:1,market_cap:1e12/Math.pow(rank,1.7),change_24h:change,labels:[],home,...extra});
-const snapshot=()=>({fetched_at:'2026-11-11T12:00:00Z',constellations:[{id:'ethereum',name:'Ethereum',supported:true},{id:'solana',name:'Solana',supported:true}],
- coins:[coin('bitcoin',1,7,null),coin('ethereum',2,-3,'ethereum'),coin('tether',3,.01,'ethereum',{labels:['Stablecoin']}),coin('solana',4,-25,'solana'),coin('degen',6,.5,'ethereum')]});
+const snapshot=()=>({fetched_at:'2026-11-11T12:00:00Z',constellations:[{id:'glass-verge',name:'Glass Verge',supported:true},{id:'starherd-reach',name:'Starherd Reach',supported:true}],
+ coins:[coin('corvane',1,7,null),coin('elthera',2,-3,'glass-verge'),coin('harbren',3,.01,'glass-verge',{labels:['Port']}),coin('sunmere',4,-25,'starherd-reach'),coin('dellin',6,.5,'glass-verge')]});
 const changed=f=>Object.keys(base).filter(k=>Math.abs(f[k]-base[k])>1e-12).sort();
 
 test('each attachment changes only its own flight numbers, by its own amounts, and says its gain and cost',()=>{
@@ -35,9 +35,9 @@ test('one fitting place, or two with the workshop: both fitted, their gains and 
 });
 
 test('the home record makes each from what the mines and veins dug, once, largest piles first, and fits up to the places there are',()=>{
- let r=H.read(JSON.stringify({resources:{bitcoin:30,degen:10}}));
+ let r=H.read(JSON.stringify({resources:{corvane:30,dellin:10}}));
  for(const [id,n] of [['air_brakes',16],['tractor_beam',20]]){const o=H.make(r,id);assert.ok(!o.error,id);r=o.record;assert.ok(r.components.includes(id));}
- assert.deepEqual(r.resources,{degen:4},'bitcoin, the largest pile, first');
+ assert.deepEqual(r.resources,{dellin:4},'corvane, the largest pile, first');
  assert.equal(H.make(r,'afterburner').error,'short');assert.equal(H.make(r,'air_brakes').error,'owned');assert.equal(H.make(r,'heat_shield').error,'unknown');
  // Fitted: one place, then two with the workshop; only what's owned.
  r=H.fit(r,['air_brakes','tractor_beam','afterburner'],2);assert.deepEqual(H.fitted(r,2),['air_brakes','tractor_beam']);assert.deepEqual(H.fitted(r),['air_brakes']);
@@ -64,7 +64,7 @@ const fittedRun=(fitted,id)=>{const g=World.build(snapshot(),5);return Fight.cre
 
 test('in play, a tractor beam catches a pod 2 units beyond the plain ship\'s reach, which the plain ship misses',()=>{
  const caught=fitted=>{
-  const run=fittedRun(fitted,'degen'),r=run.state;assert.equal(run.take('salvage'),true,'salvage on offer');
+  const run=fittedRun(fitted,'dellin'),r=run.state;assert.equal(run.take('salvage'),true,'salvage on offer');
   const f=r.fight,s=r.flight.ship;f.bears.length=0;f.next=Infinity;s.vx=s.vy=s.vz=0;s.speed=0;
   // A pod as a cracked seam spills one, held still just ahead.
   const q=f.seams[0].pods[0],ahead=Rules.forward(s.yaw,s.pitch),R=Missions.MISSIONS.salvage.pod,d=R+Fight.SHIP.r+2;
@@ -77,7 +77,7 @@ test('in play, a tractor beam catches a pod 2 units beyond the plain ship\'s rea
 
 test('in play, a shield capacitor keeps the ship safe for 3 seconds after a hit, where the plain ship is safe for 2',()=>{
  const secondHit=fitted=>{
-  const run=fittedRun(fitted,'bitcoin'),r=run.state;assert.equal(run.take('defend'),true);
+  const run=fittedRun(fitted,'corvane'),r=run.state;assert.equal(run.take('defend'),true);
   const f=r.fight;f.next=0;f.waiting=0;f.wave=1;f.bears.length=0;
   const ram=()=>{const s=r.flight.ship;f.bears.length=0;f.bears.push({id:900+r.next++,x:s.x,y:s.y,z:s.z+1,vx:0,vy:0,vz:0,r:2,speed:0,axis:{x:0,y:1,z:0},wobble:0});};
   ram();let e=playSteps(run,.05);assert.equal(e.filter(x=>x.kind==='hit').length,1,'the first hit');
@@ -88,7 +88,7 @@ test('in play, a shield capacitor keeps the ship safe for 3 seconds after a hit,
 
 test('on foot, a shield capacitor keeps the pilot safe for 3 seconds after a guard takes a swipe, where it\'s 2 without',()=>{
  const after=fitted=>{
-  const run=fittedRun(fitted,'bitcoin'),r=run.state;assert.equal(run.take('land'),true);
+  const run=fittedRun(fitted,'corvane'),r=run.state;assert.equal(run.take('land'),true);
   const f=r.fight,b=f.beacon,s=r.flight.ship;
   Object.assign(s,{x:b.x+b.nx*12,y:b.y+b.ny*12,z:b.z+b.nz*12,vx:-b.nx*60,vy:-b.ny*60,vz:-b.nz*60});
   s.yaw=Math.atan2(-b.nx,b.nz);s.pitch=Math.max(-Rules.FLY.pitchMost,Math.min(Rules.FLY.pitchMost,Math.asin(-b.ny)));

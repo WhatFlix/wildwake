@@ -1,4 +1,4 @@
-// No Man's Keys (working title; docs/NO_MANS_KEYS.md): missions. What a system offers, where a storm run's gates, eye
+// Wildwake (docs/WILDWAKE.md): missions. What a system offers, where a storm run's gates, eye
 // and rocks lie, a salvage's wreck (where it hangs, its seams and the pods sealed behind them), a raid's mothership
 // (where it holds station, its generators, turrets, bay and core) and a landing's beacon (static/keys/ground.js has the
 // valley it leads down to). Pure and seeded like the rest: the same run, system and try always lay them out the same
@@ -11,7 +11,7 @@
 // - stormy ones offer a defence, a raid, a convoy to escort and a landing;
 // - severe ones offer a defence, a storm run, a raid and a convoy to escort, as they're too stormy to land on;
 // - tempest ones offer a defence, a storm run and a raid;
-// - a system whose storm grew in a market shift offers a bonus defence;
+// - a system whose storm grew when the weather changed offers a bonus defence;
 // - home offers the Long Haul, its freighter, till its last seam is open, whatever its weather, a quiet port too.
 // Quiet ports and uncharted systems offer none: a move that couldn't be read is never treated as calm.
 (function(root){
@@ -47,13 +47,13 @@ const MISSIONS={
  // pod behind each, and the seams cracked stay open from run to run (static/keys/home.js keeps them). The last frees the
  // heat shield. Its reward is a salvage's, shared out by the pods caught.
  haul:{name:"The Long Haul",seams:6,hits:6,pods:1,bears:2,reward:300,perLevel:100},
- // The Whale (docs/NO_MANS_KEYS.md, "The story"): one of URSA's harvesting ships, visiting one world a run, picked from
+ // The Whale (docs/WILDWAKE.md, "The story"): one of URSA's harvesting ships, visiting one world a run, picked from
  // the run's seed. Its harvesters each hold escape pods of people: shoot one open, catch its pods before the bear drones
  // take them, and before the Whale moves on, taking everyone left. It's never destroyed. The reward is shared out by the
  // people brought out, for each storm level, as a salvage's is.
  whale:{name:"The Whale",harvesters:5,hits:6,pods:2,bears:{1:3,2:4,3:5,4:6},seconds:75,reward:400,perLevel:150},
  land:{name:"Land and explore",caches:{0:3,1:4,2:5,3:6,4:7},perCache:50,reward:150,perLevel:100,down:5,out:1.5,climb:1.5,up:4.5},
- // Beyond the core (the story's ending, docs/NO_MANS_KEYS.md "The story"): offered at the core once the Starherd has
+ // Beyond the core (the story's ending, docs/WILDWAKE.md "The story"): offered at the core once the Starherd has
  // argued over what to do with URSA. A line of lights leads out beyond the core to URSA's heart, with its drones after
  // the ship. There the run waits for the pilot's choice. The same course every run, from the core alone.
  heart:{name:"Beyond the core",gates:4,spacing:130,gate:13,heart:34,depth:200,reward:800,bears:3},
@@ -205,7 +205,7 @@ function longHaul(sys,others=[]){
  }
  return {...centre,ax,up,side,hull,seams,pods:M.seams*M.pods,length,radius};
 }
-// The pilot's carrier (docs/NO_MANS_KEYS.md, "Your carrier"): the Starherd's moving refuge, made the pilot's own. It
+// The pilot's carrier (docs/WILDWAKE.md, "Your carrier"): the Starherd's moving refuge, made the pilot's own. It
 // hangs further out from the home world than the Long Haul, laid out from the home's coin id alone on a source of its
 // own, so it's the same carrier every run, clear of every star. Its bay opens from the middle of its starboard flank, a
 // ring to fly through. It's built to a mothership's lines, as the Starherd's carriers are taken from URSA's, so the scene

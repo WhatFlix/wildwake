@@ -1,4 +1,4 @@
-// No Man's Keys (working title; docs/NO_MANS_KEYS.md): a world's landing valley in 3D, drawn for a landing
+// Wildwake (docs/WILDWAKE.md): a world's landing valley in 3D, drawn for a landing
 // (static/keys/ground.js has its rules, and static/keys/fight.js the landing). It's for the eye alone and changes
 // nothing in a run.
 //
@@ -36,7 +36,7 @@ const LAND=Missions.MISSIONS.land,WALK=Ground.WALK;
 // The ground reaches this far each way from the pad, in squares of this many for each look; the sky is a dome this far
 // out, round the eye.
 const SIZE=300,GRID={high:200,phone:150,low:110},SKY=1800;
-// The world past the valley's own ground (docs/NO_MANS_KEYS.md, "Wildwake, milestone 2"): square tiles this wide, 16 to
+// The world past the valley's own ground (docs/WILDWAKE.md, "Wildwake, milestone 2"): square tiles this wide, 16 to
 // a side of the world, in three rings round the tile the eye is over, a point every so many metres near, in the middle
 // ring and far (5 metres near at every quality, so the valley's own ground and the tiles round it stay inside the frame
 // budget together); the valley's own ground covers the 4 by 4 tiles round the pad, and an edge hangs this far down from
@@ -283,7 +283,7 @@ export function createSurface(renderer,{quality="high",rich=true,shadow=0,still=
   cuff=new THREE.MeshStandardMaterial({color:"#6ee6ff",emissive:"#6ee6ff",emissiveIntensity:.7});
  tool.add(...heldTool({bone,grip,emitter,glove,sleeve,cuff}));
  tool.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});scene.add(tool);
- // The sidearm in the same hand (docs/NO_MANS_KEYS.md, "Sidearms", step 4; the models are static/keys/kitwright.js):
+ // The sidearm in the same hand (docs/WILDWAKE.md, "Sidearms", step 4; the models are static/keys/kitwright.js):
  // drawn in place of the cutter while it's the one in use, its grip where the cutter's is, and the cutter back for a
  // cache, a level site or a bear in the beam's reach. The cutter's barrel, shroud and light are hidden then; the glove,
  // cuff and sleeve stay. It's built again only when the design in hand changes. It recoils and flashes from the moment a

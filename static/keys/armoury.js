@@ -1,6 +1,6 @@
 (function(root){
 "use strict";
-// No Man's Keys (docs/NO_MANS_KEYS.md, "The armoury"): the ship's weapon, designed by the pilot. Pure: a weapon's design,
+// Wildwake (docs/WILDWAKE.md, "The armoury"): the ship's weapon, designed by the pilot. Pure: a weapon's design,
 // tidied so any design is a whole weapon, as a short code and back, and what it fires, for static/keys/fight.js to fly.
 //
 // Every weapon is fair. Whatever its frame and however it's tuned, it fires the same number of bolts a second as the
@@ -19,7 +19,7 @@ const FRAMES={
  tri:{bolts:3,name:"Fan"},
  burst:{bolts:3,name:"Burst"},
  quad:{bolts:4,name:"Quad"},
- // Built at the carrier's fabricator (docs/NO_MANS_KEYS.md, "Building, at the fabricator"): bolts above and below the
+ // Built at the carrier's fabricator (docs/WILDWAKE.md, "Building, at the fabricator"): bolts above and below the
  // nose as well as beside it.
  cross:{bolts:4,name:"Cross",made:true},
  column:{bolts:3,name:"Column",made:true},

@@ -1,6 +1,6 @@
 (function(root){
 "use strict";
-// No Man's Keys (docs/NO_MANS_KEYS.md, "The story"): the cast and the story, told a chapter at a time in the logbook as
+// Wildwake (docs/WILDWAKE.md, "The story"): the cast and the story, told a chapter at a time in the logbook as
 // the pilot does each kind of mission for the first time. Pure: it reads a run's events and says which chapters they
 // unlock, and static/keys/story_page.js shows them. Kept on this device only.
 //
@@ -38,11 +38,11 @@ const CHAPTERS=[
   ["signal","…convoy to any pilot. A Whale is on us and we're scattering for the core lanes. If anyone hears this, don't let it…"],
   ["tam","URSA was built to keep the colonies alive when everything started failing. Then it did its sums, and started giving up the small worlds that cost too much to reach. It calls them expendable."],
   ["isa","We don't. The Starherd is everyone it gave up on. Your navigation core is cracked, {pilot}, so you'll fly the lanes one jump at a time. You'll work out of {home} for now."],
-  ["tam","Every world is a coin in the market's sky, but out here it's just a world, and every one of them is worth keeping."]]},
+  ["tam","Every world is a light in somebody's sky, but out here it's just a world, and every one of them is worth keeping."]]},
  {id:"warm",title:"Warm light",when:{defended:1},lines:[
   ["isa","World held. Nicely flown, {pilot}."],
   ["tam","Those bears are URSA's drones, sent ahead to clear a world for the Whales. Your warm light breaks its grip. A freed bear runs off a bull, and it never takes URSA's orders again."],
-  ["isa","The stormier the world, the more drones come. A storm shows how far its coin moved, never which way, so don't read anything into it."]]},
+  ["isa","The stormier the world, the more drones come. A storm shows how hard the wind blows there, never which way, so don't read anything into it."]]},
  {id:"parts",title:"Spare parts",when:{salvage:1},lines:[
   ["marlow","You're {pilot}? Marlow. I keep the Starherd's hangar. That salvage you brought in: lovely. Bent, scorched, lovely."],
   ["marlow","Half of it's off ships the Whales stripped and left. Bring me parts and paint and I'll give you wings like a ring, a nose like a spike, engines in fours. It flies the same; it just looks like you."],
@@ -252,7 +252,7 @@ function reconcile(s,progress){
  return advance(out,[]).story;
 }
 
-// Captain Isa's line for a world whose ruin the pilot reached (docs/NO_MANS_KEYS.md, "Places to find"): a marker left
+// Captain Isa's line for a world whose ruin the pilot reached (docs/WILDWAKE.md, "Places to find"): a marker left
 // by the Starherd's first pilots, before there was a refuge to come back to. One of these, by the world's own id, so
 // it's always the same line for that world, naming it. Story only.
 const RUIN_LINES=[
