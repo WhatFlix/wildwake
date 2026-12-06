@@ -132,6 +132,10 @@ test('when the sky\'s picture never comes, the nebula stands in after eight seco
   Object.defineProperty(HTMLImageElement.prototype,'src',{configurable:true,get(){return d.get.call(this);},
    set(v){if(String(v).includes('/sky/')){window.skyLate=()=>d.set.call(this,v);return;}d.set.call(this,v);}});});
  const {errors}=await open(page,()=>snapshot(),'?quality=high');
+ // The wait is counted on the page's clock from the moment the scene is made, and that clock runs on with real time
+ // unless paused. Starting a run takes a couple of seconds here and three times that on CI's runners, which used up the
+ // eight seconds before the first look. So the clock is paused as soon as the page is up, and only this test moves it.
+ await page.clock.pauseAt(await page.evaluate(()=>Date.now()+100));
  await begin(page);await page.clock.fastForward(2000);await page.clock.runFor(100);
  expect((await view(page)).scene).toMatchObject({milkyWay:false,sky:false});
  // Skipped ahead, not drawn frame by frame: only the wait's own timer matters here.
