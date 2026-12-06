@@ -235,7 +235,7 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
    const cube=new THREE.WebGLCubeRenderTarget(Q.sky||512,{type:THREE.HalfFloatType}).fromEquirectangularTexture(renderer,map);map.dispose();
    let light=null;if(Q.sky){const pmrem=new THREE.PMREMGenerator(renderer);light=pmrem.fromCubemap(cube.texture);pmrem.dispose();}
    if(sky)sky.dispose();if(env)env.dispose();milky=cube;sky=Q.sky?cube:null;env=light;
-   scene.background=cube.texture;scene.backgroundIntensity=1.45;scene.environment=env?env.texture:null;
+   scene.background=cube.texture;scene.backgroundIntensity=.7;scene.environment=env?env.texture:null;
    cockpit.setSky(Q.sky?cube.texture:null,env?env.texture:null);picture="loaded";
   }catch(_){noPicture();}
  }

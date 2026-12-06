@@ -121,7 +121,8 @@ void main(){
  vCol=(cool+deep+warm)*.65;
  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
 }`;
-const MIST_FRAGMENT=`varying vec3 vCol;void main(){gl_FragColor=vec4(vCol,1.);}`;
+// The mist is kept faint (Seb, 6 December 2026): space stays dark, and the Milky Way's dust lanes keep their contrast.
+const MIST_FRAGMENT=`varying vec3 vCol;void main(){gl_FragColor=vec4(vCol*.2,1.);}`;
 export function deepSpaceBackdrop(seed=17){
  const group=new THREE.Group();
  // Subtle cosmic mist dome (BackSide, additive so the Milky Way's dust rifts stay sharp underneath).
