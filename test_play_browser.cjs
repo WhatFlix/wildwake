@@ -772,7 +772,10 @@ test('landed, Rover lowers the ramp and the rover rolls down it; it drives, the 
   Object.assign(s,{x:b.x+b.nx*3,y:b.y+b.ny*3,z:b.z+b.nz*3,vx:-b.nx*80,vy:-b.ny*80,vz:-b.nz*80});
   s.yaw=Math.atan2(-b.nx,b.nz);s.pitch=Math.max(-1.15,Math.min(1.15,Math.asin(-b.ny)));});
  await until(page,s=>s.fight.phase==='down');await landingAt(page,LAND_OUT);let now=await until(page,s=>s.fight.phase==='ground');
- await page.evaluate(()=>{const f=window.SebKeysView.run.state.fight;f.pack.next=Infinity;f.nextStrike=null;});
+ // Each run's seed is drawn fresh, so the buried cache lies somewhere new every time, and now and then within the reach
+ // of the rover's scanner at the foot of the ramp: then finding it is said over the ramp coming down. It's put well
+ // out of reach here, as this test isn't about the scanner.
+ await page.evaluate(()=>{const f=window.SebKeysView.run.state.fight;f.pack.next=Infinity;f.nextStrike=null;f.buried.x=f.walker.x+400;f.buried.z=f.walker.z;});
  // By the ship, the Rover button stands where Next and Jump were; the ramp's folded up and no rover's drawn.
  await expect(page.locator('#keys-rover')).toBeVisible();await expect(page.locator('#keys-rover')).toHaveText('Rover');
  await expect(page.locator('#keys-jump')).toBeHidden();await expect(page.locator('#keys-choose')).toBeHidden();
