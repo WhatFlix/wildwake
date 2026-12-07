@@ -21,6 +21,7 @@ import {RenderPass} from "../vendor/three-addons/postprocessing/RenderPass.js";
 import {ShaderPass} from "../vendor/three-addons/postprocessing/ShaderPass.js";
 import {UnrealBloomPass} from "../vendor/three-addons/postprocessing/UnrealBloomPass.js";
 import {OutputPass} from "../vendor/three-addons/postprocessing/OutputPass.js";
+import {generatePlanetMaps} from "./worlds.js";
 
 export const QUALITY={
  high:{bloom:true,samples:4,sky:768,strength:.6,rich:true,shadow:1024},
@@ -105,6 +106,50 @@ export function constellations(r){
  }
  return out;
 }
+// Deep-space starfield and a whisper of cosmic colour layered additively over ESA's Gaia Milky Way sky so space
+// reads rich, deep and alive without modifying the Gaia file itself (CC BY-SA 3.0 IGO; docs/CREDITS.md).
+// Computed per vertex on a smooth dome (zero per-pixel trig/noise) so phones and software WebGL stay fast.
+const MIST_VERTEX=`varying vec3 vCol;
+void main(){
+ vec3 d=normalize(position);
+ float band=exp(-pow(d.y*2.5+.25*sin(d.x*2.1+d.z*1.7),2.));
+ float n=.5+.26*sin(d.x*3.1+d.z*2.3)+.14*cos(d.y*5.2-d.x*4.1)+.10*sin(d.z*6.4+d.y*3.7);
+ float w=.5+.24*cos(d.x*4.7-d.z*3.9+n*2.2)+.16*sin(d.y*6.3+d.z*5.1)+.10*cos(d.x*8.1+d.y*4.3);
+ vec3 cool=vec3(.02,.19,.28)*smoothstep(.35,.82,n)*(.35+.65*band);
+ vec3 deep=vec3(.07,.05,.24)*smoothstep(.30,.85,w)*(.45+.55*band);
+ vec3 warm=vec3(.24,.13,.06)*smoothstep(.58,.92,n*w)*band;
+ vCol=(cool+deep+warm)*.65;
+ gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+}`;
+// The mist is kept faint (Seb, 6 December 2026): space stays dark, and the Milky Way's dust lanes keep their contrast.
+const MIST_FRAGMENT=`varying vec3 vCol;void main(){gl_FragColor=vec4(vCol*.2,1.);}`;
+export function deepSpaceBackdrop(seed=17){
+ const group=new THREE.Group();
+ // Subtle cosmic mist dome (BackSide, additive so the Milky Way's dust rifts stay sharp underneath).
+ const mist=new THREE.Mesh(new THREE.SphereGeometry(5200,48,28),new THREE.ShaderMaterial({
+  vertexShader:MIST_VERTEX,fragmentShader:MIST_FRAGMENT,side:THREE.BackSide,depthWrite:false,transparent:true,blending:THREE.AdditiveBlending}));
+ mist.renderOrder=-20;group.add(mist);
+ // 2,400 crisp astronomical stars across the whole sky, gently denser along the galactic band.
+ const N=2400,pos=new Float32Array(N*3),col=new Float32Array(N*3);
+ let s=(seed>>>0)||1;const rand=()=>(s=(Math.imul(s,1664525)+101394223)>>>0)/4294967296;
+ const palette=[[0.72,0.88,1.0],[0.62,0.95,1.0],[1.0,0.96,0.86],[1.0,0.84,0.62],[0.86,0.82,1.0]];
+ for(let i=0;i<N;i++){
+  const u=rand()*Math.PI*2;
+  let y=rand()*2-1;
+  if(rand()<.45)y*=y*Math.sign(y)*.48; // denser near the galactic equator
+  const r=Math.sqrt(Math.max(0,1-y*y)),R=5000;
+  pos[i*3]=Math.cos(u)*r*R;pos[i*3+1]=y*R;pos[i*3+2]=Math.sin(u)*r*R;
+  const tint=palette[Math.floor(rand()*palette.length)],mag=.38+Math.pow(rand(),2.6)*1.35;
+  col[i*3]=tint[0]*mag;col[i*3+1]=tint[1]*mag;col[i*3+2]=tint[2]*mag;
+ }
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute("position",new THREE.BufferAttribute(pos,3));geo.setAttribute("color",new THREE.BufferAttribute(col,3));
+ const stars=new THREE.Points(geo,new THREE.PointsMaterial({size:2.4,sizeAttenuation:false,vertexColors:true,transparent:true,opacity:.95,
+  blending:THREE.AdditiveBlending,depthWrite:false}));
+ stars.frustumCulled=false;stars.renderOrder=-19;group.add(stars);
+ return group;
+}
+
 // Draw the nebula sky once into a cube map: the sky a run has when the Milky Way's picture can't be had. The seed turns
 // the noise, places the two clouds and the constellations, so each such run's sky differs.
 export function bakeSky(renderer,size,seed=1){
@@ -158,18 +203,224 @@ export function corona(colour,size){
  return mesh;
 }
 
-// A world's atmosphere: a rim of light round its edge, brightest on the side facing its star.
-const ATMOSPHERE_VERTEX=`varying vec3 vNormal;varying vec3 vView;
-void main(){vec4 p=modelViewMatrix*vec4(position,1.);vec3 n=normalMatrix*normal;vNormal=n/length(n);vView=-p.xyz/length(p.xyz);gl_Position=projectionMatrix*p;}`;
-const ATMOSPHERE_FRAGMENT=`varying vec3 vNormal;varying vec3 vView;uniform vec3 colour;uniform vec3 sun;
+// A world's atmosphere (docs/PLAN.md, "Worlds"): a back-face scattering shell that peaks right at the planet's
+// horizon and decays smoothly into space with no hard edge. Blue Rayleigh scatter lights the day limb, a warm
+// red-orange band wraps the sunset terminator, and forward Mie scatter lifts the backlit crescent.
+const ATMOSPHERE_VERTEX=`varying vec3 vWorldPos;
+void main(){vec4 w=modelMatrix*vec4(position,1.);vWorldPos=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
+const ATMOSPHERE_FRAGMENT=`varying vec3 vWorldPos;
+uniform vec3 uDay;uniform vec3 uSunset;uniform vec3 uCentre;uniform vec3 uSunDir;
+uniform float uRadius;uniform float uScale;uniform float uDensity;uniform float uLight;
 void main(){
- float rim=pow(1.-max(dot(vNormal,vView),0.),3.),lit=.12+.88*smoothstep(-.25,.6,dot(vNormal,sun));
- gl_FragColor=vec4(colour*rim*lit*2.2,1.);
+ vec3 ro=cameraPosition-uCentre,rd=normalize(vWorldPos-cameraPosition);
+ float camDist=length(ro),b=dot(ro,rd);
+ if(b>=0.)discard;
+ vec3 closest=ro-rd*b;
+ float d=length(closest),shell=uRadius*(uScale-1.);
+ float alt=clamp((d-uRadius)/max(.001,shell),0.,1.);
+ float glow=exp(-alt*5.6)*smoothstep(1.,.42,alt)*smoothstep(uRadius*1.02,uRadius*1.2,camDist);
+ vec3 limb=normalize(closest);
+ float s=dot(limb,uSunDir);
+ float day=smoothstep(-.14,.48,s);
+ float sunset=exp(-pow((s+.02)/.21,2.));
+ float mie=pow(max(dot(rd,uSunDir),0.),7.)*smoothstep(-.48,.18,s)*.72;
+ vec3 col=(uDay*day*1.25+uSunset*(sunset*1.35+mie))*glow*uDensity*uLight;
+ gl_FragColor=vec4(col,1.);
 }`;
-export function atmosphere(colour,radius){
+export function atmosphere(colour,radius,{sunset="#ff622b",density=1,scale=1.11,centre=new THREE.Vector3(),sunDir=new THREE.Vector3(0,0,1)}={}){
+ const dayCol=Array.isArray(colour)?new THREE.Color(colour[0],colour[1],colour[2]):new THREE.Color(colour);
+ const sunCol=Array.isArray(sunset)?new THREE.Color(sunset[0],sunset[1],sunset[2]):new THREE.Color(sunset);
  const material=new THREE.ShaderMaterial({vertexShader:ATMOSPHERE_VERTEX,fragmentShader:ATMOSPHERE_FRAGMENT,transparent:true,depthWrite:false,
-  blending:THREE.AdditiveBlending,uniforms:{colour:{value:new THREE.Color(colour)},sun:{value:new THREE.Vector3(0,0,1)}}});
- return new THREE.Mesh(new THREE.SphereGeometry(radius*1.07,48,28),material);
+  side:THREE.BackSide,blending:THREE.AdditiveBlending,
+  uniforms:{uDay:{value:dayCol},uSunset:{value:sunCol},uCentre:{value:centre.clone()},uSunDir:{value:sunDir.clone().normalize()},
+   uRadius:{value:radius},uScale:{value:scale},uDensity:{value:density},uLight:{value:1}}});
+ return new THREE.Mesh(new THREE.SphereGeometry(radius*scale,48,28),material);
+}
+
+// Wrap a pure RGBA pixel buffer from worlds.js into a seamless equirectangular DataTexture.
+function dataTex(bytes,w,h){
+ const t=new THREE.DataTexture(bytes,w,h,THREE.RGBAFormat);
+ t.wrapS=THREE.RepeatWrapping;t.wrapT=THREE.ClampToEdgeWrapping;
+ t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;
+ t.generateMipmaps=true;t.needsUpdate=true;return t;
+}
+export function planetTextures(sys,{quality="high"}={}){
+ const w=quality==="high"?512:256,h=quality==="high"?256:128;
+ const baked=generatePlanetMaps(sys,w,h);
+ return {profile:baked.profile,albedo:dataTex(baked.albedo,w,h),normal:dataTex(baked.normal,w,h),
+  night:dataTex(baked.night,w,h),clouds:dataTex(baked.clouds,w,h)};
+}
+
+// A realistic planet's surface (docs/PLAN.md, "Worlds"): tangent-space terrain relief, sunlit ocean glints, a truly
+// dark night side lit by coastal cities where people live, moving cloud shadows cast from the cloud deck along the
+// star's ray, sunset terminator warming, atmospheric limb scatter and ring shadows on ringed worlds.
+const emptyBand=()=>{const t=new THREE.DataTexture(new Uint8Array([0,0,0,0]),1,1,THREE.RGBAFormat);t.needsUpdate=true;return t;};
+const WORLD_VERTEX=`varying vec2 vUv;varying vec3 vObjPos;varying vec3 vObjNormal;varying vec3 vWorldPos;varying vec3 vWorldNormal;varying vec3 vWorldTangent;varying vec3 vWorldBitangent;
+void main(){
+ vUv=uv;vObjPos=position;vObjNormal=normalize(normal);
+ vec3 tObj=cross(vec3(0.,1.,0.),vObjNormal);
+ float tLen=length(tObj);
+ tObj=tLen>.001?tObj/tLen:vec3(0.,0.,1.);
+ vec3 bObj=cross(vObjNormal,tObj);
+ mat3 m3=mat3(modelMatrix);
+ vWorldNormal=normalize(m3*vObjNormal);
+ vWorldTangent=normalize(m3*tObj);
+ vWorldBitangent=normalize(m3*bObj);
+ vec4 w=modelMatrix*vec4(position,1.);vWorldPos=w.xyz;
+ gl_Position=projectionMatrix*viewMatrix*w;
+}`;
+const WORLD_FRAGMENT=`varying vec2 vUv;varying vec3 vObjPos;varying vec3 vObjNormal;varying vec3 vWorldPos;varying vec3 vWorldNormal;varying vec3 vWorldTangent;varying vec3 vWorldBitangent;
+uniform sampler2D uAlbedo;uniform sampler2D uNormal;uniform sampler2D uNight;uniform sampler2D uClouds;
+uniform vec3 uSun;uniform vec3 uSunLocal;uniform vec3 uStarColour;uniform vec3 uDayAtmo;uniform vec3 uSunset;
+uniform float uAtmoDensity;uniform float uCloudHeight;uniform float uCloudSpin;uniform float uLight;
+uniform float uHasRings;uniform sampler2D uRingBands;uniform vec3 uRingCentre;uniform vec3 uRingAxis;uniform float uRingInner;uniform float uRingOuter;
+const float PI=3.14159265;const float TAU=6.2831853;
+float h3(vec3 p){p=fract(p*.3183099+vec3(.71,.113,.419));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
+ return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),
+  mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+void main(){
+ vec3 Ng=normalize(vWorldNormal),T=normalize(vWorldTangent),B=normalize(vWorldBitangent);
+ vec3 L=normalize(uSun-vWorldPos),V=normalize(cameraPosition-vWorldPos);
+ float ndlG=dot(Ng,L),ndv=max(dot(Ng,V),0.);
+
+ vec4 alb=texture2D(uAlbedo,vUv);
+ vec3 base=pow(alb.rgb,vec3(2.2));
+ float ocean=alb.a;
+ vec3 pLoc=normalize(vObjPos);
+ float dayGate=smoothstep(-.06,.10,ndlG);
+ // Fine procedural surface grain so sunlit continents stay crisp up close (skipped on oceans and night side).
+ if(ocean<.98&&dayGate>.01){
+  float micro=n3(pLoc*42.)*.65+n3(pLoc*96.)*.35;
+  base*=mix(.86+.28*micro,1.,ocean);
+ }
+ vec3 nTex=texture2D(uNormal,vUv).rgb*2.-1.;
+ vec3 Nland=normalize(T*nTex.x+B*nTex.y+Ng*nTex.z);
+ vec3 N=normalize(mix(Nland,Ng,ocean));
+
+ // Cloud shadow: trace from this surface point toward the star until the ray pierces the cloud deck.
+ vec3 lLoc=normalize(uSunLocal);
+ float ndlLoc=dot(pLoc,lLoc),cShadow=1.;
+ if(ndlLoc>.01){
+  float tHit=-ndlLoc+sqrt(ndlLoc*ndlLoc+(uCloudHeight*uCloudHeight-1.));
+  vec3 q=normalize(pLoc+lLoc*tHit);
+  float phiC=atan(q.z,-q.x);if(phiC<0.)phiC+=TAU;
+  vec2 cUv=vec2(fract(phiC/TAU-uCloudSpin),1.-acos(clamp(q.y,-1.,1.))/PI);
+  float cA=texture2D(uClouds,cUv).a;
+  cShadow=1.-.76*cA*smoothstep(.01,.14,ndlLoc);
+ }
+
+ // Ring shadow on ringed worlds.
+ float rShadow=1.;
+ if(uHasRings>.5&&dayGate>.01){
+  float k=dot(uRingAxis,L);
+  if(abs(k)>.001){
+   float t=dot(uRingCentre-vWorldPos,uRingAxis)/k;
+   if(t>0.){
+    float across=(length(vWorldPos+L*t-uRingCentre)-uRingInner)/(uRingOuter-uRingInner);
+    if(across>0.&&across<1.)rShadow=1.-.85*texture2D(uRingBands,vec2(across,.5)).a;
+   }
+  }
+ }
+ float shadow=cShadow*rShadow;
+
+ // Day illumination with a crisp sunset terminator band and a deep obsidian night side.
+ float diff=max(dot(N,L),0.);
+ float twilight=exp(-pow((ndlG-.02)/.13,2.));
+ vec3 sunCol=mix(uStarColour,uSunset*1.25,twilight*.52)*uLight;
+ vec3 col=base*sunCol*(diff*dayGate*shadow*1.32);
+ col+=base*(vec3(.004,.007,.015)+uDayAtmo*.04*smoothstep(-.18,.50,ndlG))*uLight;
+
+ // Sunlit ocean specular glint + subtle orbital wave sparkle, cut sharply at every coastline and cloud shadow.
+ if(ocean>.02&&dayGate>.01){
+  vec3 H=normalize(L+V);
+  float ndh=max(dot(Ng,H),0.);
+  float wave=.86+.28*n3(pLoc*130.);
+  float spec=(pow(ndh,90.)*1.45+pow(ndh,18.)*.24)*wave;
+  float fres=pow(1.-ndv,4.)*.20*dayGate;
+  col+=sunCol*(spec+fres)*ocean*dayGate*shadow;
+ }
+
+ // Night-side city lights: pinpoint urban clusters & glowing coastal beads, veiled softly under clouds.
+ float nightMask=smoothstep(.08,-.16,ndlG);
+ vec3 cityMap=texture2D(uNight,vUv).rgb;
+ float urban=max(cityMap.r,max(cityMap.g,cityMap.b));
+ if(urban>.01&&nightMask>.001){
+  float cAbove=texture2D(uClouds,vec2(fract(vUv.x-uCloudSpin),vUv.y)).a;
+  float dots=smoothstep(.42,.86,n3(pLoc*92.));
+  float fine=smoothstep(.50,.92,n3(pLoc*210.));
+  float hubs=smoothstep(.38,.82,urban);
+  float sparkle=.22+.95*dots+.90*fine*smoothstep(.15,.6,urban)+.75*hubs;
+  vec3 warm=mix(vec3(1.,.64,.24),vec3(1.,.90,.66),clamp(hubs+fine*.5,0.,1.));
+  col+=warm*pow(urban,1.35)*sparkle*1.45*nightMask*(1.-.68*cAbove);
+ }
+
+ // Atmospheric aerial perspective on the planet limb: blue day rim, tight red-orange sunset edge.
+ float limb=pow(1.-ndv,3.4);
+ float dayRim=smoothstep(-.10,.46,ndlG);
+ float termRim=exp(-pow((ndlG-.01)/.17,2.));
+ col+=(uDayAtmo*dayRim*.76+uSunset*termRim*.95)*limb*uAtmoDensity*uLight;
+
+ gl_FragColor=vec4(col,1.);
+}`;
+export function worldMaterial(maps,{starColour,sun,centre,hasRings=false,ringBands=null,ringAxis=new THREE.Vector3(0,1,0),ringInner=1,ringOuter=2}){
+ const p=maps.profile;
+ return new THREE.ShaderMaterial({vertexShader:WORLD_VERTEX,fragmentShader:WORLD_FRAGMENT,
+  uniforms:{
+   uAlbedo:{value:maps.albedo},uNormal:{value:maps.normal},uNight:{value:maps.night},uClouds:{value:maps.clouds},
+   uSun:{value:sun.clone()},uSunLocal:{value:new THREE.Vector3(1,0,0)},uStarColour:{value:starColour.clone()},
+   uDayAtmo:{value:new THREE.Color(p.atmosphere.day[0],p.atmosphere.day[1],p.atmosphere.day[2])},
+   uSunset:{value:new THREE.Color(p.atmosphere.sunset[0],p.atmosphere.sunset[1],p.atmosphere.sunset[2])},
+   uAtmoDensity:{value:p.atmosphere.density},uCloudHeight:{value:p.clouds.height},uCloudSpin:{value:0},uLight:{value:1},
+   uHasRings:{value:hasRings?1:0},uRingBands:{value:ringBands||emptyBand()},uRingCentre:{value:centre.clone()},
+   uRingAxis:{value:ringAxis.clone()},uRingInner:{value:ringInner},uRingOuter:{value:ringOuter},
+  }});
+}
+
+// A cloud deck lit by the star: crisp white on the day side, sunset gold across the terminator, dark on the night side,
+// and darkened where the planet's rings cast a shadow across it.
+const CLOUD_VERTEX=`varying vec2 vUv;varying vec3 vObjPos;varying vec3 vWorldPos;varying vec3 vWorldNormal;
+void main(){vUv=uv;vObjPos=position;vWorldNormal=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);vWorldPos=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
+const CLOUD_FRAGMENT=`varying vec2 vUv;varying vec3 vObjPos;varying vec3 vWorldPos;varying vec3 vWorldNormal;
+uniform sampler2D uMap;uniform vec3 uSun;uniform vec3 uStarColour;uniform vec3 uSunset;uniform float uLight;
+uniform float uHasRings;uniform sampler2D uRingBands;uniform vec3 uRingCentre;uniform vec3 uRingAxis;uniform float uRingInner;uniform float uRingOuter;
+float h3(vec3 p){p=fract(p*.3183099+vec3(.71,.113,.419));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
+ return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),
+  mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+void main(){
+ float baseA=texture2D(uMap,vUv).a;
+ if(baseA<.01)discard;
+ // Fine wispy cloud edges up close without adding CPU baking cost.
+ vec3 p=normalize(vObjPos);
+ float wisp=n3(p*24.)*.65+n3(p*54.)*.35;
+ float a=clamp(baseA*(.72+.55*wisp)-.08*(1.-baseA),0.,1.);
+ if(a<.01)discard;
+ vec3 N=normalize(vWorldNormal),L=normalize(uSun-vWorldPos);
+ float ndl=dot(N,L);
+ float rShadow=1.;
+ if(uHasRings>.5){
+  float k=dot(uRingAxis,L);
+  if(abs(k)>.001){
+   float t=dot(uRingCentre-vWorldPos,uRingAxis)/k;
+   if(t>0.){
+    float across=(length(vWorldPos+L*t-uRingCentre)-uRingInner)/(uRingOuter-uRingInner);
+    if(across>0.&&across<1.)rShadow=1.-.85*texture2D(uRingBands,vec2(across,.5)).a;
+   }
+  }
+ }
+ // Keep day cloud tops crisp and below the 0.9 bloom threshold; warm golden-peach at sunset, dark at night.
+ float day=smoothstep(-.08,.36,ndl);
+ float twilight=exp(-pow((ndl-.02)/.15,2.));
+ vec3 col=mix(uStarColour,uSunset*1.15,twilight*.58)*(day*.78*rShadow+.002)*uLight;
+ gl_FragColor=vec4(col,a*.84*smoothstep(-.22,.06,ndl));
+}`;
+export function cloudMaterial(map,{starColour,sunset,sun,centre,hasRings=false,ringBands=null,ringAxis=new THREE.Vector3(0,1,0),ringInner=1,ringOuter=2}){
+ const sunCol=Array.isArray(sunset)?new THREE.Color(sunset[0],sunset[1],sunset[2]):new THREE.Color(sunset);
+ return new THREE.ShaderMaterial({vertexShader:CLOUD_VERTEX,fragmentShader:CLOUD_FRAGMENT,transparent:true,depthWrite:false,
+  uniforms:{uMap:{value:map},uSun:{value:sun.clone()},uStarColour:{value:starColour.clone()},uSunset:{value:sunCol},uLight:{value:1},
+   uHasRings:{value:hasRings?1:0},uRingBands:{value:ringBands||emptyBand()},uRingCentre:{value:centre.clone()},
+   uRingAxis:{value:ringAxis.clone()},uRingInner:{value:ringInner},uRingOuter:{value:ringOuter}}});
 }
 
 // A layer of cloud for a world, drawn once on a small canvas from the world's own seed: soft streaks along its

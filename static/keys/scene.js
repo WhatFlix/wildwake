@@ -47,8 +47,8 @@
 // don't tumble. A mothership's shield and cells don't pulse, it doesn't burn as it breaks up (its lights dim instead),
 // and its blast doesn't spread, only glowing and fading where it was.
 import * as THREE from "../vendor/three.module.min.js";
-import {QUALITY,qualityFor,bakeSky,createPost,corona,atmosphere,cloudTexture,rimMaterial,spikeTexture,rockGeometry,headlights,wreckParts,mothershipParts,ribbon,
- ringBands,ringGeometry,ringMaterial,ringShadow,moonTexture} from "./look.js";
+import {QUALITY,qualityFor,bakeSky,deepSpaceBackdrop,createPost,corona,atmosphere,planetTextures,worldMaterial,cloudMaterial,rimMaterial,spikeTexture,rockGeometry,headlights,wreckParts,mothershipParts,ribbon,
+ ringBands,ringGeometry,ringMaterial,moonTexture} from "./look.js";
 import {createCockpit,COCKPIT_FOV} from "./cockpit.js";
 import {createSurface} from "./surface.js";
 import {createDeckView,placeBayCamera,renderBayLayers} from "./hangar_bay.js";
@@ -215,6 +215,8 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
  const deckScene=()=>{if(!deckView){deckView=createDeckView(renderer,{rich:Q.rich,shadow:Q.shadow,still,ship:deckShip,carrier:carrierMade,figure:buildCrew});deckView.setCrew(crewAboard);}return deckView;};
  // The crew aboard the carrier (static/keys/crew.js), drawn on the deck.
  function setCrew(list){crewAboard=Array.isArray(list)?list:[];deckView?.setCrew(crewAboard);}
+ // Deep-space starfield & subtle cosmic colour layered over the Gaia Milky Way so space feels luminous and deep.
+ const backdrop=Q.sky?deepSpaceBackdrop(17):null;if(backdrop)scene.add(backdrop);
  // A veil over the view in space, as the ship dives into its world's air and comes back out of it.
  const veil=new THREE.Mesh(new THREE.PlaneGeometry(4,4),new THREE.MeshBasicMaterial({color:"#ffffff",transparent:true,opacity:0,depthTest:false,depthWrite:false}));
  veil.position.z=-.3;veil.renderOrder=1000;veil.visible=false;camera.add(veil);
@@ -370,33 +372,46 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
    halo.scale.setScalar(radius*7);group.add(halo);}
   // The world sits where World.worldAt says, the same way out in every run, so the fight is fought round it. It turns
   // on its own axis, tilted as its seed says, but a ringed world leans towards its star, so the star lights its rings.
-  // Where the look is rich, the world's own pattern gives its surface a little relief.
-  const surface=worldTexture(s),at=World.worldAt(s),centre=new THREE.Vector3(at.x,at.y,at.z),pivot=new THREE.Group();
+  // Where the look is rich, it carries terrain relief, sunlit oceans, a dark night side with city lights where people
+  // live, a scattering atmosphere with a sunset edge and clouds that cast shadows across the ground.
+  const at=World.worldAt(s),centre=new THREE.Vector3(at.x,at.y,at.z),star=new THREE.Vector3(s.x,s.y,s.z),pivot=new THREE.Group();
   pivot.position.set(at.x-s.x,at.y-s.y,at.z-s.z);
   const toStar=pivot.position.clone().negate().normalize(),side=new THREE.Vector3(0,1,0).cross(toStar).normalize();
   if(s.world.rings)pivot.quaternion.setFromAxisAngle(side,(s.world.tilt<0?-1:1)*(.38+.6*Math.abs(s.world.tilt)));
   else pivot.rotation.z=s.world.tilt;
   group.add(pivot);
-  const world=new THREE.Mesh(new THREE.SphereGeometry(at.r,64,36),new THREE.MeshStandardMaterial({map:surface,roughness:.9,metalness:0,
-   ...(Q.rich?{bumpMap:surface,bumpScale:1.6}:{})}));
-  pivot.add(world);
-  // A thin atmosphere, lit on the side facing the star, and a layer of cloud turning a little faster than the ground.
-  let clouds=null;
-  if(Q.rich){
-   const air=atmosphere(`hsl(${s.world.hue},70%,70%)`,at.r);air.position.copy(pivot.position);group.add(air);group.userData.air=air;
-   clouds=new THREE.Mesh(new THREE.SphereGeometry(at.r*1.015,48,28),new THREE.MeshStandardMaterial({map:cloudTexture(World.random(World.hash(s.id)+11)),
-    transparent:true,depthWrite:false,roughness:1,metalness:0,envMapIntensity:0}));
-   pivot.add(clouds);group.userData.clouds=clouds;
-  }
-  // Rings like Saturn's for a coin of ten years or more: bands round the world's middle with a dark gap, lit on the face
-  // the star lights. Where the look is rich, the world shadows them and they shadow the world.
+  // Rings like Saturn's for a world of ten years or more: prepared before the world so the world and clouds receive
+  // their shadow cleanly in one pass.
+  let bands=null,inner=at.r*1.25,outer=at.r*2.3,axis=new THREE.Vector3(0,1,0);
   if(s.world.rings){
-   const inner=at.r*1.25,outer=at.r*2.3,bands=ringBands(World.random(World.hash(s.id)+17)),axis=new THREE.Vector3(0,1,0).applyQuaternion(pivot.quaternion);
-   const tint=new THREE.Color(`hsl(${s.world.hue},35%,74%)`).lerp(new THREE.Color("#eadcbc"),.7),star=new THREE.Vector3(s.x,s.y,s.z);
+   bands=ringBands(World.random(World.hash(s.id)+17));
+   axis=new THREE.Vector3(0,1,0).applyQuaternion(pivot.quaternion);
+  }
+  let world,clouds=null,worldInfo;
+  if(Q.rich){
+   const maps=planetTextures(s,{quality}),p=maps.profile;
+   world=new THREE.Mesh(new THREE.SphereGeometry(at.r,64,36),worldMaterial(maps,{starColour:colour,sun:star,centre,
+    hasRings:!!s.world.rings,ringBands:bands,ringAxis:axis,ringInner:inner,ringOuter:outer}));
+   pivot.add(world);
+   const air=atmosphere(p.atmosphere.day,at.r,{sunset:p.atmosphere.sunset,density:p.atmosphere.density,scale:p.atmosphere.scale,centre,sunDir:toStar});
+   air.position.copy(pivot.position);group.add(air);group.userData.air=air;
+   clouds=new THREE.Mesh(new THREE.SphereGeometry(at.r*p.clouds.height,48,28),cloudMaterial(maps.clouds,{starColour:colour,
+    sunset:p.atmosphere.sunset,sun:star,centre,hasRings:!!s.world.rings,ringBands:bands,ringAxis:axis,ringInner:inner,ringOuter:outer}));
+   pivot.add(clouds);group.userData.clouds=clouds;
+   worldInfo={archetype:p.archetype,rich:true,atmosphere:true,oceans:p.oceans,cities:p.cities.populated,clouds:true,cloudShadows:true,
+    texSize:quality==="high"?512:256};
+  }else{
+   const surface=worldTexture(s);
+   world=new THREE.Mesh(new THREE.SphereGeometry(at.r,64,36),new THREE.MeshStandardMaterial({map:surface,roughness:.9,metalness:0}));
+   pivot.add(world);
+   worldInfo={archetype:null,rich:false,atmosphere:false,oceans:false,cities:false,clouds:false,cloudShadows:false,texSize:256};
+  }
+  group.userData.worldInfo=worldInfo;
+  if(s.world.rings){
+   const tint=new THREE.Color(`hsl(${s.world.hue},35%,74%)`).lerp(new THREE.Color("#eadcbc"),.7);
    const ring=new THREE.Mesh(ringGeometry(inner,outer),Q.rich?ringMaterial(bands,tint,{sun:star,centre,axis,radius:at.r}):
     new THREE.MeshBasicMaterial({map:bands,color:tint,transparent:true,side:THREE.DoubleSide,depthWrite:false}));
    ring.rotation.x=-Math.PI/2;pivot.add(ring);group.userData.rings=ring;
-   if(Q.rich)for(const m of [world.material,clouds.material])ringShadow(m,{bands,sun:star,centre,axis,inner,outer});
   }
   // A moon for every five years of the coin's age: small cratered moons on slow orbits, beyond the rings where there are
   // rings. Each orbit is tilted towards the star, so no moon passes near it.
@@ -494,6 +509,11 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
  function animateLocal(dt){
   if(local){
    const u=local.userData;u.world.rotation.y+=still?0:dt*.15;if(u.dust)u.dust.rotation.z+=still?0:dt*.05;if(u.clouds)u.clouds.rotation.y+=still?0:dt*.19;
+   if(u.world.material.uniforms&&u.world.material.uniforms.uSunLocal){
+    local.updateMatrixWorld(true);
+    u.world.material.uniforms.uSunLocal.value.copy(sun.position);u.world.worldToLocal(u.world.material.uniforms.uSunLocal.value);
+    if(u.clouds)u.world.material.uniforms.uCloudSpin.value=((u.clouds.rotation.y-u.world.rotation.y)/(Math.PI*2))%1;
+   }
    if(u.corona&&!still)u.corona.material.uniforms.time.value+=dt;
    // Moons go round slowly, the farther the slower, and fade as the camera nears one, so none fills the view.
    for(const m of u.moons){
@@ -512,8 +532,7 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
   if(!placeBayCamera(camera,interiorEye,game.dock,window.SebKeysDeck.DECK)){renderer.info.reset();renderer.render(deck.scene,camera);return;}
   if(game.flight.system!==localIndex)buildLocal(game.flight.system);
   lanesFrom(game.flight.system,game.flight.target);animateLocal(dt);fight(game,t);
-  if(local?.userData.corona){const u=local.userData;u.corona.quaternion.copy(camera.quaternion);
-   u.air.material.uniforms.sun.value.copy(u.pivot.position).negate().transformDirection(camera.matrixWorldInverse);}
+  if(local?.userData.corona)local.userData.corona.quaternion.copy(camera.quaternion);
   // The carrier hull/parked player's space model and old flight trails aren't visible from its interior. Nothing in
   // the game is moved or cloned. Other ships, worlds, moons and mission objects are the live flight scene.
   renderBayLayers({renderer,post,world:scene,camera,eye:interiorEye,deck:deck.scene,dt,
@@ -577,6 +596,7 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
    camera.position.copy(camPos);look.set(s.x+g.x*12,s.y+g.y*12-4,s.z+g.z*12);camera.lookAt(look);
   }
   camera.updateMatrixWorld();
+  if(backdrop)backdrop.position.copy(camera.position);
   // Each engine lays down its trail, bright while it thrusts; nothing is laid down mid-jump.
   const burn=state.jump?0:s.boosting?1:s.thrusting?.6:0;
   const nozzles=body.userData.nozzles;
@@ -590,9 +610,8 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
   const lit=beamPower(t,s);lights.update(t,{...lit,lean:still?0:-pose.bank*.35,pitch:-.15,still});
   animateLocal(dt);
   fight(game,t);
-  // The corona faces the camera, and the atmosphere's lit side faces the star, in the camera's view.
-  if(local&&local.userData.corona){const u=local.userData;u.corona.quaternion.copy(camera.quaternion);
-   u.air.material.uniforms.sun.value.copy(u.pivot.position).negate().transformDirection(camera.matrixWorldInverse);}
+  // The corona faces the camera.
+  if(local&&local.userData.corona)local.userData.corona.quaternion.copy(camera.quaternion);
   for(const trail of trails)trail.draw(camera);
   dustAround(s,dt);
   const jumping=!!state.jump&&!still,boost=s.boosting&&!still,inside=view==="cockpit";
@@ -797,6 +816,7 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
   const on=!!(f&&f.whale),dt=Math.max(0,Math.min(.1,t-whaleDarkTime));whaleDarkTime=t;
   whaleDark=still?(on?1:0):on?Math.min(1,whaleDark+dt/WHALE_DARK.fall):Math.max(0,whaleDark-dt/WHALE_DARK.rise);
   const k=1-WHALE_DARK.dim*ease(whaleDark);sun.intensity=4*k;ambient.intensity=.55*k;
+  if(local){const u=local.userData;for(const m of [u.world,u.clouds,u.air])if(m?.material?.uniforms?.uLight)m.material.uniforms.uLight.value=k;}
   return {whaleDark:+whaleDark.toFixed(3)};
  }
  // How far a Whale's harvester lamp has woken, by its place along the line and the time since the Whale came.
@@ -1014,7 +1034,7 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
  function info(){return {quality,bloom:!!post,heart:heart.visible,sky:!!sky,milkyWay:!!milky,reflects:!!scene.environment,ground:onGround?surface.info():null,look:{yaw:+lookAt.yaw.toFixed(3),pitch:+lookAt.pitch.toFixed(3)},deck:onDeck?deckView.info():null,berth:onBerth,carrierPaint:carrierMade?carrierMade.paint:"starherd",carrierHull:"#"+carrierHull.color.getHexString(),air:veil.visible?+veil.material.opacity.toFixed(2):0,trail:trails[0].size,trailLit:trails[0].lit,motes:motesShown,spikes:spikeCount,
   systems:galaxy?galaxy.systems.length:0,lanes:galaxy?galaxy.lanes.length:0,local:localIndex,streaks:streaking,
   halos:haloCount,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,fov:Math.round(camera.fov),...counts,worldShield:worldShield.visible,shipShield:shipShield.visible,
-  dust:!!(local&&local.userData.dust),rings:!!(local&&local.userData.rings),moons:local?local.userData.moons.length:0,
+  dust:!!(local&&local.userData.dust),rings:!!(local&&local.userData.rings),moons:local?local.userData.moons.length:0,world:local?local.userData.worldInfo:null,
   view,cockpit:view==="cockpit"?{...cockpit.info(),mask:cockpit.maskOnce(camera)}:null,ship:ship.visible,design:body.userData.design,fitted:[...(body.userData.fitted||[])],engines:body.userData.nozzles.length,
   sway:{x:body.position.x,y:body.position.y,z:body.position.z,roll:body.rotation.z,pitch:body.rotation.x,yaw:body.rotation.y,
    glow:body.userData.engines.emissiveIntensity/ENGINE,flame:body.userData.flames.children[0].scale.y},tilt,

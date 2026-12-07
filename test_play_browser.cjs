@@ -132,6 +132,10 @@ test('when the sky\'s picture never comes, the nebula stands in after eight seco
   Object.defineProperty(HTMLImageElement.prototype,'src',{configurable:true,get(){return d.get.call(this);},
    set(v){if(String(v).includes('/sky/')){window.skyLate=()=>d.set.call(this,v);return;}d.set.call(this,v);}});});
  const {errors}=await open(page,()=>snapshot(),'?quality=high');
+ // The wait is counted on the page's clock from the moment the scene is made, and that clock runs on with real time
+ // unless paused. Starting a run takes a couple of seconds here and three times that on CI's runners, which used up the
+ // eight seconds before the first look. So the clock is paused as soon as the page is up, and only this test moves it.
+ await page.clock.pauseAt(await page.evaluate(()=>Date.now()+100));
  await begin(page);await page.clock.fastForward(2000);await page.clock.runFor(100);
  expect((await view(page)).scene).toMatchObject({milkyWay:false,sky:false});
  // Skipped ahead, not drawn frame by frame: only the wait's own timer matters here.
@@ -139,6 +143,26 @@ test('when the sky\'s picture never comes, the nebula stands in after eight seco
  expect(now.scene).toMatchObject({milkyWay:false,sky:true,reflects:true});
  await page.evaluate(()=>window.skyLate());await page.waitForTimeout(1500);await page.clock.runFor(500);
  expect((await view(page)).scene).toMatchObject({milkyWay:false,sky:true,reflects:true});expect(errors).toEqual([]);
+});
+
+// Realistic worlds (docs/PLAN.md, "Worlds"): scattering atmosphere, sunlit oceans, night-side city lights, relief and
+// cloud shadows on rich looks (stepping texture size down for phones), and a plain surface on the low look.
+test('worlds draw with atmosphere, oceans, cities and cloud shadows on rich looks and step down cleanly on phone and low',async({page})=>{
+ allow(120000);
+ {const {errors}=await open(page,()=>snapshot(),'?quality=high');await begin(page);
+  const now=await view(page);
+  expect(now.scene.world).toMatchObject({rich:true,atmosphere:true,oceans:true,cities:true,clouds:true,cloudShadows:true,texSize:512});
+  expect(now.scene.calls).toBeLessThan(200);expect(now.scene.triangles).toBeLessThan(150000);
+  expect(errors).toEqual([]);}
+ {const {errors}=await open(page,()=>snapshot(),'?quality=phone');await begin(page);
+  const now=await view(page);
+  expect(now.scene.world).toMatchObject({rich:true,atmosphere:true,oceans:true,cities:true,clouds:true,cloudShadows:true,texSize:256});
+  expect(now.scene.calls).toBeLessThan(200);expect(now.scene.triangles).toBeLessThan(150000);
+  expect(errors).toEqual([]);}
+ {const {errors}=await open(page,()=>snapshot(),'?quality=low');await begin(page);
+  const now=await view(page);
+  expect(now.scene.world).toMatchObject({rich:false,atmosphere:false,oceans:false,cities:false,clouds:false,cloudShadows:false});
+  expect(errors).toEqual([]);}
 });
 
 test('arrow keys turn and W thrusts; T chooses the next system along a lane and J jumps there',async({page})=>{
@@ -707,7 +731,7 @@ test('with motion on, the view at the rover\'s wheel glides from behind it to it
  await page.locator('#keys-rover').click();let now=await until(page,s=>s.fight.rover.phase==='out'&&!!s.scene.ground.rover);await page.clock.runFor(500);
  // The page's clock runs on with real time unless paused, and on a busy machine the glide would finish while the test
  // clicks and reads; paused, only runFor moves it.
- await page.clock.pauseAt(await page.evaluate(()=>Date.now()+1000));await page.clock.runFor(100);
+ await page.clock.pauseAt(await page.evaluate(()=>Date.now()+5000));await page.clock.runFor(100);
  now=await view(page);expect(now.scene.ground.rover.shows).toBe('behind');
  const flat=(e,r)=>Math.hypot(e.x-r.x,e.z-r.z);const behind=flat(now.scene.ground.eye,now.fight.rover);expect(behind).toBeGreaterThan(4);
  // A frame after the view changes, the camera is on its way: closer than it was, but not yet in the seat.
@@ -748,7 +772,10 @@ test('landed, Rover lowers the ramp and the rover rolls down it; it drives, the 
   Object.assign(s,{x:b.x+b.nx*3,y:b.y+b.ny*3,z:b.z+b.nz*3,vx:-b.nx*80,vy:-b.ny*80,vz:-b.nz*80});
   s.yaw=Math.atan2(-b.nx,b.nz);s.pitch=Math.max(-1.15,Math.min(1.15,Math.asin(-b.ny)));});
  await until(page,s=>s.fight.phase==='down');await landingAt(page,LAND_OUT);let now=await until(page,s=>s.fight.phase==='ground');
- await page.evaluate(()=>{const f=window.SebKeysView.run.state.fight;f.pack.next=Infinity;f.nextStrike=null;});
+ // Each run's seed is drawn fresh, so the buried cache lies somewhere new every time, and now and then within the reach
+ // of the rover's scanner at the foot of the ramp: then finding it is said over the ramp coming down. It's put well
+ // out of reach here, as this test isn't about the scanner.
+ await page.evaluate(()=>{const f=window.SebKeysView.run.state.fight;f.pack.next=Infinity;f.nextStrike=null;f.buried.x=f.walker.x+400;f.buried.z=f.walker.z;});
  // By the ship, the Rover button stands where Next and Jump were; the ramp's folded up and no rover's drawn.
  await expect(page.locator('#keys-rover')).toBeVisible();await expect(page.locator('#keys-rover')).toHaveText('Rover');
  await expect(page.locator('#keys-jump')).toBeHidden();await expect(page.locator('#keys-choose')).toBeHidden();
@@ -1394,7 +1421,7 @@ test('on a stormy world lightning lights a ring where it will strike, and a pilo
  // A ring lights on the ground where lightning will strike, on the radar too. Walked out of it, the pilot is clear when
  // the bolt comes down, the sky flashes, and the ground is left scorched. The bolt shows for a quarter of a second, so the
  // clock is paused till it's seen: running on in real time, a slow read could miss it whole.
- await page.clock.pauseAt(await page.evaluate(()=>Date.now()+2000));
+ await page.clock.pauseAt(await page.evaluate(()=>Date.now()+5000));
  await strikeIn(page,2);now=await until(page,s=>s.fight.rings>0);
  expect(now.fight.rings).toBe(1);expect(now.scene.ground.strikes).toBe(1);expect(now.radar.rings).toBe(1);
  await expect(page.locator('#keys-say')).toHaveText('A ring on the ground: lightning will strike there. Get out of it.');

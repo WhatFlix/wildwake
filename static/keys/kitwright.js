@@ -141,11 +141,26 @@ export function buildSidearm(design){
  batch(mechanism,loose);
  const muzzles=barrels.map((x,i)=>{const p=new THREE.Object3D();p.name='muzzle-'+i;p.position.set(x,.19,muzzleZ);mechanism.add(p);return p;});
  const muzzle=muzzles[Math.floor(muzzles.length/2)],flash=new THREE.Group();flash.name='muzzle-flash';flash.visible=false;muzzle.add(flash);
- const flashMat=new THREE.MeshBasicMaterial({color:d.colour,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});flashMat.name='flash';
- const flashGeo=new THREE.ConeGeometry(.035,.16,8);flashGeo.rotateX(-Math.PI/2);flashGeo.translate(0,0,-.08);
+ const flashMat=new THREE.MeshBasicMaterial({color:new THREE.Color(d.colour).multiplyScalar(2.4),transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});flashMat.name='flash';
+ const coreMat=new THREE.MeshBasicMaterial({color:new THREE.Color('#fff9ec').multiplyScalar(3.2),transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false});coreMat.name='flash-core';
+ // Fuse the main muzzle cone + 3 closed 3D star-burst fins into 1 FrontSide mesh + 1 hot plasma core (<= 2 flash draws).
+ const flashPieces=[[new THREE.ConeGeometry(.05,.26,8).rotateX(-Math.PI/2).translate(0,0,-.13)]];
+ for(let i=0;i<3;i++){
+  const fin=new THREE.OctahedronGeometry(.085,0);fin.scale(1,.18,.32);fin.rotateZ(i*Math.PI/3);fin.translate(0,0,-.042);
+  flashPieces.push([fin]);
+ }
+ const fPos=[],fNor=[];
+ for(const [raw] of flashPieces){
+  const g=raw.index?raw.toNonIndexed():raw,p=g.attributes.position,n=g.attributes.normal;
+  for(let i=0;i<p.count;i++){fPos.push(p.getX(i),p.getY(i),p.getZ(i));fNor.push(n.getX(i),n.getY(i),n.getZ(i));}
+  raw.dispose();if(g!==raw)g.dispose();
+ }
+ const flashGeo=new THREE.BufferGeometry();
+ flashGeo.setAttribute('position',new THREE.Float32BufferAttribute(fPos,3));
+ flashGeo.setAttribute('normal',new THREE.Float32BufferAttribute(fNor,3));
  const flare=new THREE.Mesh(flashGeo,flashMat);flare.name='flash-cone';flash.add(flare);
- const core=new THREE.Mesh(new THREE.SphereGeometry(.026,8,5),flashMat);core.name='flash-core';core.position.z=-.02;flash.add(core);
- Object.assign(root.userData,{frame:d.frame,design:kit.encode(d),mechanism,grip,muzzle,muzzles,flash,materials:[...materials,flashMat],disposed:false});
+ const core=new THREE.Mesh(new THREE.SphereGeometry(.036,8,6),coreMat);core.name='flash-core';core.position.z=-.025;flash.add(core);
+ Object.assign(root.userData,{frame:d.frame,design:kit.encode(d),mechanism,grip,muzzle,muzzles,flash,colour:d.colour,materials:[...materials,flashMat,coreMat],disposed:false});
  return root;
 }
 
@@ -153,10 +168,17 @@ export function buildSidearm(design){
 // The root's attachment transform is untouched. Reduced motion suppresses both recoil and the short flash.
 export function poseSidearm(model,{shotAge=Infinity,still=false}={}){
  const u=model?.userData;if(!u?.mechanism||u.disposed)return;
- const active=!still&&Number.isFinite(shotAge)&&shotAge>=0&&shotAge<.14;
- const kick=active?Math.sin(Math.min(1,shotAge/.018)*Math.PI/2)*Math.pow(1-shotAge/.14,2):0;
- u.mechanism.position.set(0,0,kick*.025);u.mechanism.rotation.set(kick*.055,0,0);
- u.flash.visible=active&&shotAge<.055;u.flash.children.forEach(m=>{m.material.opacity=u.flash.visible?.7*(1-shotAge/.055):0;});
+ const active=!still&&Number.isFinite(shotAge)&&shotAge>=0&&shotAge<.18;
+ const kick=active?Math.sin(Math.min(1,shotAge/.016)*Math.PI/2)*Math.pow(1-shotAge/.18,2.1):0;
+ u.mechanism.position.set(0,kick*.009,kick*.042);u.mechanism.rotation.set(kick*.115,0,-kick*.028);
+ const flashing=active&&shotAge<.095;
+ u.flash.visible=flashing;
+ if(flashing){
+  const fade=Math.pow(1-shotAge/.095,1.35);
+  u.flash.scale.setScalar(.8+fade*.6);
+  u.flash.rotation.z=(Math.floor(shotAge*120)*1.37)%6.28;
+  u.flash.children.forEach(m=>{m.material.opacity=(m.name==='flash-core'?.98:.82)*fade;});
+ }else u.flash.children.forEach(m=>{m.material.opacity=0;});
 }
 
 export function disposeSidearm(model){
