@@ -150,12 +150,14 @@ test('when the sky\'s picture never comes, the nebula stands in after eight seco
 test('worlds draw with atmosphere, oceans, cities and cloud shadows on rich looks and step down cleanly on phone and low',async({page})=>{
  allow(120000);
  {const {errors}=await open(page,()=>snapshot(),'?quality=high');await begin(page);
-  const now=await view(page);
+  // The world starts on a quick small bake, so arriving never stalls, and its full-size maps come a few rows a frame.
+  expect((await view(page)).scene.world).toMatchObject({rich:true,texSize:64});
+  const now=await until(page,s=>s.scene.world.texSize===512);
   expect(now.scene.world).toMatchObject({rich:true,atmosphere:true,oceans:true,cities:true,clouds:true,cloudShadows:true,texSize:512});
   expect(now.scene.calls).toBeLessThan(200);expect(now.scene.triangles).toBeLessThan(150000);
   expect(errors).toEqual([]);}
  {const {errors}=await open(page,()=>snapshot(),'?quality=phone');await begin(page);
-  const now=await view(page);
+  const now=await until(page,s=>s.scene.world.texSize===256);
   expect(now.scene.world).toMatchObject({rich:true,atmosphere:true,oceans:true,cities:true,clouds:true,cloudShadows:true,texSize:256});
   expect(now.scene.calls).toBeLessThan(200);expect(now.scene.triangles).toBeLessThan(150000);
   expect(errors).toEqual([]);}

@@ -399,7 +399,8 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
     sunset:p.atmosphere.sunset,sun:star,centre,hasRings:!!s.world.rings,ringBands:bands,ringAxis:axis,ringInner:inner,ringOuter:outer}));
    pivot.add(clouds);group.userData.clouds=clouds;
    worldInfo={archetype:p.archetype,rich:true,atmosphere:true,oceans:p.oceans,cities:p.cities.populated,clouds:true,cloudShadows:true,
-    texSize:quality==="high"?512:256};
+    texSize:maps.size};
+   group.userData.sharpen=maps.sharpen;
   }else{
    const surface=worldTexture(s);
    world=new THREE.Mesh(new THREE.SphereGeometry(at.r,64,36),new THREE.MeshStandardMaterial({map:surface,roughness:.9,metalness:0}));
@@ -508,7 +509,18 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
  // Both flight and the bay use the same local objects and animation clock.
  function animateLocal(dt){
   if(local){
-   const u=local.userData;u.world.rotation.y+=still?0:dt*.15;if(u.dust)u.dust.rotation.z+=still?0:dt*.05;if(u.clouds)u.clouds.rotation.y+=still?0:dt*.19;
+   const u=local.userData;
+   // The world's full-size maps are baked a little each frame (look.js, planetTextures), and swapped in when done.
+   if(u.sharpen){
+    const sharp=u.sharpen();
+    if(sharp){
+     const w=u.world.material.uniforms,c=u.clouds.material.uniforms;
+     for(const t of [w.uAlbedo.value,w.uNormal.value,w.uNight.value,w.uClouds.value])t.dispose();
+     w.uAlbedo.value=sharp.albedo;w.uNormal.value=sharp.normal;w.uNight.value=sharp.night;w.uClouds.value=c.uMap.value=sharp.clouds;
+     u.worldInfo.texSize=sharp.size;u.sharpen=null;
+    }
+   }
+   u.world.rotation.y+=still?0:dt*.15;if(u.dust)u.dust.rotation.z+=still?0:dt*.05;if(u.clouds)u.clouds.rotation.y+=still?0:dt*.19;
    if(u.world.material.uniforms&&u.world.material.uniforms.uSunLocal){
     local.updateMatrixWorld(true);
     u.world.material.uniforms.uSunLocal.value.copy(sun.position);u.world.worldToLocal(u.world.material.uniforms.uSunLocal.value);

@@ -134,7 +134,13 @@ export function worldProfile(sys){
 
 // Bake synchronized equirectangular maps (albedo+ocean, tangent normal+elevation, night city lights, clouds)
 // directly on the unit sphere so poles never pinch and longitude wraps cleanly.
+// The bake is long (a tenth of a second or more at 512 by 256), so it comes in steps of a few rows: whoever draws the
+// world can do a step or two a frame and never stall the game. Each step yields how far along the bake is, from 0 to 1,
+// and the last one returns the maps.
 export function generatePlanetMaps(sys,width=512,height=256){
+ const steps=planetMapSteps(sys,width,height,height);let at=steps.next();while(!at.done)at=steps.next();return at.value;
+}
+export function* planetMapSteps(sys,width=512,height=256,rows=4){
  const profile=worldProfile(sys),base=ARCHETYPES[profile.archetype],seed=hash("maps:"+profile.id);
  const {p,v}=makeNoise(seed+11);
  const total=width*height;
@@ -249,6 +255,7 @@ export function generatePlanetMaps(sys,width=512,height=256){
    clouds[p4]=255;clouds[p4+1]=255;clouds[p4+2]=255;
    clouds[p4+3]=Math.round(clamp(alpha)*255);
   }
+  if((j+1)%rows===0||j+1===height)yield (j+1)/(2*height);
  }
 
  // Pass 2: tangent-space terrain relief normal map from elevation gradients (flat over oceans).
@@ -270,6 +277,8 @@ export function generatePlanetMaps(sys,width=512,height=256){
    normal[p4+2]=Math.round((nz*.5+.5)*255);
    normal[p4+3]=Math.round(clamp(elev[idx])*255);
   }
+  // The relief is far lighter work than the first pass, so it goes eight times as many rows a step.
+  if((j+1)%(rows*8)===0&&j+1<height)yield .5+(j+1)/(2*height);
  }
  return {profile,width,height,albedo,normal,night,clouds};
 }

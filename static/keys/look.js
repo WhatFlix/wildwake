@@ -21,7 +21,7 @@ import {RenderPass} from "../vendor/three-addons/postprocessing/RenderPass.js";
 import {ShaderPass} from "../vendor/three-addons/postprocessing/ShaderPass.js";
 import {UnrealBloomPass} from "../vendor/three-addons/postprocessing/UnrealBloomPass.js";
 import {OutputPass} from "../vendor/three-addons/postprocessing/OutputPass.js";
-import {generatePlanetMaps} from "./worlds.js";
+import {generatePlanetMaps,planetMapSteps} from "./worlds.js";
 
 export const QUALITY={
  high:{bloom:true,samples:4,sky:768,strength:.6,rich:true,shadow:1024},
@@ -244,11 +244,27 @@ function dataTex(bytes,w,h){
  t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;
  t.generateMipmaps=true;t.needsUpdate=true;return t;
 }
+// A world's maps. Baking them at full size takes a tenth of a second or more, which used to freeze the game on every
+// arrival. So the world starts with a quick small bake (a sixty-fourth of the work), and the full one is done a few
+// rows a frame: sharpen() does a little more of it, and hands back the sharp maps once, when they're ready.
+const QUICK_W=64,QUICK_H=32;
+const mapSet=(b,w,h)=>({albedo:dataTex(b.albedo,w,h),normal:dataTex(b.normal,w,h),night:dataTex(b.night,w,h),clouds:dataTex(b.clouds,w,h)});
 export function planetTextures(sys,{quality="high"}={}){
  const w=quality==="high"?512:256,h=quality==="high"?256:128;
- const baked=generatePlanetMaps(sys,w,h);
- return {profile:baked.profile,albedo:dataTex(baked.albedo,w,h),normal:dataTex(baked.normal,w,h),
-  night:dataTex(baked.night,w,h),clouds:dataTex(baked.clouds,w,h)};
+ const quick=generatePlanetMaps(sys,QUICK_W,QUICK_H);let steps=planetMapSteps(sys,w,h,4);
+ const now=()=>typeof performance!=="undefined"?performance.now():0;
+ return {profile:quick.profile,...mapSet(quick,QUICK_W,QUICK_H),size:QUICK_W,full:w,
+  // At most `most` steps, and no more once `budget` milliseconds have gone.
+  sharpen(budget=4,most=4){
+   if(!steps)return null;
+   const from=now();
+   for(let n=0;n<most;n++){
+    const at=steps.next();
+    if(at.done){steps=null;return {...mapSet(at.value,w,h),size:w};}
+    if(now()-from>=budget)break;
+   }
+   return null;
+  }};
 }
 
 // A realistic planet's surface (docs/PLAN.md, "Worlds"): tangent-space terrain relief, sunlit ocean glints, a truly

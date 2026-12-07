@@ -40,6 +40,19 @@ test('world profiles are deterministic per id, with natural atmosphere scatter a
  }
 });
 
+// The bake used to be done in one go, a tenth of a second or more, and froze the game on every arrival (review of PR 7).
+test('the bake comes in steps of a few rows, and ends with the very maps a bake in one go gives',async()=>{
+ const {generatePlanetMaps,planetMapSteps}=await worlds();
+ const whole=generatePlanetMaps(CORE,128,64),steps=planetMapSteps(CORE,128,64,4);
+ let count=0,last=0,at=steps.next();
+ while(!at.done){count++;assert.ok(at.value>last&&at.value<1,'each step is further along');last=at.value;at=steps.next();}
+ // Four rows a step: sixteen steps for the sixty-four rows, and one more halfway through the relief, which is lighter
+ // work and goes thirty-two rows a step.
+ assert.equal(count,17);
+ for(const k of ['albedo','normal','night','clouds'])assert.deepEqual(at.value[k],whole[k]);
+ assert.deepEqual(at.value.profile,whole.profile);
+});
+
 test('baked maps are deterministic, wrap seamlessly at longitude edges, and keep oceans flat and terrain relieved',async()=>{
  const {generatePlanetMaps}=await worlds();
  const a=generatePlanetMaps(CORE,128,64),b=generatePlanetMaps(CORE,128,64);
