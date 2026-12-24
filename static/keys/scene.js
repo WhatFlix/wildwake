@@ -47,7 +47,7 @@
 // don't tumble. A mothership's shield and cells don't pulse, it doesn't burn as it breaks up (its lights dim instead),
 // and its blast doesn't spread, only glowing and fading where it was.
 import * as THREE from "../vendor/three.module.min.js";
-import {QUALITY,qualityFor,bakeSky,deepSpaceBackdrop,createPost,corona,atmosphere,planetTextures,worldMaterial,cloudMaterial,rimMaterial,spikeTexture,rockGeometry,headlights,wreckParts,mothershipParts,ribbon,
+import {QUALITY,qualityFor,bakeSky,deepSpaceBackdrop,createPost,corona,atmosphere,planetTextures,bakeLeftovers,worldMaterial,cloudMaterial,rimMaterial,spikeTexture,rockGeometry,headlights,wreckParts,mothershipParts,ribbon,
  ringBands,ringGeometry,ringMaterial,moonTexture} from "./look.js";
 import {createCockpit,COCKPIT_FOV} from "./cockpit.js";
 import {createSurface} from "./surface.js";
@@ -399,7 +399,7 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
     sunset:p.atmosphere.sunset,sun:star,centre,hasRings:!!s.world.rings,ringBands:bands,ringAxis:axis,ringInner:inner,ringOuter:outer}));
    pivot.add(clouds);group.userData.clouds=clouds;
    worldInfo={archetype:p.archetype,rich:true,atmosphere:true,oceans:p.oceans,cities:p.cities.populated,clouds:true,cloudShadows:true,
-    texSize:maps.size};
+    texSize:maps.size,remembered:maps.remembered};
    group.userData.sharpen=maps.sharpen;
   }else{
    const surface=worldTexture(s);
@@ -519,7 +519,7 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
      w.uAlbedo.value=sharp.albedo;w.uNormal.value=sharp.normal;w.uNight.value=sharp.night;w.uClouds.value=c.uMap.value=sharp.clouds;
      u.worldInfo.texSize=sharp.size;u.sharpen=null;
     }
-   }
+   }else if(Q.rich)bakeLeftovers();
    u.world.rotation.y+=still?0:dt*.15;if(u.dust)u.dust.rotation.z+=still?0:dt*.05;if(u.clouds)u.clouds.rotation.y+=still?0:dt*.19;
    if(u.world.material.uniforms&&u.world.material.uniforms.uSunLocal){
     local.updateMatrixWorld(true);

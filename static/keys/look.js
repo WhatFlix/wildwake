@@ -21,7 +21,7 @@ import {RenderPass} from "../vendor/three-addons/postprocessing/RenderPass.js";
 import {ShaderPass} from "../vendor/three-addons/postprocessing/ShaderPass.js";
 import {UnrealBloomPass} from "../vendor/three-addons/postprocessing/UnrealBloomPass.js";
 import {OutputPass} from "../vendor/three-addons/postprocessing/OutputPass.js";
-import {generatePlanetMaps,planetMapSteps} from "./worlds.js";
+import {generatePlanetMaps,planetMapSteps,mapMemory} from "./worlds.js";
 
 export const QUALITY={
  high:{bloom:true,samples:4,sky:768,strength:.6,rich:true,shadow:1024},
@@ -249,23 +249,29 @@ function dataTex(bytes,w,h){
 // rows a frame: sharpen() does a little more of it, and hands back the sharp maps once, when they're ready.
 const QUICK_W=64,QUICK_H=32;
 const mapSet=(b,w,h)=>({albedo:dataTex(b.albedo,w,h),normal:dataTex(b.normal,w,h),night:dataTex(b.night,w,h),clouds:dataTex(b.clouds,w,h)});
+// A world baked before is remembered (worlds.js, mapMemory): it's sharp from the start, and there's nothing to sharpen.
+const remembered=mapMemory();
+const now=()=>typeof performance!=="undefined"?performance.now():0;
+// At most `most` steps of `work`, and no more once `budget` milliseconds have gone. Stops early when work() says so.
+const spend=(work,budget,most)=>{const from=now();for(let n=0;n<most;n++){if(work()||now()-from>=budget)break;}};
+let baking=null;
 export function planetTextures(sys,{quality="high"}={}){
  const w=quality==="high"?512:256,h=quality==="high"?256:128;
- const quick=generatePlanetMaps(sys,QUICK_W,QUICK_H);let steps=planetMapSteps(sys,w,h,4);
- const now=()=>typeof performance!=="undefined"?performance.now():0;
- return {profile:quick.profile,...mapSet(quick,QUICK_W,QUICK_H),size:QUICK_W,full:w,
-  // At most `most` steps, and no more once `budget` milliseconds have gone.
+ // The world before, if it was left part-baked, is finished later (bakeLeftovers).
+ remembered.leave(baking);baking=null;
+ const known=remembered.recall(sys,w,h);
+ if(known)return {profile:known.profile,...mapSet(known,w,h),size:w,full:w,remembered:true,sharpen:null};
+ const quick=generatePlanetMaps(sys,QUICK_W,QUICK_H),job=baking=remembered.bake(sys,w,h,4);
+ return {profile:quick.profile,...mapSet(quick,QUICK_W,QUICK_H),size:QUICK_W,full:w,remembered:false,
   sharpen(budget=4,most=4){
-   if(!steps)return null;
-   const from=now();
-   for(let n=0;n<most;n++){
-    const at=steps.next();
-    if(at.done){steps=null;return {...mapSet(at.value,w,h),size:w};}
-    if(now()-from>=budget)break;
-   }
-   return null;
+   let sharp=null;
+   if(!job.done)spend(()=>{const maps=job.step();if(maps)sharp={...mapSet(maps,w,h),size:w};return job.done;},budget,most);
+   if(job.done&&baking===job)baking=null;
+   return sharp;
   }};
 }
+// Worlds left before their bake was done are finished a few rows a frame, once the world in view is sharp.
+export function bakeLeftovers(budget=4,most=4){if(remembered.left)spend(()=>!remembered.idle(),budget,most);return remembered.left;}
 
 // A realistic planet's surface (docs/PLAN.md, "Worlds"): tangent-space terrain relief, sunlit ocean glints, a truly
 // dark night side lit by coastal cities where people live, moving cloud shadows cast from the cloud deck along the
