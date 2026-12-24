@@ -73,9 +73,8 @@ test('the home record builds a shield dome and a mine on an outpost, keeps each 
  assert.equal(out.got,5);assert.equal(out.resource.name,'rail crystal');
  assert.equal(out.record.resources.sunmere,5);assert.equal(out.record.mines.sunmere.store,0);
  assert.equal(Home.collect(out.record,sys('sunmere',null,0),T0+6*HOUR).got,0);
- // A world with no mine collects nothing; a practice world keeps none.
+ // A world with no mine collects nothing.
  assert.equal(Home.collect(r,sys('corvane',null,0),T0+6*HOUR).got,0);
- assert.deepEqual(Home.collect(r,{...sys('sunmere',null,0),practice:true},T0+6*HOUR).record,r);
 });
 
 test('a broken or edited mine or resource reads as the nearest whole one',()=>{

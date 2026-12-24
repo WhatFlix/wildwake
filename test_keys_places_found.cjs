@@ -26,8 +26,8 @@ function throughBeacon(run,dt=.016){
  assert.equal(f.phase,'down');
 }
 // Out on foot on a world, with no bears coming, no lightning and no wind.
-function landed(id,{sign=1,places,practice=false,now=Date.parse('2026-11-11T12:00:00Z'),work}={}){
- const galaxy=World.build(snapshot(sign),5);if(practice)galaxy.practice=true;
+function landed(id,{sign=1,places,now=Date.parse('2026-11-11T12:00:00Z'),work}={}){
+ const galaxy=World.build(snapshot(sign),5);
  const run=Fight.createRun({galaxy,seed:77,places,now,work}),r=run.state;goTo(run,at(run,id));assert.equal(run.take('land'),true);throughBeacon(run);
  const events=[];for(let i=0;i<1000&&!events.some(e=>e.kind==='out');i++){run.step(1/60,{});events.push(...r.events);}
  const f=r.fight;assert.equal(f.phase,'ground');f.nextStrike=null;f.weather.push=0;f.pack.next=Infinity;
@@ -45,7 +45,7 @@ test('a landing lays out its world\'s places, the same whichever way the coin mo
  const {f,out}=landed('dellin'),{f:g}=landed('dellin',{sign:-1});
  assert.deepEqual(f.places,Places.placesOf(f.valley));assert.deepEqual(g.places,f.places);
  assert.equal(f.placesFound.size,0);assert.equal(f.waymarkSeen,false);
- assert.equal(out.world,'dellin');assert.equal(out.practice,false);
+ assert.equal(out.world,'dellin');assert.equal('practice' in out,false);
 });
 
 test('a place walked up to is found the moment the pilot comes within 14 metres, once, and counts the world\'s found',()=>{
@@ -53,7 +53,7 @@ test('a place walked up to is found the moment the pilot comes within 14 metres,
  let events=walkTo(run,p,22,3);
  const found=events.filter(e=>e.kind==='place');
  assert.equal(found.length,1);
- assert.deepEqual({...found[0],at:undefined,d:undefined},{kind:'place',world:'dellin',name:'dellin',ready:true,practice:false,id:p.id,place:'vein',found:1,total:f.places.length,at:undefined,d:undefined});
+ assert.deepEqual({...found[0],at:undefined,d:undefined},{kind:'place',world:'dellin',name:'dellin',ready:true,id:p.id,place:'vein',found:1,total:f.places.length,at:undefined,d:undefined});
  // Found as the pilot crosses 14 metres, within a step's walk.
  assert.ok(found[0].d<=Places.FIND+1e-9&&found[0].d>Places.FIND-Ground.WALK.speed/60-1e-6,'found at '+found[0].d);
  assert.deepEqual(run.state.places.dellin.found,[p.id]);
@@ -68,7 +68,7 @@ test('the waymark is seen once it\'s within the haze, and found when walked up t
  const {run,f}=landed('dellin'),way=f.places.find(p=>p.kind==='waymark');
  let events=walkTo(run,way,Places.SEE+3,1);
  const seen=events.filter(e=>e.kind==='waymark');
- assert.equal(seen.length,1);assert.deepEqual({kind:seen[0].kind,world:seen[0].world,practice:seen[0].practice},{kind:'waymark',world:'dellin',practice:false});
+ assert.equal(seen.length,1);assert.deepEqual({kind:seen[0].kind,world:seen[0].world},{kind:'waymark',world:'dellin'});assert.equal('practice' in seen[0],false);
  assert.ok(seen[0].d<=Places.SEE);assert.equal(run.state.places.dellin.seen,true);
  events=walkTo(run,way,Places.SEE-50,1);assert.equal(events.filter(e=>e.kind==='waymark').length,0);
  const other=landed('elthera'),w2=other.f.places.find(p=>p.kind==='waymark');
@@ -78,14 +78,11 @@ test('the waymark is seen once it\'s within the haze, and found when walked up t
  assert.equal(other.f.waymarkSeen,true);assert.deepEqual(other.run.state.places.elthera,{found:['waymark'],seen:true,dug:{},cut:{}});
 });
 
-test('places found before come into the run as found, and a practice galaxy\'s finds say so',()=>{
+test('places found before come into the run as found',()=>{
  const {run,f}=landed('dellin',{places:{dellin:{found:['vein1','waymark','nonsense']},'Bad id!':{found:['ruin']}}});
  assert.deepEqual([...f.placesFound],['vein1','waymark']);assert.equal(f.waymarkSeen,true);
  assert.deepEqual(Object.keys(run.state.places),['dellin']);assert.deepEqual(run.state.places.dellin,{found:['vein1','waymark'],seen:false,dug:{},cut:{}});
  assert.equal(walkTo(run,f.places.find(p=>p.id==='vein1'),22,3).filter(e=>e.kind==='place').length,0);
- const practice=landed('dellin',{practice:true}),p=practice.f.places.find(q=>q.kind==='wreck');
- assert.equal(practice.out.practice,true);
- assert.deepEqual(walkTo(practice.run,p,22,3).filter(e=>e.kind==='place').map(e=>e.practice),[true]);
 });
 
 // Set down 3 metres from a place, facing it, and Fire held for this long: what the cutter did.
@@ -100,7 +97,7 @@ const HOUR=3600e3,NOW=Date.parse('2026-11-11T12:00:00Z');
 test('a vein is dug with the cutter held on it a second: 4 of the world\'s own resource, then nothing more for 20 hours',()=>{
  const {run,f}=landed('dellin'),p=f.places.find(q=>q.kind==='vein');
  let events=cutAt(run,p);
- assert.deepEqual(events.filter(e=>e.kind==='vein'),[{kind:'vein',world:'dellin',practice:false,id:p.id,got:4}]);
+ assert.deepEqual(events.filter(e=>e.kind==='vein'),[{kind:'vein',world:'dellin',id:p.id,got:4}]);
  assert.ok(Date.parse(run.state.places.dellin.dug[p.id])>=NOW);
  // Held on it again, nothing: it's spent till it grows back.
  events=cutAt(run,p);assert.equal(events.filter(e=>e.kind==='vein').length,0);
@@ -111,21 +108,18 @@ test('a vein is dug with the cutter held on it a second: 4 of the world\'s own r
  }
 });
 
-test('a wreck is cut open for 2 parts in the run\'s hold, then nothing more for 20 hours; a practice world\'s wrecks are cut, its veins aren\'t dug',()=>{
+test('a wreck is cut open for 2 parts in the run\'s hold, then nothing more for 20 hours',()=>{
  const {run,f}=landed('dellin'),p=f.places.find(q=>q.kind==='wreck'),before=run.state.salvage.parts;
  let events=cutAt(run,p);
- assert.deepEqual(events.filter(e=>e.kind==='wreck'),[{kind:'wreck',world:'dellin',practice:false,id:p.id,parts:2}]);
+ assert.deepEqual(events.filter(e=>e.kind==='wreck'),[{kind:'wreck',world:'dellin',id:p.id,parts:2}]);
  assert.equal(run.state.salvage.parts,before+2);assert.ok(run.state.places.dellin.cut[p.id]);
  assert.equal(cutAt(run,p).filter(e=>e.kind==='wreck').length,0);assert.equal(run.state.salvage.parts,before+2);
- const practice=landed('dellin',{practice:true});
- assert.equal(cutAt(practice.run,practice.f.places.find(q=>q.kind==='vein')).filter(e=>e.kind==='vein').length,0);
- assert.deepEqual(cutAt(practice.run,practice.f.places.find(q=>q.kind==='wreck')).filter(e=>e.kind==='wreck').map(e=>e.practice),[true]);
 });
 
 // The reviewer's findings on #494.
 test('where the page keeps the home record, it decides what a vein or a wreck gives: nothing said or held that wasn\'t kept',()=>{
  // Another tab dug the vein and cut the wreck since this run began: the record says nothing more for 20 hours.
- const asked=[],work=(kind,world,id,practice)=>{asked.push([kind,world,id,practice]);return kind==='vein'?{got:0}:{cut:false};};
+ const asked=[],work=(kind,world,id)=>{asked.push([kind,world,id]);return kind==='vein'?{got:0}:{cut:false};};
  const galaxy=World.build(snapshot(),5),run=Fight.createRun({galaxy,seed:77,now:NOW,work}),r=run.state;
  goTo(run,at(run,'dellin'));assert.equal(run.take('land'),true);throughBeacon(run);
  for(let i=0;i<1000&&r.fight.phase!=='ground';i++)run.step(1/60,{});
@@ -134,7 +128,7 @@ test('where the page keeps the home record, it decides what a vein or a wreck gi
  assert.deepEqual(cutAt(run,vein).filter(e=>e.kind==='vein').map(e=>e.got),[0]);
  assert.deepEqual(cutAt(run,wreck).filter(e=>e.kind==='wreck').map(e=>e.parts),[0]);
  assert.equal(r.salvage.parts,before,'no parts the record refused');
- assert.deepEqual(asked,[['vein','dellin',vein.id,false],['wreck','dellin',wreck.id,false]]);
+ assert.deepEqual(asked,[['vein','dellin',vein.id],['wreck','dellin',wreck.id]]);
  // A full store banks less, and the run says what was banked.
  const less=Fight.createRun({galaxy:World.build(snapshot(),5),seed:77,now:NOW,work:k=>k==='vein'?{got:1}:{cut:true}});
  goTo(less,at(less,'dellin'));less.take('land');throughBeacon(less);for(let i=0;i<1000&&less.state.fight.phase!=='ground';i++)less.step(1/60,{});
@@ -168,24 +162,22 @@ test('back on the same world in the same run, a vein dug and a wreck cut there g
 });
 
 test('the home record banks a vein\'s resource under its world\'s exact id and keeps when, and only every 20 hours; a wreck cut keeps when',()=>{
- const ours={systems:[]},practice={practice:true,systems:[]};
- let o=H.digVein(H.fresh(),ours,'dellin','vein2',NOW);
+ let o=H.digVein(H.fresh(),'dellin','vein2',NOW);
  assert.equal(o.got,4);assert.equal(o.record.resources.dellin,4);
  assert.deepEqual(o.record.places.dellin,{found:{vein2:new Date(NOW).toISOString()},dug:{vein2:new Date(NOW).toISOString()}});
- assert.equal(H.digVein(o.record,ours,'dellin','vein2',NOW+19.9*HOUR).got,0);
- const later=H.digVein(o.record,ours,'dellin','vein2',NOW+20*HOUR);assert.equal(later.got,4);assert.equal(later.record.resources.dellin,8);
+ assert.equal(H.digVein(o.record,'dellin','vein2',NOW+19.9*HOUR).got,0);
+ const later=H.digVein(o.record,'dellin','vein2',NOW+20*HOUR);assert.equal(later.got,4);assert.equal(later.record.resources.dellin,8);
  // Another vein on the same world is its own.
- assert.equal(H.digVein(o.record,ours,'dellin','vein1',NOW+HOUR).got,4);
- // Never a practice world's, a place that isn't a vein, or a world by anything but its id.
- for(const [g,world,id] of [[practice,'dellin','vein1'],[ours,'dellin','wreck1'],[ours,'dellin','vein4'],[ours,'Dellin!','vein1'],[ours,'dellin','constructor']])
-  assert.equal(H.digVein(H.fresh(),g,world,id,NOW).got,0,world+' '+id);
+ assert.equal(H.digVein(o.record,'dellin','vein1',NOW+HOUR).got,4);
+ // Never a place that isn't a vein, or a world by anything but its id.
+ for(const [world,id] of [['dellin','wreck1'],['dellin','vein4'],['Dellin!','vein1'],['dellin','constructor']])
+  assert.equal(H.digVein(H.fresh(),world,id,NOW).got,0,world+' '+id);
  // Banked up to what the device keeps.
- const full=H.read(JSON.stringify({resources:{dellin:9998}}));assert.equal(H.digVein(full,ours,'dellin','vein1',NOW).record.resources.dellin,9999);
- // A wreck: when it was cut, every 20 hours, a practice galaxy's kept apart.
- let w=H.cutWreck(H.fresh(),ours,'dellin','wreck1',NOW);assert.equal(w.cut,true);assert.equal(w.record.places.dellin.cut.wreck1,new Date(NOW).toISOString());
- assert.equal(H.cutWreck(w.record,ours,'dellin','wreck1',NOW+HOUR).cut,false);assert.equal(H.cutWreck(w.record,ours,'dellin','wreck1',NOW+20*HOUR).cut,true);
- w=H.cutWreck(H.fresh(),practice,'dellin','wreck2',NOW);assert.deepEqual(w.record.places,{});assert.ok(w.record.practice_places.dellin.cut.wreck2);
- assert.equal(H.cutWreck(H.fresh(),ours,'dellin','vein1',NOW).cut,false);
+ const full=H.read(JSON.stringify({resources:{dellin:9998}}));assert.equal(H.digVein(full,'dellin','vein1',NOW).record.resources.dellin,9999);
+ // A wreck: when it was cut, every 20 hours.
+ let w=H.cutWreck(H.fresh(),'dellin','wreck1',NOW);assert.equal(w.cut,true);assert.equal(w.record.places.dellin.cut.wreck1,new Date(NOW).toISOString());
+ assert.equal(H.cutWreck(w.record,'dellin','wreck1',NOW+HOUR).cut,false);assert.equal(H.cutWreck(w.record,'dellin','wreck1',NOW+20*HOUR).cut,true);
+ assert.equal(H.cutWreck(H.fresh(),'dellin','vein1',NOW).cut,false);
 });
 
 // The reviewer's findings on #496.
@@ -193,35 +185,34 @@ test('a world\'s name with $ in it is put in Isa\'s line as it is, and direction
  const S=require('./static/keys/story.js');
  for(const name of ["Coin$'s","Coin $&","$1 world","A$$B"])assert.ok(S.ruinLine('sunmere',name).text.startsWith(name+'. '),name);
  assert.ok(S.ruinLine('sunmere','Abc\u202Edef').text.startsWith('Abcdef. '));
- assert.equal(H.findPlace(H.fresh(),{systems:[]},'sunmere','ruin',NOW,'Sun\u202Emere').places.sunmere.name,'Sunmere');
+ assert.equal(H.findPlace(H.fresh(),'sunmere','ruin',NOW,'Sun\u202Emere').places.sunmere.name,'Sunmere');
  const said=S.lines('cold',{pilot:"P$&t",home:"H$'m"}).map(l=>l.text).join(' ');assert.ok(!said.includes('{pilot}')&&!said.includes('{home}'));
 });
-test('a ruin reached stays in the logbook after its world\'s places are let go, a ruin reached before names were kept is named on landing, and a practice world is never named',()=>{
- const ours={systems:[]},practice={practice:true,systems:[]};
- let r=H.findPlace(H.fresh(),ours,'corvane','ruin',NOW,'Corvane');
+test('a ruin reached stays in the logbook after its world\'s places are let go, a ruin reached before names were kept is named on landing',()=>{
+ let r=H.findPlace(H.fresh(),'corvane','ruin',NOW,'Corvane');
  // 64 worlds visited later push corvane's places out; its ruin stays.
- for(let i=0;i<H.MOST_PLACE_WORLDS;i++)r=H.findPlace(r,ours,'world-'+i,'vein1',NOW+(i+1)*60e3,'World '+i);
+ for(let i=0;i<H.MOST_PLACE_WORLDS;i++)r=H.findPlace(r,'world-'+i,'vein1',NOW+(i+1)*60e3,'World '+i);
  r=H.read(H.write(r));assert.equal(r.places.corvane,undefined,'the places let go');
  assert.deepEqual(H.ruins(r).filter(x=>x.world==='corvane').map(x=>[x.name,x.at]),[['Corvane',new Date(NOW).toISOString()]]);
  // A ruin found before names were kept: named when its world is landed on again.
  let old=H.read(JSON.stringify({places:{sunmere:{found:{ruin:new Date(NOW).toISOString()}}}}));
  assert.equal(H.ruins(old)[0].name,'sunmere');
- old=H.landOn(old,ours,'sunmere',NOW+HOUR,'Sunmere');assert.equal(H.ruins(old)[0].name,'Sunmere');assert.equal(old.ruins.sunmere.at,new Date(NOW).toISOString());
- // A practice world: its made-up name changes with each practice galaxy, so none is kept.
- let p=H.findPlace(H.fresh(),practice,'practice-1','ruin',NOW,'Briume');p=H.landOn(p,practice,'practice-1',NOW+60e3,'Brieth');
- assert.equal(p.practice_places['practice-1'].name,undefined);assert.deepEqual(H.ruins(p).map(x=>[x.name,x.practice]),[['A practice world',true]]);
+ old=H.landOn(old,'sunmere',NOW+HOUR,'Sunmere');assert.equal(H.ruins(old)[0].name,'Sunmere');assert.equal(old.ruins.sunmere.at,new Date(NOW).toISOString());
+ // A ruin an old save kept for a practice galaxy, which the game no longer builds, is let go: no line in the logbook.
+ const was=H.read(JSON.stringify({practice_places:{'practice-1':{found:{ruin:new Date(NOW).toISOString()}}},practice_ruins:{'practice-2':{at:new Date(NOW).toISOString()}}}));
+ assert.deepEqual(H.ruins(was),[]);
 });
 test('a ruin reached keeps its world\'s name, and Captain Isa has one line about that world, always the same one, naming it',()=>{
- const S=require('./static/keys/story.js'),ours={systems:[]},practice={practice:true,systems:[]};
+ const S=require('./static/keys/story.js');
  const {run,f}=landed('dellin'),p=f.places.find(q=>q.kind==='ruin');
  const events=walkTo(run,p,22,3).filter(e=>e.kind==='place');
  assert.equal(events.length,1);assert.equal(events[0].name,'dellin');
- // The record keeps the name with the world, cleaned, and lists the ruins reached, the first first, practice apart.
- let r=H.findPlace(H.fresh(),ours,'sunmere','ruin',NOW+60e3,'Sunmere\u0000 ');
- r=H.findPlace(r,ours,'corvane','ruin',NOW,'Corvane');r=H.findPlace(r,practice,'made-up','ruin',NOW+120e3,'Kestrel');
- r=H.findPlace(r,ours,'elthera','vein1',NOW,'Elthera');
+ // The record keeps the name with the world, cleaned, and lists the ruins reached, the first first.
+ let r=H.findPlace(H.fresh(),'sunmere','ruin',NOW+60e3,'Sunmere\u0000 ');
+ r=H.findPlace(r,'corvane','ruin',NOW,'Corvane');
+ r=H.findPlace(r,'elthera','vein1',NOW,'Elthera');
  r=H.read(H.write(r));
- assert.deepEqual(H.ruins(r).map(x=>[x.world,x.name,x.practice]),[['corvane','Corvane',false],['sunmere','Sunmere',false],['made-up','A practice world',true]]);
+ assert.deepEqual(H.ruins(r).map(x=>[x.world,x.name]),[['corvane','Corvane'],['sunmere','Sunmere']]);
  assert.equal(r.places.elthera.name,'Elthera');
  // The line: by the world's id, the same every time, naming the world; from the cast's own Captain Isa.
  const a=S.ruinLine('sunmere','Sunmere'),b=S.ruinLine('sunmere','Sunmere');
@@ -406,16 +397,16 @@ function parkBy(run,p,off){
  assert.ok(Ground.gap(f.pad,f.rover)>Rover.BED.home,'parked well away from the ship');return f.rover;
 }
 test('a vein dug with the rover parked by it fills the rover\'s bed with as much again, banked once the rover is back by the ship',()=>{
- const asked=[];const work=(...a)=>{asked.push(a);return a[0]==='load'?{got:a[4]}:{got:4};};
+ const asked=[];const work=(...a)=>{asked.push(a);return a[0]==='load'?{got:a[3]}:{got:4};};
  const {run,f}=landed('dellin',{work}),p=f.places.find(q=>q.kind==='vein'),v=parkBy(run,p,8);
  const dug=cutAt(run,p).filter(e=>e.kind==='vein');
- assert.deepEqual(dug,[{kind:'vein',world:'dellin',practice:false,id:p.id,got:4,bed:4,load:4}]);
+ assert.deepEqual(dug,[{kind:'vein',world:'dellin',id:p.id,got:4,bed:4,load:4}]);
  assert.equal(v.bed,4);assert.ok(!asked.some(a=>a[0]==='load'),'nothing banked from the bed yet');
  // Driven back to the foot of the ramp: unloaded and banked as dellin's own resource.
  const foot=Rover.foot(f.valley,f.pad);Object.assign(v,{x:foot.x,z:foot.z,y:foot.y});
  const events=[];for(let t=0;t<.1;t+=1/60){run.step(1/60,{});events.push(...run.state.events);}
  assert.deepEqual(events.filter(e=>e.kind==='unloaded'),[{kind:'unloaded',world:'dellin',got:4}]);
- assert.equal(v.bed,0);assert.deepEqual(asked.filter(a=>a[0]==='load'),[['load','dellin',null,false,4]]);
+ assert.equal(v.bed,0);assert.deepEqual(asked.filter(a=>a[0]==='load'),[['load','dellin',null,4]]);
 });
 test('a vein dug with the rover further off than the bed reaches loads nothing; the bed holds at most 12',()=>{
  {const {run,f}=landed('dellin'),p=f.places.find(q=>q.kind==='vein'),v=parkBy(run,p,Rover.BED.reach+6);
@@ -434,14 +425,12 @@ test('climbing aboard with a load still in the rover\'s bed leaves it on the wor
  assert.equal(f.phase,'up');assert.deepEqual(events.filter(e=>e.kind==='unloaded'),[{kind:'unloaded',world:'dellin',got:0,left:4}]);
  assert.equal(f.rover.bed,0);assert.ok(!asked.some(a=>a[0]==='load'));
 });
-test('the home record banks a bed\'s load as the world\'s resource: whole loads of 1 to 24 (the bigger bed\'s), never on a practice world',()=>{
- const ours={practice:false};
- const o=H.unloadBed(H.fresh(),ours,'dellin',4);assert.equal(o.got,4);assert.equal(o.record.resources.dellin,4);
- assert.equal(H.unloadBed(H.fresh(),ours,'dellin',24).got,24);
- for(const load of [0,25,2.5,-4,'4',null,NaN])assert.equal(H.unloadBed(H.fresh(),ours,'dellin',load).got,0,String(load));
- assert.equal(H.unloadBed(H.fresh(),{practice:true},'dellin',4).got,0);
- assert.equal(H.unloadBed(H.fresh(),ours,'../x',4).got,0);
- const full=H.read(JSON.stringify({resources:{dellin:9998}}));assert.equal(H.unloadBed(full,ours,'dellin',4).got,1);
+test('the home record banks a bed\'s load as the world\'s resource: whole loads of 1 to 24 (the bigger bed\'s)',()=>{
+ const o=H.unloadBed(H.fresh(),'dellin',4);assert.equal(o.got,4);assert.equal(o.record.resources.dellin,4);
+ assert.equal(H.unloadBed(H.fresh(),'dellin',24).got,24);
+ for(const load of [0,25,2.5,-4,'4',null,NaN])assert.equal(H.unloadBed(H.fresh(),'dellin',load).got,0,String(load));
+ assert.equal(H.unloadBed(H.fresh(),'../x',4).got,0);
+ const full=H.read(JSON.stringify({resources:{dellin:9998}}));assert.equal(H.unloadBed(full,'dellin',4).got,1);
 });
 test('the ship called down near a loaded rover takes the load only once it\'s down, not while it\'s still coming',()=>{
  const {run,f}=landed('dellin'),p=f.places.find(q=>q.kind==='vein'),v=parkBy(run,p,8);

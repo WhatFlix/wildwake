@@ -101,7 +101,7 @@ export function createStory({kept,keep,still=false,flying=()=>false,home=()=>nul
   if(worlds){worlds.replaceChildren();let list=[];try{list=ruins()||[];}catch(_){list=[];}
    if(!list.length){const p=document.createElement("p");p.className="keys-small";p.textContent="Out past a world's city, the Starherd's first pilots left a marker. Reach one and Captain Isa will tell you about that world here.";worlds.append(p);}
    for(const x of list){const line=S.ruinLine(x.world,x.name),p=document.createElement("p");p.className="keys-line";p.innerHTML=portrait("isa",40);
-    const say=document.createElement("span"),who=document.createElement("strong");who.textContent=line.name+(x.practice?" · a practice world":"");say.append(who,document.createElement("br"),document.createTextNode(line.text));
+    const say=document.createElement("span"),who=document.createElement("strong");who.textContent=line.name;say.append(who,document.createElement("br"),document.createTextNode(line.text));
     p.append(say);worlds.append(p);}}
   // Aboard: what the crew and the people brought home have said on the hangar deck, in the order it was said.
   const aboard=el("keys-logbook-aboard"),Crew=globalThis.SebKeysCrew;

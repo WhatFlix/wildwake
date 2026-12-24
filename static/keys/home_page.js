@@ -50,7 +50,7 @@ export function createHome({kept,keep,pilot=()=>"",slots=()=>1}){
  function friends(){
   if(!Post||!galaxy)return;
   const share=el("keys-home-share");share.replaceChildren();
-  for(const id of H.outpostsFor(home,galaxy)){
+  for(const id of H.outpostsFor(home)){
    const t=home.outposts[id].tiers,code=Post.encode({world:id,tiers:{mine:!!t.mine,dome:!!t.dome,drill:!!t.drill,bay:!!t.bay},pilot:pilot()});
    const li=document.createElement("li"),name=document.createElement("span"),field=document.createElement("input"),copy=document.createElement("button");
    name.textContent=nameOf(id);field.type="text";field.readOnly=true;field.value=code;field.dataset.share=id;field.setAttribute("aria-label",nameOf(id)+"'s outpost code");
@@ -84,28 +84,26 @@ export function createHome({kept,keep,pilot=()=>"",slots=()=>1}){
  return {
   open,isOpen:()=>!card.hidden,
   prune:g=>{latest();const next=H.prune(home,g),out=H.write(next);if(out!==H.write(home)){home=next;keep("home",out);}},
-  needs:g=>{latest();return H.needs(home,g)&&H.choices(g).length>0;},
+  needs:g=>{latest();return H.needs(home)&&H.choices(g).length>0;},
   startAt:g=>{latest();return H.startAt(home,g);},
-  // The freighter for a run in this galaxy (none in a practice galaxy), and what a run says of it.
+  // The freighter for a run in this galaxy, and what a run says of it.
   haul:g=>{latest();return H.haulFor(home,g);},
-  // The worlds with an outpost, for a run in this galaxy (none in a practice galaxy).
-  outposts:g=>{latest();return H.outpostsFor(home,g);},
-  // Friends' outposts to show in this galaxy's run (static/keys/postcode.js).
-  visits:g=>{latest();return H.visitsFor(home,g);},
+  // The worlds with an outpost, for a run.
+  outposts:()=>{latest();return H.outpostsFor(home);},
+  // Friends' outposts to show in a run (static/keys/postcode.js).
+  visits:()=>{latest();return H.visitsFor(home);},
   // The ruins reached, for the logbook's "Worlds" page.
   ruins:()=>{latest();return H.ruins(home);},
-  // The places found on worlds, for a run in this galaxy (a practice galaxy's kept apart): which, and whether each
-  // world's waymark has been seen.
-  places:g=>{latest();const all=home[g&&g.practice?"practice_places":"places"];
-   return Object.fromEntries(Object.entries(all).map(([id,w])=>[id,{found:Object.keys(w.found),seen:!!w.seen,dug:{...w.dug},cut:{...w.cut}}]));},
+  // The places found on worlds, for a run: which, and whether each world's waymark has been seen.
+  places:()=>{latest();
+   return Object.fromEntries(Object.entries(home.places).map(([id,w])=>[id,{found:Object.keys(w.found),seen:!!w.seen,dug:{...w.dug},cut:{...w.cut}}]));},
   // Which of those has its mine and its shield dome.
   // With how much of each world's own resource is banked, which pays for its deeper drill.
-  tiers:g=>{latest();return Object.fromEntries(H.outpostsFor(home,g).map(id=>{const t=home.outposts[id].tiers;
+  tiers:()=>{latest();return Object.fromEntries(H.outpostsFor(home).map(id=>{const t=home.outposts[id].tiers;
    return [id,{mine:!!t.mine,dome:!!t.dome,drill:!!t.drill,bay:!!t.bay,stock:Object.prototype.hasOwnProperty.call(home.resources,id)?home.resources[id]:0}];}));},
   stock:id=>{latest();return Object.prototype.hasOwnProperty.call(home.resources,id)?home.resources[id]:0;},
   // Landing on a world collects what its mine has dug since: what came, its resource's name, and the mine as it's left.
-  // None in a practice galaxy, whose worlds are made up.
-  collect:(sys,practice=false)=>{latest();if(practice)return null;const out=H.collect(home,sys,Date.now());if(!out.mine)return null;
+  collect:sys=>{latest();const out=H.collect(home,sys,Date.now());if(!out.mine)return null;
    home=out.record;const saved=keep("home",H.write(home));return {got:out.got,resource:out.resource,store:out.mine.store,saved};},
   // The sidearm frames found in crates, to carry down (static/keys/kit.js).
   sidearms:()=>{latest();return [...home.sidearms];},
@@ -132,23 +130,23 @@ export function createHome({kept,keep,pilot=()=>"",slots=()=>1}){
     if(e.kind==="freed"){latest();home=H.free(home);keep("home",H.write(home));}
     if(e.kind==="built"){latest();home=e.tier?H.buildTier(home,e.world,e.tier,Date.now(),e.level):H.build(home,e.world);keep("home",H.write(home));}
     if(e.kind==="armed"&&e.first){latest();home=H.find(home,e.frame);keep("home",H.write(home));}
-    // Places on worlds: a landing, a place found and the waymark seen, kept by world (a practice galaxy's apart).
-    if(e.kind==="out"&&e.world){latest();home=H.landOn(home,{practice:!!e.practice},e.world,Date.now(),e.name);keep("home",H.write(home));}
-    if(e.kind==="place"){latest();home=H.findPlace(home,{practice:!!e.practice},e.world,e.id,Date.now(),e.name);keep("home",H.write(home));}
+    // Places on worlds: a landing, a place found and the waymark seen, kept by world.
+    if(e.kind==="out"&&e.world){latest();home=H.landOn(home,e.world,Date.now(),e.name);keep("home",H.write(home));}
+    if(e.kind==="place"){latest();home=H.findPlace(home,e.world,e.id,Date.now(),e.name);keep("home",H.write(home));}
     // Someone brought out of a Whale comes home to the carrier.
-    if(e.kind==="pod"&&e.item==="people"&&!e.practice){latest();home=H.bringHome(home);keep("home",H.write(home));}
-    if(e.kind==="waymark"){latest();home=H.seeWaymark(home,{practice:!!e.practice},e.world);keep("home",H.write(home));}
+    if(e.kind==="pod"&&e.item==="people"){latest();home=H.bringHome(home);keep("home",H.write(home));}
+    if(e.kind==="waymark"){latest();home=H.seeWaymark(home,e.world);keep("home",H.write(home));}
    }
   },
   // A vein dug or a wreck cut, as it happens in a run: the record, read afresh, decides (another tab may have worked it
   // since the run began) and keeps it. A vein's resource is banked; a wreck keeps when. Says what it gave.
-  work:(kind,world,id,practice,load)=>{latest();const g={practice:!!practice};
-   if(kind==="load"){const o=H.unloadBed(home,g,world,load);home=o.record;keep("home",H.write(home));return {got:o.got};}
-   if(kind==="vein"){const o=H.digVein(home,g,world,id);home=o.record;keep("home",H.write(home));return {got:o.got};}
-   if(kind==="wreck"){const o=H.cutWreck(home,g,world,id);home=o.record;keep("home",H.write(home));return {cut:o.cut};}
+  work:(kind,world,id,load)=>{latest();
+   if(kind==="load"){const o=H.unloadBed(home,world,load);home=o.record;keep("home",H.write(home));return {got:o.got};}
+   if(kind==="vein"){const o=H.digVein(home,world,id);home=o.record;keep("home",H.write(home));return {got:o.got};}
+   if(kind==="wreck"){const o=H.cutWreck(home,world,id);home=o.record;keep("home",H.write(home));return {cut:o.cut};}
    return null;},
   // The people brought home in all.
   brought:()=>{latest();return home.brought;},
-  view:()=>({fitted:(latest(),H.fitted(home,slots())),unsavedFit:!!unsavedFit,open:!card.hidden,home:home.home,practice:home.practice,freighter:home.freighter,components:home.components,outposts:home.outposts,visits:home.visits,places:home.places,practice_places:home.practice_places,mines:home.mines,resources:home.resources,sidearms:home.sidearms,choices:galaxy?H.choices(galaxy).map(c=>c.id):[]})
+  view:()=>({fitted:(latest(),H.fitted(home,slots())),unsavedFit:!!unsavedFit,open:!card.hidden,home:home.home,freighter:home.freighter,components:home.components,outposts:home.outposts,visits:home.visits,places:home.places,mines:home.mines,resources:home.resources,sidearms:home.sidearms,choices:galaxy?H.choices(galaxy).map(c=>c.id):[]})
  };
 }

@@ -71,9 +71,10 @@ turns: two or three of the sixty at a change, and a bonus defence stays somethin
 While the page is open it reads the weather again at most every five minutes, and says so when it has changed. Fly a
 new galaxy reads it afresh; Fly this galaxy again keeps the weather the run had.
 
-**Practice galaxies.** `world.js` can still build a practice galaxy of other made-up stars, and the rules keep a
-practice galaxy's homes, places and mines apart. The page no longer makes one, so where this document speaks of a
-practice galaxy it describes rules nothing reaches today.
+**Practice galaxies** are gone. The game once built a galaxy of other made-up stars when it couldn't read its own,
+and kept that galaxy's home, places and ruins apart. It always has its own galaxy now, so nothing builds one. What an
+old save kept for one (`practice`, `practice_places`, `practice_ruins`) is let go when the save is next read and
+written; everything else in the save is kept.
 
 **Founding days.** Each star carries the day its world was founded, made up with the star and the same on every
 device. A galaxy built from a reading with no founding days (a test's own small galaxy, say) has worlds with no age:
@@ -821,8 +822,7 @@ time. Runs carry on as before. They're now expeditions that start at home.
 ### What's in each part
 
 **The home world.**
-- **Choosing it:** the calm worlds within the core's sectors, listed by their star's name. A practice galaxy offers its
-  made-up worlds and keeps that home apart.
+- **Choosing it:** the calm worlds within the core's sectors, listed by their star's name.
 - **A home that's left the weather reading:** a star can drop out of the weather reading. Then the run starts at the core as
   before, and says that home can't be reached in this galaxy. Nothing saved is lost.
 - **Changing it:** you can choose another home. Your outposts stay where they are.
@@ -834,8 +834,7 @@ time. Runs carry on as before. They're now expeditions that start at home.
 - Bears scavenge it while you're there, as they do a run's wreck: two of them.
 - Its last seam frees the heat shield, there and then. The salvage then ends as any salvage does, paying 300 (and 100
   more a storm level) shared out by the pods caught.
-- It's the home's freighter whichever world is home, so changing home keeps what was cracked. A practice galaxy has no
-  freighter.
+- It's the home's freighter whichever world is home, so changing home keeps what was cracked.
 
 **Components.**
 - A component's gain and cost come from a pure table, with a budget so no fitting is simply better. It's
@@ -947,7 +946,7 @@ game, and none changes what a score is worth.
   - Its repair bay mends nothing, and its mine digs nothing for the visitor.
   - An outpost of the visitor's own at that world is the one shown instead.
 - **Kept:** up to 8 friends' outposts are kept by their world, the latest code for a world replacing the one before,
-  and each can be forgotten. A practice galaxy shows none.
+  and each can be forgotten.
 - **Without a server:** a visit can't change the friend's outpost, and theirs can't change yours. The home card says
   so, and nothing about a visit is worth anything.
 - **Defending it:** at a friend's outpost the bears come in round it and head for it, not for you, though one in your
@@ -965,7 +964,7 @@ One versioned record on the device, kept as the hangar is, with blocked storage 
 never losing each other's progress:
 
 ```
-{home: {id, practice, chosen_at},
+{home: {id, name, chosen_at},
  freighter: {seams_open: [...], done},
  components: ["heat_shield"],
  fitted: ["heat_shield"],
@@ -1073,8 +1072,7 @@ out from the pad, past the city and never in the valley.
 - **Wrecks,** one or two: an old ship half sunk in the ground. Cutting one open gives 2 parts, then nothing more for
   20 hours.
 - **Ruins,** one on each world: a marker left by the Starherd's first pilots, before there was a refuge to come back
-  to. Reaching it adds a line from Captain Isa Ferro to the logbook about that world, once, using the world's name (a
-  practice world's made-up name on a practice world). Story only: no points and no parts.
+  to. Reaching it adds a line from Captain Isa Ferro to the logbook about that world, once, using the world's name. Story only: no points and no parts.
 
 ### Finding your way and getting about
 
@@ -1102,7 +1100,7 @@ out from the pad, past the city and never in the valley.
 
 - **Found places** are kept in the home record (`seb-keys-home`), by world (the star's exact id) and the
   place's own id, with when a vein was last dug and a wreck last cut. Each world also keeps when it was last landed on. That's
-  at most about 550 bytes a world, for at most 64 worlds (about 35 KB, or 70 KB with a practice galaxy's too);
+  at most about 550 bytes a world, for at most 64 worlds (about 35 KB);
   past that, the world visited longest ago (by the latest of its landing
   and its finds) is let go first, as its places can be found again. The record's checks and
   cleaning keep them. A page from before this milestone, still open in another tab, doesn't
@@ -1110,7 +1108,6 @@ out from the pad, past the city and never in the valley.
   is open, and the places can be found again.
 - **The logbook's lines from ruins** are read from the home record, on a new page of the logbook, "Worlds". The
   chapters stay as they are in `seb-keys-story`.
-- **A practice galaxy's worlds** keep their own, apart, as homes do.
 
 ### Drawing it, and the frame budget
 
@@ -1198,12 +1195,11 @@ One focused PR each, reviewed by a separate Claude reviewer.
 5. **Veins and wrecks** (Claude, built): the cutter held a second on a vein digs 4 of its world's own resource, banked
    under the world's exact id as a mine's is (`home.js`, `digVein`); held on a wreck, it cuts it open for 2 parts in
    the run's hold (`cutWreck` keeps when). Either then gives nothing for 20 hours, by the clock the run began at and
-   its own time since (`places.js`, `ready`). A practice galaxy's made-up worlds keep no resources, so their veins
-   aren't dug; their wrecks are cut, kept apart. Finding a vein or a wreck says whether it's ready. Tests:
+   its own time since (`places.js`, `ready`). Finding a vein or a wreck says whether it's ready. Tests:
    `test_keys_places_found.cjs` and a browser test.
 6. **Ruins** (Claude, built): reaching a world's ruin keeps its name with its places, and the logbook's "Worlds" section
    has Captain Isa's line about it: one of eight (`story.js`, `ruinLine`), chosen by the world's id so it's always the
-   same, naming the world (a practice world's made-up name, marked as one). With none reached, it says how to find one.
+   same, naming the world. With none reached, it says how to find one.
    Story only: no points and no parts. Tests: `test_keys_places_found.cjs` and a browser test.
 7. **Calling the ship** (Claude, built): on foot, 60 metres or more from the ship with no bear within 40, the pause
    card offers **Call the ship**. The Taurus comes down over 6 seconds on level ground 14 to 34 metres from the pilot
@@ -1344,7 +1340,6 @@ mines and veins have dug. Each is built once, then is the pilot's to fit.
   in its fitted list; **the story record** (`seb-keys-story`) gains what the crew have said. Each record's `tidy()`
   learns its new fields, so nothing new is dropped.
 - Being well fed and rested last a run and are never kept, as perks aren't.
-- A practice galaxy's runs use the same carrier, as they do now.
 
 ### Rules it keeps
 
@@ -1376,14 +1371,13 @@ One focused PR each, reviewed by a separate Claude reviewer.
      said is kept in the story record (`talked`). The lines never say to buy, sell or hold anything.
    - **Tests:** `test_keys_crew.cjs`, `test_keys_hangar_bay.cjs` and a browser test.
    - **Part two:** the people brought home, about the deck and the rooms, and the logbook showing what's been said.
-   - **Part two, the people brought home, built:** each person caught in an escape pod outside a practice galaxy is
+   - **Part two, the people brought home, built:** each person caught in an escape pod is
      added to the home record's lasting count (`brought`, kept by `home.js`'s `tidy()` and `bringHome()`), as each pod
      is caught, so a run that ends badly still counts them. The first six of them (`crew.js`'s `FOLK`: Ade, Bryn, Cass,
      Dov, Effie and Fen, first names of the game's own) stand about the hangar deck, solid like the crew, and each has
      two lines when talked to, kept in the story record like the crew's. A line that names one of the cast who joins
      later (Pip, Marlow, Wren) or the workshop or the bunks waits till they're aboard or it's built, since a Whale can
-     come first. A pod from a practice galaxy says
-     `practice: true` and counts for nothing. Tests: `test_keys_crew.cjs`, `test_keys_whale.cjs` and a browser test.
+     come first. Tests: `test_keys_crew.cjs`, `test_keys_whale.cjs` and a browser test.
    - **The logbook's "Aboard", built:** under "Worlds", everything the crew and the people brought home have said on
      the hangar deck, in the order it was said, each with their face (the people brought home share a plain one) and
      the pilot's name in. It's read from the story record's `talked` list with `crew.js`'s `said(key, pilot)`; a key
@@ -1796,7 +1790,7 @@ hosting it and what it costs to run), and true real-time feeds (they need paid d
 
 | File | What it does |
 |---|---|
-| `static/keys/world.js` | A weather reading and a seed → sectors, systems, storms, flavour, quiet ports, uncharted systems and jump lanes that reach every system. Also changes in the weather, in which a star the new weather reading drops becomes uncharted, the practice galaxy, and whether a kept weather reading is usable. |
+| `static/keys/world.js` | A weather reading and a seed → sectors, systems, storms, flavour, quiet ports, uncharted systems and jump lanes that reach every system. Also changes in the weather, in which a star the new weather reading drops becomes uncharted, and whether a kept weather reading is usable. |
 | `static/keys/rules.js` | Flight (turn, climb, dive, thrust, boost, brake), choosing a system along a lane, jumping, and arriving by hand. A jump goes only along a lane from where the ship is. |
 | `static/keys/scene.js` | The three.js drawing: storm halos are cyan whichever way the wind blows, uncharted systems are grey-violet, and the Taurus is built from simple shapes. |
 | `static/keys/page.js`, `index.html`, `static/keys/play.css` | The page: panels in words, star labels, keyboard and touch, pausing, a change in the weather at most every five minutes, and a card for browsers without WebGL. |
@@ -1865,8 +1859,8 @@ them, so rings always mean the same thing.
 | `static/keys/scene.js` | Each world turns on its own tilted axis, and a ringed world leans towards its star. Rings are drawn round the world's middle and moons on slow, tilted orbits. |
 | `static/keys/page.js`, `index.html`, `static/keys/play.css` | A line under the storm with when the world was founded and what it wears ("Founded in 2009 · 17 years: rings and 3 moons"), and a sentence on the first card. |
 
-The tests are the age tests in `test_keys_world.cjs` (ages by the weather reading's date, the tenth anniversary, no ages in
-practice, and ages kept through a change in the weather), the age lines in `test_play_browser.cjs`, and the
+The tests are the age tests in `test_keys_world.cjs` (ages by the weather reading's date, the tenth anniversary, no ages for
+stars with no date, and ages kept through a change in the weather), the age lines in `test_play_browser.cjs`, and the
 rich-look test, which now draws the core's rings and moons.
 
 **The screen.** Seb found the screen too cluttered to play well, and asked for panels that close, what matters at the
@@ -1885,8 +1879,7 @@ crosshair's lock, and the cockpit view), and the no-requests test in `test_keys_
 and `map.js` and checks the page keeps only its two choices, under `seb-keys-`.
 
 Seb then asked for the read time back on screen. Where the stars came from and when they were read is the third line
-at the top left again, and only the run's code went behind More, with the sector and the star's age. A practice galaxy
-says so on that same line, so it needs no line of its own.
+at the top left again, and only the run's code went behind More, with the sector and the star's age.
 
 Then Seb asked for Leave back in the top bar. It's at the top right again, after Pause, and the pause card has only
 Carry on. The top right is wider with three buttons, so the top row now keeps to one line: where room is short, the
@@ -2303,12 +2296,12 @@ The first step of the home sector (see "Wildwake, milestone 1: the home sector",
   next visit.
 - **Every run then starts at home**, and says so ("Home: Tharaos."). The pause card and the end card have **Home**, to
   choose another for the next run.
-- **Kept on this device** (`static/keys/home.js`, `seb-keys-home`) by the star's exact id. A practice galaxy has a home of its own. A home whose star has left the weather reading starts the run at
+- **Kept on this device** (`static/keys/home.js`, `seb-keys-home`) by the star's exact id. A home whose star has left the weather reading starts the run at
   the core and says so ("Your home, …, isn't in this galaxy"), and nothing kept is lost.
 - **The record** reads back whole whatever was stored: a broken or edited one reads as the nearest whole one, and the
   parts later steps fill in (the freighter, fittings, outposts, mines and resources) are kept as they are.
-- **Checks:** `test_keys_home.cjs` (the choices, starting at home whatever the seed, a home that has left, a practice
-  home kept apart, and broken records), and two browser tests in `test_play_browser.cjs`.
+- **Checks:** `test_keys_home.cjs` (the choices, starting at home whatever the seed, a home that has left, an old save's
+  practice home let go, and broken records), and two browser tests in `test_play_browser.cjs`.
 
 ### The *Long Haul* (milestone 1, step 4)
 
@@ -2376,7 +2369,7 @@ The first tier of an outpost (see "Outposts" above).
   and it scores nothing. Without the parts the ring builds nothing, and the mission line says what it takes.
 - **Kept on this device** (`static/keys/home.js`, `outposts`) by the world's exact star id, with when each tier was built,
   the moment it's built. A landing on a world with an outpost has it standing from the start, and the mission line says
-  "your outpost is here". A practice galaxy's made-up worlds have none.
+  "your outpost is here".
 - **Later tiers** (the shield dome and the mine) are step 6. Storm landings came once `parts.js` did (#429).
 - **Checks:** `test_keys_outpost.cjs` (the site, building it with and without the parts, the ring worked only from
   inside, an outpost there from the start, and the record made whole) and a browser test in `test_play_browser.cjs`.
@@ -2557,7 +2550,7 @@ for you". The Taurus carries a six-wheeled rover in its hold.
 - **Its bed:** a vein dug with the rover parked within 12 metres of it loads the rover's bed with as much again of the
   world's resource (4 more), up to 12, or 24 with the bigger bed. The load shows under the hold ("Rover's bed: 4 to bank") and is banked on the
   device only when the rover comes back within 16 metres of the ship (a ship called down takes it once it's down). Climbing aboard first leaves the load on the
-  world, and says so. A practice world's veins aren't dug, so its rover's bed stays empty.
+  world, and says so.
 - **Its paint:** the rover wears the ship's: its body the ship's panels, its chassis and roll bar the ship's trim, so a
   ship painted in the hangar paints the rover too.
 - **Getting out and back in:** Get out (R, □) puts the pilot on the ground beside the rover, and the rover waits there.
