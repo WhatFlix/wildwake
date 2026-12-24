@@ -154,17 +154,54 @@ test('worlds draw with atmosphere, oceans, cities and cloud shadows on rich look
   expect((await view(page)).scene.world).toMatchObject({rich:true,texSize:64});
   const now=await until(page,s=>s.scene.world.texSize===512);
   expect(now.scene.world).toMatchObject({rich:true,atmosphere:true,oceans:true,cities:true,clouds:true,cloudShadows:true,texSize:512});
+  expect(now.scene.star).toMatchObject({boiling:true});expect(now.scene.damage).toBe(0);
   expect(now.scene.calls).toBeLessThan(200);expect(now.scene.triangles).toBeLessThan(150000);
   expect(errors).toEqual([]);}
  {const {errors}=await open(page,()=>snapshot(),'?quality=phone');await begin(page);
   const now=await until(page,s=>s.scene.world.texSize===256);
   expect(now.scene.world).toMatchObject({rich:true,atmosphere:true,oceans:true,cities:true,clouds:true,cloudShadows:true,texSize:256});
+  expect(now.scene.star).toMatchObject({boiling:true});expect(now.scene.damage).toBe(0);
   expect(now.scene.calls).toBeLessThan(200);expect(now.scene.triangles).toBeLessThan(150000);
   expect(errors).toEqual([]);}
  {const {errors}=await open(page,()=>snapshot(),'?quality=low');await begin(page);
   const now=await view(page);
   expect(now.scene.world).toMatchObject({rich:false,atmosphere:false,oceans:false,cities:false,clouds:false,cloudShadows:false});
+  expect(now.scene.star).toMatchObject({boiling:false});expect(now.scene.damage).toBe(0);
   expect(errors).toEqual([]);}
+});
+
+// Stars and ships (docs/PLAN.md, Step 5): battle damage sparks and venting show on a damaged hull with motion on,
+// and stay quiet at full shields or under reduced motion; facing the star from the cockpit lights a solar glare.
+test('a damaged ship vents sparks and vapour with motion on, and stays still at full shields',async({page})=>{
+ allow(60000);
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ const {errors}=await open(page,()=>snapshot(),'?quality=high');await begin(page);
+ let now=await view(page);expect(now.scene.damage).toBe(0);
+ await page.evaluate(()=>{const r=window.SebKeysView.run.state;r.shields=1;r.safe=r.time+1.5;});
+ await page.clock.runFor(400);
+ now=await view(page);expect(now.scene.damage).toBeGreaterThan(0);
+ expect(now.scene.calls).toBeLessThan(200);expect(now.scene.triangles).toBeLessThan(150000);
+ expect(errors).toEqual([]);
+});
+
+test('facing the star from the cockpit lights a solar glare across the canopy glass, turning away clears it, and reduced motion suppresses hull sparks',async({page})=>{
+ allow(60000);
+ const {errors}=await open(page,()=>snapshot(),'?quality=high');await begin(page);
+ // Playwright runs with reduced motion by default: a damaged hull spawns no sparks or vapour.
+ await page.evaluate(()=>{const r=window.SebKeysView.run.state;r.shields=1;r.safe=r.time+1.5;});
+ await page.clock.runFor(400);
+ expect((await view(page)).scene.damage).toBe(0);
+ await page.keyboard.press('v');
+ await page.evaluate(()=>{
+  const r=window.SebKeysView.run.state,sys=r.flight.galaxy.systems[r.flight.system],sh=r.flight.ship;
+  sh.x=sys.x;sh.y=sys.y;sh.z=sys.z+25;sh.yaw=0;sh.pitch=0;
+ });
+ await page.clock.runFor(100);
+ expect((await view(page)).scene.cockpit.glare).toBe(true);
+ await page.evaluate(()=>{window.SebKeysView.run.state.flight.ship.yaw=Math.PI;});
+ await page.clock.runFor(100);
+ expect((await view(page)).scene.cockpit.glare).toBe(false);
+ expect(errors).toEqual([]);
 });
 
 test('arrow keys turn and W thrusts; T chooses the next system along a lane and J jumps there',async({page})=>{
