@@ -136,19 +136,44 @@ export function worldProfile(sys){
 // once and bakes nothing. A world is known by its whole profile and the size of its maps, so two worlds that differ in
 // anything the bake reads never share maps. Six worlds at full size come to about twelve megabytes; the one visited
 // longest ago is let go when a seventh comes.
-export function mapMemory(most=6){
- const kept=new Map(),key=(profile,width,height)=>width+"x"+height+":"+JSON.stringify(profile);
+export function mapMemory(most=6,waiting=3){
+ const kept=new Map(),left=new Map(),key=(profile,width,height)=>width+"x"+height+":"+JSON.stringify(profile);
+ const keep=maps=>{
+  const k=key(maps.profile,maps.width,maps.height);kept.delete(k);kept.set(k,maps);
+  while(kept.size>most)kept.delete(kept.keys().next().value);
+  return maps;
+ };
  return {
   get size(){return kept.size;},
+  // How many worlds were left part-baked and are still to finish.
+  get left(){return left.size;},
   recall(sys,width,height){
    const k=key(worldProfile(sys),width,height),maps=kept.get(k);
    if(maps){kept.delete(k);kept.set(k,maps);}
    return maps||null;
   },
-  keep(maps){
-   const k=key(maps.profile,maps.width,maps.height);kept.delete(k);kept.set(k,maps);
-   while(kept.size>most)kept.delete(kept.keys().next().value);
-   return maps;
+  keep,
+  // A world's full bake, as a job: step() does a few rows and gives the maps once, when they're done, and they're
+  // kept. A world left part-baked and come back to carries on from where it was.
+  bake(sys,width,height,rows=4){
+   const k=key(worldProfile(sys),width,height),was=left.get(k);
+   if(was){left.delete(k);return was;}
+   const steps=planetMapSteps(sys,width,height,rows);
+   const job={key:k,done:false,step(){if(job.done)return null;const at=steps.next();if(!at.done)return null;job.done=true;return keep(at.value);}};
+   return job;
+  },
+  // Leaving a world before its bake is done (Seb, 24 December 2026): the job waits here and idle() finishes it, so the
+  // world is sharp on coming back. At most three wait; a fourth lets the oldest go.
+  leave(job){
+   if(!job||job.done)return;
+   left.delete(job.key);left.set(job.key,job);
+   while(left.size>waiting)left.delete(left.keys().next().value);
+  },
+  // One step of the oldest bake that was left. False when there's nothing left to do.
+  idle(){
+   const first=left.values().next().value;if(!first)return false;
+   first.step();if(first.done)left.delete(first.key);
+   return true;
   }};
 }
 

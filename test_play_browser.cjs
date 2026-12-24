@@ -169,7 +169,8 @@ test('worlds draw with atmosphere, oceans, cities and cloud shadows on rich look
 
 // Coming back to a system used to bake its world all over again (Seb, 24 December 2026).
 test('a world seen before is remembered: back in its system it is sharp at once, with nothing to bake',async({page})=>{
- allow(120000);
+ // Two jumps drawn in the rich look are slow where there's no graphics card, so this has four minutes.
+ allow(240000);
  const {errors}=await open(page,()=>snapshot(),'?quality=high');await begin(page);
  // The first sight of the home world: a quick small bake, then the full one a few rows a frame.
  let now=await view(page);const home=now.system.index;
@@ -181,6 +182,14 @@ test('a world seen before is remembered: back in its system it is sharp at once,
  await until(page,s=>s.scene.world.texSize===512);
  now=await goTo(page,home);
  expect(now.scene.world).toMatchObject({rich:true,texSize:512,remembered:true});
+ // A world left before it's sharp is finished afterwards. Put straight into a third system and straight back, its
+ // world has had a frame or two; a second of frames at home later, it's remembered.
+ const third=now.lanes.flat().find(n=>n!==home&&n!==next);
+ const put=async i=>{await page.evaluate(i=>{window.SebKeysView.run.state.flight.system=i;},i);await page.clock.runFor(50);return view(page);};
+ now=await put(third);expect(now.scene.world).toMatchObject({texSize:64,remembered:false});
+ now=await put(home);expect(now.scene.world).toMatchObject({texSize:512,remembered:true});
+ await page.clock.runFor(1500);
+ now=await put(third);expect(now.scene.world).toMatchObject({texSize:512,remembered:true});
  expect(errors).toEqual([]);
 });
 
