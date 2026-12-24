@@ -93,7 +93,7 @@ function build(snapshot,seed,{packed=false}={}){
    age,world:worldOf(own,age)};
  });
  if(!packed)spread(systems);
- return {seed:seed>>>0,code:code(seed),at:(snapshot&&snapshot.fetched_at)||null,own:!!(snapshot&&snapshot.own),practice:!!(snapshot&&snapshot.practice),
+ return {seed:seed>>>0,code:code(seed),at:(snapshot&&snapshot.fetched_at)||null,own:!!(snapshot&&snapshot.own),
   sectors:sectors.map(({from,width,...s})=>s),systems,lanes:lanes(systems,sectors.length)};
 }
 
@@ -220,17 +220,7 @@ function own(time){
  return {ok:true,own:true,fetched_at:new Date(window*WEATHER_MS).toISOString(),coins,constellations:SECTORS.map(s=>({...s,supported:true}))};
 }
 
-// A practice galaxy: other made-up stars with made-up winds, and it says so.
-function practice(seed,options){
- const rand=random(seed),first=["Ast","Bri","Cal","Dor","Eld","Fen","Gal","Hel","Ior","Jun","Kel","Lum","Mir","Nor","Ory","Pel"],
-  last=["ara","eth","ion","ova","ume","ys","ant","ix"];
- const chains=[{id:"practice-a",name:"Practice sector A",supported:false},{id:"practice-b",name:"Practice sector B",supported:false}];
- const coins=Array.from({length:36},(_,i)=>({id:"practice-"+i,name:first[i%first.length]+last[Math.floor(rand()*last.length)],symbol:"",
-  rank:i+1,market_cap:1e12/Math.pow(i+1,1.6),change_24h:(rand()-.5)*(i%7===0?50:12),labels:[],home:i===0?null:chains[i%2].id}));
- return build({coins,constellations:chains,fetched_at:null,practice:true},seed,options);
-}
-
-const api={own,WEATHER_MS,SECTORS,STARS:STARS_OWN,SPACING,build,shift,practice,usable,neighbours,worldAt,starRadius,storm,flavour,ageOf,random,hash,code,fromCode,STORMS,GALAXY};
+const api={own,WEATHER_MS,SECTORS,STARS:STARS_OWN,SPACING,build,shift,usable,neighbours,worldAt,starRadius,storm,flavour,ageOf,random,hash,code,fromCode,STORMS,GALAXY};
 if(typeof module!=="undefined")module.exports=api;
 root.SebKeysWorld=api;
 })(typeof window!=="undefined"?window:globalThis);

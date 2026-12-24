@@ -82,26 +82,17 @@ test('a world with an outpost has it there from the start of the landing; with e
 });
 
 test('the home record keeps each outpost by its world\'s exact id, with when its tiers were built; a broken one reads as the nearest whole one',()=>{
- const g=galaxyOf(5),practice=World.practice(5),now=Date.UTC(2026,10,6,22);
+ const now=Date.UTC(2026,10,6,22);
  let r=Home.build(Home.fresh(),'dellin',now);
  assert.deepEqual(r.outposts,{dellin:{tiers:{pad:'2026-11-06T22:00:00.000Z',beacon:'2026-11-06T22:00:00.000Z'}}});
  // Built again: kept as it was first built.
  assert.deepEqual(Home.build(r,'dellin',now+1000).outposts,r.outposts);
- assert.deepEqual(Home.outpostsFor(r,g),['dellin']);
- // A practice galaxy's made-up worlds have none.
- assert.deepEqual(Home.outpostsFor(r,practice),[]);
+ assert.deepEqual(Home.outpostsFor(r),['dellin']);
  assert.deepEqual(Home.read(Home.write(r)),r);
  const bad=Home.read(JSON.stringify({outposts:{dellin:{tiers:{pad:'2026-11-06T22:00:00Z',beacon:'never',dome:5,lift:'2026-11-06T22:00:00Z'}},
   'bad id!':{tiers:{pad:'2026-11-06T22:00:00Z'}},empty:{tiers:{}},broken:'x',elthera:{tiers:{pad:'2026-11-06T22:00:00Z',mine:'2026-11-07T08:00:00Z'}}}}));
  assert.deepEqual(bad.outposts,{dellin:{tiers:{pad:'2026-11-06T22:00:00.000Z'}},elthera:{tiers:{pad:'2026-11-06T22:00:00.000Z',mine:'2026-11-07T08:00:00.000Z'}}});
  assert.equal(Home.build(Home.fresh(),'bad id!',now).outposts['bad id!'],undefined);
-});
-
-// Codex on #419: an outpost built where it can't be kept would take the parts and promise what can't be kept.
-test('a practice galaxy\'s valleys have no level site, as its made-up worlds keep no outposts',()=>{
- const galaxy=World.practice(5),sys=galaxy.systems.find(s=>Missions.offers(s).includes('land'));assert.ok(sys,'a practice world to land on');
- const run=Fight.createRun({galaxy,seed:77,at:galaxy.systems.indexOf(sys)});assert.equal(run.take('land'),true);
- assert.equal(run.state.fight.site,null);
 });
 
 test('with the most outposts the device keeps already built, the ring takes no parts, and the run says why',()=>{

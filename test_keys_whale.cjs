@@ -67,8 +67,6 @@ test('a harvester shot open spills its pods; people caught are brought out, not 
  const hold={...r.salvage},events=[];
  for(const s of f.seams){crack(run,s,events);catchAll(run,events);if(run.state.fight!==f)break;}
  const pods=events.filter(e=>e.kind==='pod');assert.ok(pods.length>0&&pods.every(e=>e.item==='people'));
- // Each says it's from the galaxy, so the home record brings them home (static/keys/home.js, brought).
- assert.ok(pods.every(e=>e.practice===false));
  assert.deepEqual(r.salvage,hold,'people are not parts or paint');assert.equal(r.rescued,f.total);
  const done=events.find(e=>e.kind==='done');assert.equal(done.mission,'whale');assert.equal(done.got,f.total);
  assert.equal(done.points,M.reward+M.perLevel*f.level);assert.equal(r.fight,null);assert.equal(r.done['whale:'+f.id],true);
@@ -126,15 +124,8 @@ test('the Whale\'s world is the same however far each coin moved, and a calm gal
  assert.ok(Missions.whaleWorld(galaxyOf(5,scale(snapshot(),.001)),1),'a calm galaxy still has a Whale');
 });
 
-test('people brought out of a practice galaxy\'s made-up Whale say so, and aren\'t brought home; parts and paint pods say nothing of it',()=>{
- const galaxy=galaxyOf(5);galaxy.practice=true;const id=Missions.whaleWorld(galaxy,77);
- const run=Fight.createRun({galaxy,seed:77,at:galaxy.systems.findIndex(s=>s.id===id),whales:true});assert.equal(run.take('whale'),true);
- const f=run.state.fight,events=crack(run,f.seams[0]);catchAll(run,events);
- const pods=events.filter(e=>e.kind==='pod');assert.ok(pods.length>0&&pods.every(e=>e.practice===true));
-});
-
 // The page's home record hears each pod as it's caught (static/keys/home_page.js): people caught in the galaxy
-// are brought home, one a pod, and saved at once; a practice galaxy's are not. The card's elements are stand-ins.
+// are brought home, one a pod, and saved at once. The card's elements are stand-ins.
 async function homePage(){
  const fs=require('node:fs'),path=require('node:path');
  globalThis.SebKeysHome=require('./static/keys/home.js');globalThis.SebKeysMine=require('./static/keys/mine.js');
@@ -145,10 +136,10 @@ async function homePage(){
  const source=fs.readFileSync(path.join(__dirname,'static/keys/home_page.js'),'utf8');
  return import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 }
-for(const practice of [false,true])test(practice?'a practice galaxy\'s Whale brings nobody home':'each person caught from a Whale is brought home and saved at once, one a pod',async()=>{
+test('each person caught from a Whale is brought home and saved at once, one a pod',async()=>{
  const {createHome}=await homePage(),store=new Map(),home=createHome({kept:(k,d)=>store.has(k)?store.get(k):d,keep:(k,v)=>{store.set(k,v);return true;}});
  assert.ok(home,'the page made its home record');assert.equal(home.brought(),0);
- const galaxy=galaxyOf(5);if(practice)galaxy.practice=true;const id=Missions.whaleWorld(galaxy,77);
+ const galaxy=galaxyOf(5),id=Missions.whaleWorld(galaxy,77);
  const run=Fight.createRun({galaxy,seed:77,at:galaxy.systems.findIndex(s=>s.id===id),whales:true});assert.equal(run.take('whale'),true);
  const f=run.state.fight,events=crack(run,f.seams[0]);catchAll(run,events);
  const caught=events.filter(e=>e.kind==='pod'&&e.item==='people').length;assert.ok(caught>0,'pods caught');
@@ -156,8 +147,8 @@ for(const practice of [false,true])test(practice?'a practice galaxy\'s Whale bri
  const H=globalThis.SebKeysHome,other=H.read(JSON.stringify({version:1,home:{id:'corvane',name:'Corvane',chosen_at:'2026-11-07T10:00:00Z'}}));
  store.set('home',H.write(other));
  home.hear(events);
- assert.equal(home.brought(),practice?0:caught);
+ assert.equal(home.brought(),caught);
  assert.equal(JSON.parse(store.get('home')).home.id,'corvane','another tab\'s newer record is kept');
- assert.equal(JSON.parse(store.get('home')||'{}').brought||0,practice?0:caught,'kept on the device');
- home.hear([]);assert.equal(home.brought(),practice?0:caught,'nothing heard twice');
+ assert.equal(JSON.parse(store.get('home')||'{}').brought||0,caught,'kept on the device');
+ home.hear([]);assert.equal(home.brought(),caught,'nothing heard twice');
 });

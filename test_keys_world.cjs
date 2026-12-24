@@ -3,7 +3,7 @@
 // reached along the lanes, a change in the weather changes storms without moving anything, older worlds wear their
 // age, and the game's own sixty stars and their weather are the same for everyone.
 const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');
-const World=require('./static/keys/world.js');
+const World=require('./static/keys/world.js'),{madeUp}=require('./made_up_galaxy.cjs');
 
 const coin=(id,rank,change,home,extra={})=>({id,name:id[0].toUpperCase()+id.slice(1),symbol:id.slice(0,3),rank,price:1,
  market_cap:2e12/Math.pow(rank,1.8),change_24h:change,labels:[],home,...extra});
@@ -25,7 +25,7 @@ test('the same snapshot and seed give the same galaxy; another seed lays it out 
  assert.notEqual(JSON.stringify(a.systems.map(s=>[s.x,s.z])),JSON.stringify(c.systems.map(s=>[s.x,s.z])));
  assert.deepEqual(a.systems.map(s=>s.storm),c.systems.map(s=>s.storm));
  assert.equal(a.code,World.code(42));assert.equal(World.fromCode(a.code),42);assert.equal(World.fromCode('not a code!'),null);
- assert.equal(a.at,'2026-10-24T12:00:00Z');assert.equal(a.practice,false);
+ assert.equal(a.at,'2026-10-24T12:00:00Z');assert.equal('practice' in a,false);
 });
 
 test('storms come from the size of a 24-hour move, at the documented bands, whichever way it went',()=>{
@@ -98,11 +98,10 @@ test('a change in the weather changes storms where the coins are, moves nothing,
  assert.deepEqual(galaxy.systems.map(s=>[s.age,s.world]),g.systems.map(s=>[s.age,s.world]));
 });
 
-test('the practice galaxy is made up, says so, and builds the same way each time',()=>{
- const a=World.practice(8),b=World.practice(8);
- assert.equal(a.practice,true);assert.equal(a.at,null);assert.equal(JSON.stringify(a),JSON.stringify(b));
- assert.ok(a.systems.length>20);assert.ok(a.systems.every(s=>s.id.startsWith('practice-')));
- // Its made-up stars have no age, so no rings or moons.
+test('the game builds no practice galaxy; stars with no date read have no age, so no rings or moons',()=>{
+ assert.equal(World.practice,undefined);
+ const a=madeUp(8),b=madeUp(8);
+ assert.equal(a.at,null);assert.equal(JSON.stringify(a),JSON.stringify(b));assert.ok(a.systems.length>20);
  assert.ok(a.systems.every(s=>s.age===null&&!s.world.rings&&s.world.moons===0));
 });
 
@@ -238,14 +237,14 @@ test('every two stars have room, every world is clear of the next system, and a 
   return {stars,worlds};};
  const big=n=>({ok:true,fetched_at:'2026-12-01T00:00:00Z',constellations:['a','b','c','d','e'].map(x=>({id:'ch-'+x,name:x,supported:true})),
   coins:Array.from({length:n},(_,i)=>({id:'c'+i,name:'C'+i,symbol:'',rank:i+1,market_cap:1e12/Math.pow(i+1,1.4),change_24h:(i%9)-4,home:i?'ch-'+'abcde'[i%5]:null}))});
- const galaxies=[...Array.from({length:40},(_,i)=>World.practice(i+1)),...[100,200].flatMap(n=>[1,2,3].map(seed=>World.build(big(n),seed)))];
+ const galaxies=[...Array.from({length:40},(_,i)=>madeUp(i+1)),...[100,200].flatMap(n=>[1,2,3].map(seed=>World.build(big(n),seed)))];
  for(const g of galaxies){const {stars,worlds}=roomy(g);
   assert.ok(stars>=World.SPACING-.05,g.code+': two stars '+stars.toFixed(1)+' apart');
   assert.ok(worlds>=60,g.code+': a world '+worlds.toFixed(1)+' from the next system');
  }
- // Packed as before, practice galaxy 181 has a world inside another system's star: the case this guards against.
- assert.ok(roomy(World.practice(181,{packed:true})).worlds<0);assert.ok(roomy(World.practice(181)).worlds>=60);
- assert.deepEqual(World.practice(7),World.practice(7));assert.deepEqual(World.build(big(100),5),World.build(big(100),5));
+ // Packed as before, made-up galaxy 181 has a world inside another system's star: the case this guards against.
+ assert.ok(roomy(madeUp(181,{packed:true})).worlds<0);assert.ok(roomy(madeUp(181)).worlds>=60);
+ assert.deepEqual(madeUp(7),madeUp(7));assert.deepEqual(World.build(big(100),5),World.build(big(100),5));
  // A lopsided galaxy, nearly all of it in one sector, has room too.
  const lopsided={...big(200),coins:big(200).coins.map((c,i)=>({...c,home:i?(i%20?'ch-a':'ch-b'):null}))};
  for(const seed of [1,2,3]){const {stars,worlds}=roomy(World.build(lopsided,seed));assert.ok(stars>=World.SPACING-.05,'lopsided '+seed+': '+stars.toFixed(2));assert.ok(worlds>=60);}

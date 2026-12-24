@@ -128,13 +128,12 @@ test('a Long Haul the bears take every pod from has failed, but its seams are al
 });
 
 test('the home record keeps the freighter: the seams open, and once it\'s free, the heat shield; a broken record reads as the nearest whole one',()=>{
- const g=galaxyOf(5),practice=World.practice(5);
+ const g=galaxyOf(5);
  let r=Home.choose(Home.fresh(),g,'dellin',Date.UTC(2026,10,6));
  assert.deepEqual(Home.haulFor(r,g),{id:'dellin',open:[],done:false});
- // No home, a home this galaxy hasn't got, or a practice galaxy: no freighter.
+ // No home, or a home this galaxy hasn't got: no freighter.
  assert.equal(Home.haulFor(Home.fresh(),g),null);
  assert.equal(Home.haulFor(Home.read(JSON.stringify({home:{id:'gonecoin',name:'Gone'}})),g),null);
- assert.equal(Home.haulFor(Home.choose(Home.fresh(),practice,Home.choices(practice)[0].id),practice),null);
  r=Home.crack(r,3);r=Home.crack(r,1);r=Home.crack(r,3);r=Home.crack(r,7);r=Home.crack(r,'2');
  assert.deepEqual(r.freighter,{seams_open:[1,3],done:false});assert.deepEqual(r.components,[]);
  r=Home.free(r);assert.deepEqual(r.freighter,{seams_open:[0,1,2,3,4,5],done:true});assert.deepEqual(r.components,['heat_shield']);

@@ -44,12 +44,11 @@ test('a home keeps up to 8 visits by world id, each the latest code for it; a vi
  assert.deepEqual(broken.visits,{sunmere:{tiers:{mine:false,dome:false,drill:false,bay:false},pilot:'',at:null}});
 });
 
-test('a visit is for the market\'s galaxy only, and a world with an outpost of your own shows your own',()=>{
+test('a world with an outpost of your own shows your own, not a friend\'s',()=>{
  let r=Home.build(Home.fresh(),'corvane',T0);
  r=Home.visit(r,Post.decode(Post.encode({world:'corvane',tiers:{bay:true},pilot:'Ash'})),T0);
  r=Home.visit(r,Post.decode(Post.encode({world:'sunmere',tiers:{mine:true},pilot:'Bo'})),T0);
- assert.deepEqual(Home.visitsFor(r,{practice:false}),{sunmere:{tiers:{mine:true,dome:false,drill:false,bay:false},pilot:'Bo'}});
- assert.deepEqual(Home.visitsFor(r,{practice:true}),{});
+ assert.deepEqual(Home.visitsFor(r),{sunmere:{tiers:{mine:true,dome:false,drill:false,bay:false},pilot:'Bo'}});
 });
 
 // In a run (static/keys/fight.js): landing at a world with a friend's outpost shows theirs at the level site, built as
@@ -73,7 +72,7 @@ test('landing at a friend\'s outpost shows it, built as their code says; nothing
  assert.deepEqual(f.tiers,{mine:true,dome:true,drill:false,bay:true,stock:0});
  assert.deepEqual(Object.keys(r.visits),['dellin']);
  assert.equal(run.nextTier(),null);assert.equal(f.site.open,true);
- assert.deepEqual(events.find(e=>e.kind==='out'),{kind:'out',world:'dellin',name:'dellin',practice:false,wind:false,lightning:false,visit:'Ash'});
+ assert.deepEqual(events.find(e=>e.kind==='out'),{kind:'out',world:'dellin',name:'dellin',wind:false,lightning:false,visit:'Ash'});
  // A friend's repair bay is theirs: it mends nothing of yours.
  assert.equal(r.shields,1);assert.equal(events.filter(e=>e.kind==='repaired').length,0);
  // Holding Fire in the ring builds nothing, whatever's in the hold.

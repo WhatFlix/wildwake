@@ -137,7 +137,7 @@ test('the convoy thread: Wren is found aboard the Long Haul, warns of a Whale, a
  assert.match(said('beacon'),/still standing because you showed up/);
 });
 
-// Codex on #428: the thread in the order the pilot plays it, old saves caught up, and an opening a practice pilot can play.
+// Codex on #428: the thread in the order the pilot plays it, old saves caught up, and an opening a pilot with no home can play.
 test('an outpost built before Wren is heard waits for her: her answer comes when her recording does, and the convoy chapter knows a beacon is lit',()=>{
  let s=S.advance(S.fresh(),[{kind:'started'},{kind:'built',world:'dellin',parts:4}]).story;
  assert.ok(!s.unlocked.includes('beacon'),'no answer to a call not yet made');
@@ -156,7 +156,7 @@ test('an old save is caught up from the home record: seams opened, the freighter
  assert.deepEqual(S.reconcile(S.fresh(),{seams:-3,freed:'yes',outposts:NaN}),S.fresh());
  assert.deepEqual(S.reconcile(S.fresh(),null),S.fresh());
 });
-test('with no Long Haul to fly (a practice galaxy, or no home chosen), the opening asks for nothing that isn\'t there',()=>{
+test('with no Long Haul to fly (no home chosen), the opening asks for nothing that isn\'t there',()=>{
  const t=S.lines('cold',{flags:{haul:false}}).map(l=>l.text).join(' ');
  assert.doesNotMatch(t,/Crack her seams/);assert.match(t,/convoy/);assert.match(S.lines('cold').map(l=>l.text).join(' '),/too faint/);
 });

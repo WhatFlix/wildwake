@@ -41,17 +41,19 @@ test('a home that has left the snapshot starts the run at the core and says so, 
  assert.equal(H.startAt(r,World.build(snapshot(),1)).missing,false);
  // No home yet: the core, and the page asks.
  assert.deepEqual(H.startAt(H.fresh(),World.build(snapshot(),1)),{index:0,home:null,missing:false});
- assert.equal(H.needs(H.fresh(),World.build(snapshot(),1)),true);assert.equal(H.needs(r,World.build(snapshot(),1)),false);
+ assert.equal(H.needs(H.fresh()),true);assert.equal(H.needs(r),false);
 });
 
-test('a practice galaxy keeps a home of its own, apart from the market\'s',()=>{
- const p=World.practice(7),pick=H.choices(p)[0];
- assert.ok(pick,'a practice galaxy offers a home');
- let r=H.choose(H.fresh(),World.build(snapshot(),1),'corvane',NOW);
- r=H.choose(r,p,pick.id,NOW);
- assert.equal(r.home.id,'corvane');assert.equal(r.practice.id,pick.id);
- assert.equal(H.startAt(r,World.build(snapshot(),1)).home.id,'corvane');
- assert.equal(H.startAt(r,World.practice(7)).home.id,pick.id);
+// The game once built practice galaxies, and kept a home, places and ruins for them apart. It builds none now.
+test('what an old save kept for a practice galaxy is let go, and everything else in it is kept',()=>{
+ const at='2026-11-11T12:00:00.000Z',old={version:1,home:{id:'corvane',name:'Corvane',chosen_at:at},practice:{id:'practice-3',name:'Calion',chosen_at:at},
+  places:{corvane:{found:{ruin:at},name:'Corvane'}},practice_places:{'practice-3':{found:{ruin:at}}},
+  ruins:{corvane:{at,name:'Corvane'}},practice_ruins:{'practice-3':{at}},brought:4};
+ const r=H.read(JSON.stringify(old));
+ for(const key of ['practice','practice_places','practice_ruins'])assert.equal(key in r,false,key);
+ assert.equal(r.home.id,'corvane');assert.equal(r.brought,4);assert.deepEqual(Object.keys(r.places),['corvane']);
+ assert.deepEqual(H.ruins(r),[{world:'corvane',name:'Corvane',at}]);
+ assert.equal(H.write(r).includes('practice'),false);
 });
 
 test('a broken or edited record reads as the nearest whole one, and keeps what a newer page wrote',()=>{
@@ -81,7 +83,7 @@ test('tidying an old save on Wildwake\'s own galaxy drops stale worlds while kee
  }));
  const clean=H.prune(legacy,own);
  assert.equal(clean.home,null,'stale home cleared so the pilot picks a real Wildwake world');
- assert.equal(H.needs(clean,own),true);
+ assert.equal(H.needs(clean),true);
  assert.deepEqual(Object.keys(clean.outposts),[realStar.id]);
  assert.deepEqual(Object.keys(clean.visits),[]);
  assert.deepEqual(Object.keys(clean.ruins),[realStar.id]);
