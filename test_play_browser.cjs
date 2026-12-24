@@ -167,6 +167,23 @@ test('worlds draw with atmosphere, oceans, cities and cloud shadows on rich look
   expect(errors).toEqual([]);}
 });
 
+// Coming back to a system used to bake its world all over again (Seb, 24 December 2026).
+test('a world seen before is remembered: back in its system it is sharp at once, with nothing to bake',async({page})=>{
+ allow(120000);
+ const {errors}=await open(page,()=>snapshot(),'?quality=high');await begin(page);
+ // The first sight of the home world: a quick small bake, then the full one a few rows a frame.
+ let now=await view(page);const home=now.system.index;
+ expect(now.scene.world).toMatchObject({texSize:64,remembered:false});
+ await until(page,s=>s.scene.world.texSize===512);
+ // Out along a lane to the next system, whose world is new, and back again.
+ const next=now.lanes.map(([a,b])=>a===home?b:b===home?a:null).find(n=>n!==null);
+ now=await goTo(page,next);expect(now.scene.world).toMatchObject({remembered:false});
+ await until(page,s=>s.scene.world.texSize===512);
+ now=await goTo(page,home);
+ expect(now.scene.world).toMatchObject({rich:true,texSize:512,remembered:true});
+ expect(errors).toEqual([]);
+});
+
 test('arrow keys turn and W thrusts; T chooses the next system along a lane and J jumps there',async({page})=>{
  allow(60000);
  const {errors}=await open(page);await begin(page);

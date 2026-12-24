@@ -53,6 +53,24 @@ test('the bake comes in steps of a few rows, and ends with the very maps a bake 
  assert.deepEqual(at.value.profile,whole.profile);
 });
 
+// Coming back to a system used to bake its world all over again (Seb, 24 December 2026).
+test('the last six worlds baked are remembered by profile and size, and the one visited longest ago is let go',async()=>{
+ const {generatePlanetMaps,mapMemory}=await worlds();
+ const memory=mapMemory(),core=generatePlanetMaps(CORE,32,16);
+ assert.equal(memory.recall(CORE,32,16),null);memory.keep(core);
+ // The very maps come back, for that world at that size only.
+ assert.equal(memory.recall(CORE,32,16),core);
+ assert.equal(memory.recall(CORE,64,32),null);assert.equal(memory.recall(PORT,32,16),null);
+ // A world of the same name that differs in what the bake reads is another world.
+ assert.equal(memory.recall({...CORE,world:{...CORE.world,hue:(CORE.world.hue+120)%360}},32,16),null);
+ // Six are kept. Recalling the core makes it the latest, so a seventh lets the port go, not the core.
+ const others=[PORT,STORM,ARID,UNCHARTED,{...ARID,id:'arid-two'}];
+ for(const s of others)memory.keep(generatePlanetMaps(s,32,16));
+ assert.equal(memory.size,6);assert.equal(memory.recall(CORE,32,16),core);
+ memory.keep(generatePlanetMaps({...ARID,id:'arid-three'},32,16));
+ assert.equal(memory.size,6);assert.equal(memory.recall(PORT,32,16),null);assert.equal(memory.recall(CORE,32,16),core);
+});
+
 test('baked maps are deterministic, wrap seamlessly at longitude edges, and keep oceans flat and terrain relieved',async()=>{
  const {generatePlanetMaps}=await worlds();
  const a=generatePlanetMaps(CORE,128,64),b=generatePlanetMaps(CORE,128,64);

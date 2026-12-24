@@ -21,7 +21,7 @@ import {RenderPass} from "../vendor/three-addons/postprocessing/RenderPass.js";
 import {ShaderPass} from "../vendor/three-addons/postprocessing/ShaderPass.js";
 import {UnrealBloomPass} from "../vendor/three-addons/postprocessing/UnrealBloomPass.js";
 import {OutputPass} from "../vendor/three-addons/postprocessing/OutputPass.js";
-import {generatePlanetMaps,planetMapSteps} from "./worlds.js";
+import {generatePlanetMaps,planetMapSteps,mapMemory} from "./worlds.js";
 
 export const QUALITY={
  high:{bloom:true,samples:4,sky:768,strength:.6,rich:true,shadow:1024},
@@ -249,18 +249,22 @@ function dataTex(bytes,w,h){
 // rows a frame: sharpen() does a little more of it, and hands back the sharp maps once, when they're ready.
 const QUICK_W=64,QUICK_H=32;
 const mapSet=(b,w,h)=>({albedo:dataTex(b.albedo,w,h),normal:dataTex(b.normal,w,h),night:dataTex(b.night,w,h),clouds:dataTex(b.clouds,w,h)});
+// A world baked before is remembered (worlds.js, mapMemory): it's sharp from the start, and there's nothing to sharpen.
+const remembered=mapMemory();
 export function planetTextures(sys,{quality="high"}={}){
  const w=quality==="high"?512:256,h=quality==="high"?256:128;
+ const known=remembered.recall(sys,w,h);
+ if(known)return {profile:known.profile,...mapSet(known,w,h),size:w,full:w,remembered:true,sharpen:null};
  const quick=generatePlanetMaps(sys,QUICK_W,QUICK_H);let steps=planetMapSteps(sys,w,h,4);
  const now=()=>typeof performance!=="undefined"?performance.now():0;
- return {profile:quick.profile,...mapSet(quick,QUICK_W,QUICK_H),size:QUICK_W,full:w,
+ return {profile:quick.profile,...mapSet(quick,QUICK_W,QUICK_H),size:QUICK_W,full:w,remembered:false,
   // At most `most` steps, and no more once `budget` milliseconds have gone.
   sharpen(budget=4,most=4){
    if(!steps)return null;
    const from=now();
    for(let n=0;n<most;n++){
     const at=steps.next();
-    if(at.done){steps=null;return {...mapSet(at.value,w,h),size:w};}
+    if(at.done){steps=null;remembered.keep(at.value);return {...mapSet(at.value,w,h),size:w};}
     if(now()-from>=budget)break;
    }
    return null;

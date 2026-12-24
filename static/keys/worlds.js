@@ -132,6 +132,26 @@ export function worldProfile(sys){
  };
 }
 
+// The last few worlds baked are remembered (Seb, 24 December 2026), so coming back to a system has its world sharp at
+// once and bakes nothing. A world is known by its whole profile and the size of its maps, so two worlds that differ in
+// anything the bake reads never share maps. Six worlds at full size come to about twelve megabytes; the one visited
+// longest ago is let go when a seventh comes.
+export function mapMemory(most=6){
+ const kept=new Map(),key=(profile,width,height)=>width+"x"+height+":"+JSON.stringify(profile);
+ return {
+  get size(){return kept.size;},
+  recall(sys,width,height){
+   const k=key(worldProfile(sys),width,height),maps=kept.get(k);
+   if(maps){kept.delete(k);kept.set(k,maps);}
+   return maps||null;
+  },
+  keep(maps){
+   const k=key(maps.profile,maps.width,maps.height);kept.delete(k);kept.set(k,maps);
+   while(kept.size>most)kept.delete(kept.keys().next().value);
+   return maps;
+  }};
+}
+
 // Bake synchronized equirectangular maps (albedo+ocean, tangent normal+elevation, night city lights, clouds)
 // directly on the unit sphere so poles never pinch and longitude wraps cleanly.
 // The bake is long (a tenth of a second or more at 512 by 256), so it comes in steps of a few rows: whoever draws the

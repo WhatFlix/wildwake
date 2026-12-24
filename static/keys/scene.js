@@ -399,7 +399,7 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
     sunset:p.atmosphere.sunset,sun:star,centre,hasRings:!!s.world.rings,ringBands:bands,ringAxis:axis,ringInner:inner,ringOuter:outer}));
    pivot.add(clouds);group.userData.clouds=clouds;
    worldInfo={archetype:p.archetype,rich:true,atmosphere:true,oceans:p.oceans,cities:p.cities.populated,clouds:true,cloudShadows:true,
-    texSize:maps.size};
+    texSize:maps.size,remembered:maps.remembered};
    group.userData.sharpen=maps.sharpen;
   }else{
    const surface=worldTexture(s);
