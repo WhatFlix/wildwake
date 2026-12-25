@@ -35,9 +35,9 @@ function freshSeed(){
 }
 let scene=null;
 try{scene=createBattleScene(canvas,{still});}catch(_){el("battle-failed").hidden=false;}
-let battle,camera,places,seed,paused=false,speed=0,selected=null,last=null,clock=0,said="",moved=false,auto=query.has("auto"),marked=false,padBefore=null;
+let battle,camera,places,seed,paused=false,speed=0,selected=null,last=null,clock=0,said="",noteLeft=0,moved=false,auto=query.has("auto"),marked=false,padBefore=null;
 function start(s){
- seed=s;battle=Battle.createBattle({seed});camera=View.createCamera();places=View.createPlaces();places.sync(battle);selected=null;clock=0;last=null;paused=false;
+ seed=s;battle=Battle.createBattle({seed});camera=View.createCamera();places=View.createPlaces();places.sync(battle);selected=null;noteLeft=0;clock=0;last=null;paused=false;
  // The opening view takes in the Starherd's whole line where the screen is wide enough to.
  camera.fit(LINE,(canvas.clientWidth||1)/(canvas.clientHeight||1));
  el("battle-over").hidden=true;el("battle-unit").hidden=true;el("battle-pause").setAttribute("aria-pressed","false");el("battle-pause").textContent="Pause";
@@ -45,32 +45,41 @@ function start(s){
   :(embed&&world?"The Hush are down on "+world+". ":"")+"You command the Starherd, at the near edge. Choose a unit, then where it should go. Hold the beacon at the end and the world is yours.");
  setAuto(auto);hud();
 }
+// Why something can't be done, or what an order has changed: said like the rest, and written for a few seconds on the
+// unit's card, where the smallest phones show it (they've no room for the line above it while the card is open).
+const NOTE=6;
+function explain(text){say(text);noteLeft=NOTE;el("battle-unit-note").textContent=text;}
 function say(text){if(text&&text!==said){said=text;el("battle-say").textContent=text;}}
 const nameOf=u=>Battle.KINDS[u.kind].name,by=id=>battle.state.units.find(u=>u.id===id)||null;
+// A single machine "is"; a body of soldiers "are".
+const single=u=>Battle.KINDS[u.kind].men===1,are=u=>single(u)?" is":" are",have=u=>single(u)?" has":" have";
 const mine=u=>!!u&&u.side==="starherd"&&u.state!=="gone";
 // What happened in a step, in words: the latest thing worth saying.
 function tell(events){
  for(const e of events){
-  const u=by(e.unit),who=u?nameOf(u):"A unit",theirs=u&&u.side==="hush";
-  if(e.kind==="routing")say(who+(theirs?" break and run.":" have broken, and are running."));
-  else if(e.kind==="wavering")say(who+" are wavering.");
-  else if(e.kind==="rallied")say(who+" have rallied.");
-  else if(e.kind==="charge")say(who+" charge.");
-  else if(e.kind==="gone"||e.kind==="fled")say(who+(u&&Battle.KINDS[u.kind].still?" has fallen.":" have left the field."));
+  const u=by(e.unit);if(!u)continue;
+  const who=nameOf(u),theirs=u.side==="hush";
+  if(e.kind==="routing")say(who+(theirs?(single(u)?" breaks and runs.":" break and run."):have(u)+" broken, and"+are(u)+" running."));
+  else if(e.kind==="wavering")say(who+are(u)+" wavering.");
+  else if(e.kind==="rallied")say(who+have(u)+" rallied.");
+  else if(e.kind==="charge")say(who+(single(u)?" charges.":" charge."));
+  else if(e.kind==="gone"||e.kind==="fled")say(who+(Battle.KINDS[u.kind].still?" has fallen.":have(u)+" left the field."));
  }
 }
-// An order to the chosen unit, said back in words; and, refused, why.
+// An order to the chosen unit, said back in words; and, refused, why. With Auto on, the standing plan would put its own
+// order in place of the player's at the next step, so the player's order turns Auto off.
 function give(o){
  const u=by(selected);if(!mine(u)||battle.state.ended)return false;
  const target=o.target?by(o.target):null;
  if(battle.order(u.id,o)){
-  say(nameOf(u)+": "+(o.kind==="move"?"march there.":o.kind==="attack"?"attack the "+nameOf(target)+".":o.kind==="charge"?"charge the "+nameOf(target)+".":
-   o.kind==="hold"?"hold here.":o.kind==="retreat"?"fall back.":"rally."));
+  const was=auto;if(was)setAuto(false);noteLeft=0;
+  (was?explain:say)(nameOf(u)+": "+(o.kind==="move"?"march there.":o.kind==="attack"?"attack the "+nameOf(target)+".":o.kind==="charge"?"charge the "+nameOf(target)+".":
+   o.kind==="hold"?"hold here.":o.kind==="retreat"?"fall back.":"rally.")+(was?" Auto is off now, and the rest keep the orders they have.":""));
   hud();return true;
  }
- say(u.state==="routing"?(o.kind==="rally"?nameOf(u)+" can't rally yet: the enemy is too close.":nameOf(u)+" are running. Only a rally will bring them back.")
-  :u.engaged?nameOf(u)+" are fighting hand to hand: they can only hold or fall back."
-  :o.kind==="rally"?nameOf(u)+" haven't broken: there's no one to rally."
+ explain(u.state==="routing"?(o.kind==="rally"?nameOf(u)+" can't rally yet: the enemy is too close.":nameOf(u)+are(u)+" running. Only a rally will bring "+(single(u)?"it":"them")+" back.")
+  :u.engaged?nameOf(u)+are(u)+" fighting hand to hand: "+(single(u)?"it":"they")+" can only hold or fall back."
+  :o.kind==="rally"?nameOf(u)+have(u)+"n't broken: there's no one to rally."
   :Battle.KINDS[u.kind].still?nameOf(u)+" can't move.":nameOf(u)+" can't do that.");
  return false;
 }
@@ -81,12 +90,12 @@ function point(x,z){
  const units=battle.state.units.map(places.at),at=View.unitAt(units,x,z),u=by(selected);
  if(mine(at)&&at.id!==selected){choose(at.id);return;}
  if(mine(u)&&!(at&&at.id===selected)){give(View.orderAt(units,u,x,z));return;}
- selected=at?at.id:null;hud();
+ selected=at?at.id:null;noteLeft=0;hud();
 }
 function choose(id,look=false){
- const u=by(id);selected=u&&u.state!=="gone"?u.id:null;
+ const u=by(id);selected=u&&u.state!=="gone"?u.id:null;noteLeft=0;
  if(u&&look)camera.lookAt(u.x,u.z-(u.side==="starherd"?25:-25));
- if(mine(u))say(nameOf(u)+" chosen. The ground marches them there; an enemy, they go for it.");
+ if(mine(u))say(nameOf(u)+" chosen. The ground marches "+(single(u)?"it there; an enemy, it goes":"them there; an enemy, they go")+" for it.");
  hud();
 }
 function setAuto(on){
@@ -100,7 +109,7 @@ function hud(){
  el("battle-tally").textContent="Starherd: "+count(steady(a),"unit","units")+" standing · Hush: "+count(steady(h),"unit","units")+" standing";
  const u=by(selected);
  if(u&&u.state!=="gone"){
-  const k=Battle.KINDS[u.kind],one=k.men===1,target=u.order&&u.order.target?by(u.order.target):null,n=View.commanded(s.units).indexOf(u)+1;
+  const k=Battle.KINDS[u.kind],one=k.men===1,target=u.order&&u.order.target?by(u.order.target):null,n=View.numbered(s.units).indexOf(u)+1;
   el("battle-unit-name").textContent=(n?n+". ":"")+k.name+(u.side==="hush"?" (the Hush)":" (the Starherd)");
   el("battle-unit-state").textContent=(one?"":u.men+" of "+k.men+" left · ")+"Morale "+Math.round(u.morale)+": "+(STATE[u.state]||u.state);
   el("battle-unit-doing").textContent=u.engaged?"Fighting hand to hand"+(by(u.engaged)?" with the "+nameOf(by(u.engaged)):"")+".":
@@ -108,7 +117,7 @@ function hud(){
   // Orders are for your own units, while the battle lasts. Rally shows only for a unit that has broken.
   const orders=mine(u)&&!s.ended;el("battle-orders").hidden=!orders;
   if(orders){el("battle-rally").hidden=u.state!=="routing";el("battle-hold").hidden=el("battle-retreat").hidden=u.state==="routing";}
-  el("battle-unit").hidden=false;
+  el("battle-unit").classList.toggle("noting",noteLeft>0);el("battle-unit").hidden=false;
  }else{selected=null;el("battle-unit").hidden=true;}
  // The hint goes once the view has been moved, and stands aside for the unit's card.
  el("battle-hint").hidden=moved||!!selected;
@@ -145,6 +154,7 @@ function frame(now){
  requestAnimationFrame(frame);
  const dt=last===null?0:Math.min(.1,(now-last)/1000);last=now;
  if(!battle)return;
+ noteLeft=Math.max(0,noteLeft-dt);
  // The view moves whether or not the battle is paused: 140 units a second across the field at the starting distance.
  const pan=140*dt,right=(held.has("right")?1:0)-(held.has("left")?1:0),forward=(held.has("up")?1:0)-(held.has("down")?1:0);
  if(right||forward){camera.pan(right*pan,forward*pan);moved=marked=true;}
@@ -165,7 +175,7 @@ function pause(on){
 function again(){start(freshSeed());canvas.focus({preventScroll:true});}
 el("battle-pause").addEventListener("click",()=>pause(!paused));
 el("battle-speed").addEventListener("click",()=>{speed=(speed+1)%SPEEDS.length;el("battle-speed").textContent="Speed "+SPEEDS[speed]+"×";});
-el("battle-auto").addEventListener("click",()=>{setAuto(!auto);say(auto?"The Starherd fight on their own plan now.":"The Starherd wait on your orders.");});
+el("battle-auto").addEventListener("click",()=>{setAuto(!auto);if(!battle.state.ended)explain(auto?"The Starherd fight on their own plan now.":"Auto is off. The Starherd keep the orders they have till you give them new ones.");});
 el("battle-again").addEventListener("click",again);
 // Back to the game with who won. To this page's own origin only (a page opened from a file has none to name).
 el("battle-return").hidden=!embed;
@@ -183,7 +193,9 @@ for(const [id,key] of [["battle-turn-left","turnLeft"],["battle-turn-right","tur
 const KEYS={ArrowLeft:"left",a:"left",ArrowRight:"right",d:"right",ArrowUp:"up",w:"up",ArrowDown:"down",s:"down",q:"turnLeft",e:"turnRight","+":"closer","=":"closer","-":"further","_":"further"};
 addEventListener("keydown",e=>{
  // With Ctrl, Cmd or Alt it's the browser's own shortcut (making the page bigger, saving it), not the game's.
- if(e.ctrlKey||e.metaKey||e.altKey)return;
+ // But [ and ] are typed with AltGr (which arrives as Ctrl and Alt together) or Option on many keyboards.
+ const typed=(e.key==="["||e.key==="]")&&e.altKey&&!e.metaKey;
+ if((e.ctrlKey||e.metaKey||e.altKey)&&!typed)return;
  const onButton=e.target instanceof HTMLButtonElement||e.target instanceof HTMLAnchorElement;
  if(onButton&&(e.key===" "||e.key==="Enter"))return;
  const key=e.key.length===1?e.key.toLowerCase():e.key,k=KEYS[key];
@@ -191,7 +203,7 @@ addEventListener("keydown",e=>{
  if(key==="p"||key===" "){pause(!paused);e.preventDefault();return;}
  if(key==="Escape"){if(selected){selected=null;hud();}return;}
  if(battle.state.ended)return;
- if(/^[1-9]$/.test(key)){marked=true;const u=View.commanded(battle.state.units)[Number(key)-1];if(u)choose(u.id,true);}
+ if(/^[1-9]$/.test(key)){const u=View.numbered(battle.state.units)[Number(key)-1];if(mine(u)){marked=true;choose(u.id,true);}else if(u)explain("Unit "+key+" is no longer on the field.");}
  else if(key==="]"){marked=true;choose(View.nextUnit(battle.state.units,selected,1)?.id,true);}
  else if(key==="["){marked=true;choose(View.nextUnit(battle.state.units,selected,-1)?.id,true);}
  else if(key==="Enter"){marked=true;point(camera.state.x,camera.state.z);e.preventDefault();}
@@ -202,8 +214,9 @@ addEventListener("keydown",e=>{
 addEventListener("keyup",e=>{const k=KEYS[e.key.length===1?e.key.toLowerCase():e.key];if(k)held.delete(k);});
 addEventListener("blur",()=>held.clear());
 // Dragging moves the view; two fingers pinch it closer or further; a press that hardly moves is a tap on the field.
+// Only the main button counts: a right or middle click is no order.
 const fingers=new Map();let pinch=null,travelled=0;
-canvas.addEventListener("pointerdown",e=>{canvas.setPointerCapture?.(e.pointerId);fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});travelled=fingers.size>1?99:0;pinch=null;marked=false;canvas.focus({preventScroll:true});});
+canvas.addEventListener("pointerdown",e=>{if(e.button!==0)return;canvas.setPointerCapture?.(e.pointerId);fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});travelled=fingers.size>1?99:0;pinch=null;marked=false;canvas.focus({preventScroll:true});});
 canvas.addEventListener("pointermove",e=>{
  const f=fingers.get(e.pointerId);if(!f||!camera)return;
  const dx=e.clientX-f.x,dy=e.clientY-f.y;f.x=e.clientX;f.y=e.clientY;
@@ -217,7 +230,7 @@ canvas.addEventListener("pointermove",e=>{
 });
 const lift=e=>{
  const f=fingers.get(e.pointerId);fingers.delete(e.pointerId);pinch=null;
- if(!f||!scene||travelled>8||e.type!=="pointerup")return;
+ if(!f||!scene||travelled>8||e.type!=="pointerup"||e.button!==0)return;
  const r=canvas.getBoundingClientRect(),at=scene.groundAt((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height);
  if(at)point(at.x,at.z);
 };

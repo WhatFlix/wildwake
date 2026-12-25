@@ -150,7 +150,7 @@ player's orders.
 
 **Choosing and ordering.** Choose one of your units; then a point on the field is its order:
 
-- open ground (or one of your own units' ground): march there;
+- open ground: march there (a point on another of your own units chooses that one instead);
 - an enemy still on the field: go for it. A unit that only fights hand to hand (the bulls) charges; one that shoots
   attacks.
 
@@ -176,7 +176,14 @@ the view: move the view to put the mark where the order should go. Choosing a un
 A tap puts the mark away.
 
 **Auto.** The Auto button hands the Starherd to their standing plan, to watch a battle fight itself, and takes them
-back. `?auto` starts with it on.
+back. Each unit keeps the order it has till it's given another, or its target leaves the field and it holds. An order from the player turns Auto off, and says so, as
+the plan would otherwise put its own order in place of it. `?auto` starts with it on.
+
+**Numbers.** A unit keeps its number for the whole battle. When one is lost, the others aren't renumbered.
+
+**On a phone.** Held sideways (from 601 pixels wide), the unit's card is on the right, and what's happening and the view's buttons on the left.
+The smallest phones held upright haven't room for the line that says what's happening while the card is open, so why an
+order was refused is written on the card for six seconds.
 
 ## A world won or lost (part 3, second half)
 
