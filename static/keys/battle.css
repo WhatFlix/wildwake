@@ -26,11 +26,9 @@ body.battle-page{margin:0;background:#05060a;color:var(--text);font:15px/1.5 var
 .battle-camera{position:absolute;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:8px}
 .battle-camera button{font-size:1.3rem;width:52px;height:52px;padding:0}
 .battle-hint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 64px);color:var(--text-2);white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
+.battle-card-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.battle-orders{display:contents}
 [hidden]{display:none!important}
-@media (max-width:600px){
- .battle-actions{margin-left:0;width:100%}
- .battle-hint{white-space:normal;text-align:center;border-radius:14px;width:max-content}
-}
 /* Where the top bar takes two rows or more, the unit's card goes above the view's buttons, clear of what's happening. */
 @media (max-width:600px),(max-width:940px) and (min-height:521px){
  .battle-card:not(.battle-over){top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 112px);right:12px}
@@ -38,3 +36,7 @@ body.battle-page{margin:0;background:#05060a;color:var(--text);font:15px/1.5 var
 /* The smallest phones haven't room for both what's happening and the unit looked at: the card has it, and what's
    happening is still said aloud. */
 @media (max-width:600px) and (max-height:700px),(max-width:940px) and (max-height:520px){.battle-stage:has(#battle-unit:not([hidden])) .battle-say{opacity:0}}
+@media (max-width:600px){
+ .battle-actions{margin-left:0;width:100%}
+ .battle-hint{white-space:normal;text-align:center;border-radius:14px;width:max-content}
+}

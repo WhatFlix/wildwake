@@ -105,7 +105,7 @@ either side.
 ## Seeing the battle (part 2)
 
 Seb asked for the battles' next part on 25 December 2026. `battle.html` is a battle to watch, linked from the start
-card ("Watch a battle on a world"). The Starherd fight to a standing plan for now; giving them orders is part 3.
+card. It began as a battle to watch; orders came next ("Giving orders", below).
 
 **What's drawn** (`static/keys/battle_scene.js`):
 
@@ -143,5 +143,39 @@ from 90 away. A routed unit rallies as soon as it may. It's a stand-in so a batt
 **Tests.** `test_battle_view.cjs` (ranks, the camera, finding a unit, the plan) and `test_battle_browser.cjs` (the page
 on a phone-sized and a desktop-sized screen).
 
-**What waits** (part 3): orders on touch, keyboard, mouse and controller; a battle reached from a world in the game;
-and winning or losing that world.
+## Giving orders (part 3, first half)
+
+Seb asked for part 3 on 25 December 2026. The battle page is now a battle to command: the Starherd wait on the
+player's orders.
+
+**Choosing and ordering.** Choose one of your units; then a point on the field is its order:
+
+- open ground (or one of your own units' ground): march there;
+- an enemy still on the field: go for it. A unit that only fights hand to hand (the bulls) charges; one that shoots
+  attacks.
+
+The chosen unit has a ring round it, a line to where it's bound, and a card with **Hold**, **Fall back** and, once it
+has broken, **Rally**. Every order is said back in words ("Freed bulls: charge the Shard-walkers."), and one the rules
+refuse says why: a unit hand to hand can only hold or fall back; a routed one takes only a rally, and not while the
+enemy is close; the tower can't move.
+
+| To | Touch and mouse | Keyboard | Controller |
+|---|---|---|---|
+| Choose a unit | Tap it | 1 to 5, or [ and ] for the one before and the next | L1 and R1 |
+| Order it to a point | Tap the ground or an enemy | Enter: the mark at the middle of the view is the point | × |
+| Hold | The card's button | H | □ |
+| Fall back | The card's button | R | ○ |
+| Rally | The card's button | Y | △ |
+| Let it go | Close | Escape | |
+| Move the view | Drag | Arrows or W A S D | Left stick |
+| Turn it, closer and further | The buttons, a pinch | Q and E, + and − | Right stick |
+| Pause | The button | P or Space | Options |
+
+**The mark.** With the keyboard or a controller there's no finger on the field, so a small ring marks the middle of
+the view: move the view to put the mark where the order should go. Choosing a unit by its number brings the view to it.
+A tap puts the mark away.
+
+**Auto.** The Auto button hands the Starherd to their standing plan, to watch a battle fight itself, and takes them
+back. `?auto` starts with it on.
+
+**What waits** (part 3, second half): a battle reached from a world in the game, and winning or losing that world.

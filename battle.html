@@ -10,23 +10,30 @@
 <link rel="stylesheet" href="static/keys/battle.css">
 <link rel="stylesheet" href="static/graphite_theme.css"></head>
 <body class="battle-page">
-<!-- Battles on a world, part 2 (docs/BATTLES.md, "Seeing the battle"): a battle to watch through the commander's camera.
-     The Starherd follow a standing plan here; giving them orders is part 3. It's only a game: nothing is read or sent. -->
+<!-- Battles on a world (docs/BATTLES.md, "Seeing the battle" and "Giving orders"): a battle to command through the
+     commander's camera, on touch, mouse, keyboard and controller. It's only a game: nothing is read or sent. -->
 <main id="battle" class="battle-stage">
- <canvas id="battle-canvas" tabindex="0" aria-label="A battle in a valley, seen from above: the Starherd at the near edge, the Hush at the far one. Drag to move across the field; the buttons turn the view and bring it closer."></canvas>
+ <canvas id="battle-canvas" tabindex="0" aria-label="A battle in a valley, seen from above: your Starherd at the near edge, the Hush at the far one. Drag to move across the field. Tap one of your units, then the ground or an enemy, to order it. With the keyboard: 1 to 5 choose a unit, and Enter orders it to the mark at the middle of the view."></canvas>
  <div class="battle-top">
   <p id="battle-clock" class="battle-chip" role="timer" aria-live="off"></p>
   <p id="battle-tally" class="battle-chip"></p>
   <div class="battle-actions">
    <button id="battle-pause" type="button" aria-pressed="false">Pause</button>
    <button id="battle-speed" type="button">Speed 1×</button>
+   <button id="battle-auto" type="button" aria-pressed="false">Auto: off</button>
    <a class="battle-link" href="index.html">Back to the game</a>
   </div>
   <div class="battle-say-line"><p id="battle-say" class="battle-say" role="status" aria-live="polite"></p></div>
  </div>
  <section id="battle-unit" class="battle-card" aria-label="The unit you're looking at" hidden>
   <h2 id="battle-unit-name"></h2><p id="battle-unit-state"></p><p id="battle-unit-doing"></p>
-  <button id="battle-unit-close" type="button" class="quiet">Close</button>
+  <!-- The orders and Close share a row, so the card stays short enough to clear the view's buttons on a phone held sideways. -->
+  <div class="battle-card-row">
+   <div id="battle-orders" class="battle-orders" role="group" aria-label="Orders" hidden>
+    <button id="battle-hold" type="button">Hold</button><button id="battle-retreat" type="button">Fall back</button><button id="battle-rally" type="button" hidden>Rally</button>
+   </div>
+   <button id="battle-unit-close" type="button" class="quiet">Close</button>
+  </div>
  </section>
  <div class="battle-camera" role="group" aria-label="The view">
   <button id="battle-turn-left" type="button" aria-label="Turn the view left">⟲</button>
@@ -34,13 +41,14 @@
   <button id="battle-further" type="button" aria-label="Further">−</button>
   <button id="battle-turn-right" type="button" aria-label="Turn the view right">⟳</button>
  </div>
- <p id="battle-hint" class="battle-hint">Drag to move across the field. Tap a unit to look at it.</p>
+ <p id="battle-hint" class="battle-hint">Tap one of your units, then where it should go. Drag to move across the field.</p>
  <section id="battle-over" class="battle-card battle-over" aria-label="The battle is over" hidden>
   <h2 id="battle-over-title"></h2><p id="battle-over-text"></p>
   <div class="battle-actions"><button id="battle-again" type="button">Another battle</button><a class="battle-link" href="index.html">Back to the game</a></div>
  </section>
  <p id="battle-failed" class="battle-card" hidden>This device couldn't draw the battle. The rest of the game is unaffected.</p>
 </main>
+<script src="static/keys/pad.js"></script>
 <script src="static/keys/battle.js"></script>
 <script src="static/keys/battle_view.js"></script>
 <script type="module" src="static/keys/battle_page.js"></script>
