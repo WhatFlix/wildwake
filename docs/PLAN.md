@@ -156,5 +156,4 @@ The "GitHub Actions" source publishes nothing until a deploy workflow is added, 
 Steps 2 and 3 (the sky, and its own galaxy) are best merged before Pages goes on. Until then the page still carries
 SEB's header and links, and asks SEB for data it can't reach.
 
-The repository is private, and GitHub Pages on a private repository needs a paid GitHub plan. Making the repository
-public would do instead. Either way, Seb decides when it goes live.
+The repository is public, so GitHub Pages is free; Seb decides when it goes live.

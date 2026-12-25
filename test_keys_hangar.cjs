@@ -188,6 +188,21 @@ test('manufactured ships keep valid bounded geometry and the flight hooks for ev
   assert.ok(triangles<12000,'mobile triangle budget');assert.ok(draws<=12,'static hardware batched by material');disposeModel(ship);
  }
 });
+// The dots paint lost its inner loop when the hull maps were redrawn at 512 (review of PR 11): building a ship painted
+// with dots threw, so the ship never appeared. Node has no canvas, so a stand-in that takes any drawing call is lent.
+test('a ship builds in every paint pattern the hangar offers, with its hull maps',async()=>{
+ const {buildShip}=await shipBuilder(),had=globalThis.document;
+ const pen=new Proxy({},{get:(_,k)=>k==='createLinearGradient'?()=>({addColorStop(){}}):()=>{},set:()=>true});
+ globalThis.document={createElement:()=>({width:0,height:0,getContext:()=>pen})};
+ try{
+  for(const pattern of H.PATTERNS){
+   const d=H.tidy(H.TAURUS);d.paint.pattern=pattern;let ship;
+   assert.doesNotThrow(()=>{ship=buildShip(d);},'the '+pattern+' paint');
+   let hull=null;ship.traverse(o=>{if(o.material?.name==='armour')hull=o.material;});
+   assert.ok(hull&&hull.map&&hull.bumpMap&&hull.roughnessMap,'the '+pattern+' paint has its hull maps');disposeModel(ship);
+  }
+ }finally{if(had===undefined)delete globalThis.document;else globalThis.document=had;}
+});
 test('solid wing panels replace zero-thickness double-sided paper wings',async()=>{
  const {buildShip}=await shipBuilder();for(const shape of H.SLOTS.wings.shapes){
   const d=H.tidy(H.TAURUS);d.wings.shape=shape;const ship=buildShip(d);
