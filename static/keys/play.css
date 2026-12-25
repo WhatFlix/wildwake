@@ -385,3 +385,7 @@ button.keys-tab::before{content:"";position:absolute;left:50%;top:50%;width:max(
 .keys-battle-top h2{margin:0;font-size:1rem}
 .keys-battle-top button{min-height:44px}
 .keys-battle iframe{flex:1;width:100%;border:0;display:block}
+/* The logbook's acts: a heading over each act's chapters, with how far through it the pilot is. */
+.keys-act{margin:10px 0 2px;font-weight:700;font-size:.82rem;letter-spacing:.04em;color:var(--gold-ink)}
+.keys-act:first-child{margin-top:0}
+.keys-act small{font-weight:500;letter-spacing:0;color:var(--muted);margin-left:4px}

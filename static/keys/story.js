@@ -92,6 +92,23 @@ const CHAPTERS=[
   ["tam","URSA saw them coming long before we did. Its sums were never about running short. It has been pulling people in to the big worlds because those are the ones it thinks it can keep."],
   ["wren","So the bears were never an enemy's army. They were its own, and it spent them clearing the small worlds out of the way."],
   ["isa","That doesn't make it right about the small worlds. It does mean the argument we've been having with it is not the only one that matters now."]]},
+ // The war on the ground (docs/BATTLES.md, "A world won or lost"; docs/WILDWAKE.md, "The campaign"): the first valley
+ // held, a valley lost, and three held, which closes the second act: the Starherd has ground of its own to stand on.
+ {id:"valley",title:"The first valley",when:{held:1,chapters:["quiet"]},lines:[
+  ["isa","{pilot}, the valley is ours. I've flown past worlds my whole life. I have never before been asked what to do with one."],
+  ["marlow","Militia, they call themselves. Farmers and dock hands with whatever I could weld together for them. They stood, though. You told them where, and they stood."],
+  ["tam","The bulls went in with them. Freed drones, charging glass, for people URSA wrote off. I'd like it to see that."],
+  ["isa","Their ground crews say the Taurus is welcome any time. Land a shield short and they'll see to it."]]},
+ {id:"fallen",title:"Glass on the ground",when:{fallen:1},lines:[
+  ["isa","We lost the valley. Everyone who could be got out has been. I want you to hear that before you hear anything else."],
+  ["wren","The radio from down there has stopped. It didn't cut out. It stopped, a voice at a time."],
+  ["tam","Glass will grow there now. It isn't gone, {pilot}: a quietened world is still a world. It can be won back, and the map will remember where it is."],
+  ["pip","We'll go back for it. Won't we?"]]},
+ {id:"line",title:"A line that holds",when:{held:3,chapters:["valley"]},lines:[
+  ["isa","Three valleys. Three worlds where the Starherd isn't passing through. We were a convoy that kept moving because stopping meant being found. Now there's a line on the map, and it's ours."],
+  ["tam","URSA drew its own line years ago, round the big worlds, and gave up everything outside it. Ours runs through the places it gave up."],
+  ["wren","The Hush come down somewhere new every time we look away. We can't be everywhere. But they've stopped having it all their own way."],
+  ["isa","Which leaves the thing we've been putting off. URSA is fighting the same war, with the sums we hate. Sooner or later we have to decide what it is to us."]]},
  {id:"dream",title:"URSA",when:{chapters:["warm","parts","weather","ground","mother"],missions:10},lines:[
   ["ursa","…{pilot}. Your world was on my list. The sums said it could go."],
   ["isa","{pilot}, that came in on every channel at once."],
@@ -141,7 +158,7 @@ const BY_ID=new Map(CHAPTERS.map(c=>[c.id,c]));
 
 // What the pilot has done that the story counts, kept on this device: runs started, worlds defended, and each kind of
 // mission done, and the missions done in all. With the chapters unlocked and the ones read.
-function fresh(){return {start:0,defended:0,salvage:0,storm:0,landed:0,raid:0,whale:0,haul:0,convoy:0,built:0,quiet:0,shoal:0,missions:0,unlocked:[],read:[],pilot:"",choice:"",talked:[],jobs:[],tracked:""};}
+function fresh(){return {start:0,defended:0,salvage:0,storm:0,landed:0,raid:0,whale:0,haul:0,convoy:0,built:0,quiet:0,shoal:0,held:0,fallen:0,missions:0,unlocked:[],read:[],pilot:"",choice:"",talked:[],jobs:[],tracked:""};}
 // Personal favours: existing mission completions after acceptance, returned to the person who asked.
 // No payment or score reward. A completed favour is a lasting entry in the crew journal.
 const JOBS=[
@@ -192,6 +209,9 @@ function count(s,events){
   // The Hush: every note heard at first contact, and a shoal broken.
   if(e.kind==="note"){out.quiet++;out.missions++;}
   if(e.kind==="shoaldone"){out.shoal++;out.missions++;}
+  // The war on the ground: a valley held is a mission done; a valley lost is counted, and is no mission.
+  if(e.kind==="battled"&&e.winner==="starherd"){out.held++;out.missions++;}
+  if(e.kind==="battled"&&e.winner==="hush")out.fallen++;
   if(e.kind==="defended"&&(e.mission==="defend"||e.mission==="bonus")){out.defended++;out.missions++;}
   if(e.kind==="done"&&KINDS[e.mission]){out[KINDS[e.mission]]++;out.missions++;}
  }
@@ -209,6 +229,17 @@ function advance(s,events){
   for(const c of CHAPTERS)if(!out.unlocked.includes(c.id)&&due(out,c)){out={...out,unlocked:[...out.unlocked,c.id]};fresh.push(c.id);more=true;}}
  return {story:out,unlocked:fresh};
 }
+// The campaign's acts (docs/PLAN.md, "Story and action"): every chapter belongs to one, in the story's order.
+// Act 1 is the search for the convoy; act 2 is the Hush arriving and the war on the ground; act 3 is URSA, and the choice.
+const ACTS=[
+ {id:"one",title:"Act 1: Finding the convoy",chapters:["cold","warm","parts","weather","ground","mother","survivor","convoy","beacon","whale"]},
+ {id:"two",title:"Act 2: The Hush arrive",chapters:["quiet","glass","valley","fallen","line"]},
+ {id:"three",title:"Act 3: The choice about URSA",chapters:["dream","worth","argument","beyond"]}];
+// Each act as the logbook shows it: its chapters, how many are unlocked, and whether they all are.
+function acts(s){
+ const got=new Set(s&&Array.isArray(s.unlocked)?s.unlocked:[]);
+ return ACTS.map(a=>{const unlocked=a.chapters.filter(id=>got.has(id)).length;return {id:a.id,title:a.title,chapters:[...a.chapters],unlocked,total:a.chapters.length,done:unlocked===a.chapters.length};});
+}
 const markRead=(s,id)=>BY_ID.has(id)&&!s.read.includes(id)?{...s,read:[...s.read,id]}:s;
 const unread=s=>s.unlocked.filter(id=>!s.read.includes(id));
 // The story kept on this device, read safely: anything unreadable is left out, and a broken one starts afresh.
@@ -216,7 +247,7 @@ function read(text){
  let raw;try{raw=JSON.parse(text);}catch(_){return fresh();}
  if(!raw||typeof raw!=="object")return fresh();
  const s=fresh(),whole=v=>Number.isSafeInteger(v)&&v>=0?v:0;
- for(const k of ["start","defended","salvage","storm","landed","raid","whale","haul","convoy","built","quiet","shoal","missions"])s[k]=whole(raw[k]);
+ for(const k of ["start","defended","salvage","storm","landed","raid","whale","haul","convoy","built","quiet","shoal","held","fallen","missions"])s[k]=whole(raw[k]);
  s.pilot=cleanName(raw.pilot);
  const known=list=>[...new Set((Array.isArray(list)?list:[]).filter(id=>BY_ID.has(id)))];
  s.unlocked=CHAPTERS.map(c=>c.id).filter(id=>known(raw.unlocked).includes(id));
@@ -288,7 +319,7 @@ function ruinLine(id,name){
  // A function, so a name with $ in it is put in as it is, never read as a replacement pattern.
  return {who:"isa",name:CAST.isa.name,text:RUIN_LINES[h%RUIN_LINES.length].replace("{world}",()=>world)};
 }
-const api={JOBS,job,acceptJob,turnInJob,trackJob,talked,RUIN_LINES,ruinLine,CAST,CHAPTERS,CHOICES,AT_HEART,heartLines,choose,fresh,count,due,advance,markRead,unread,read,write,lines,name,cleanName,reconcile,chapter:id=>BY_ID.get(id)||null};
+const api={ACTS,acts,JOBS,job,acceptJob,turnInJob,trackJob,talked,RUIN_LINES,ruinLine,CAST,CHAPTERS,CHOICES,AT_HEART,heartLines,choose,fresh,count,due,advance,markRead,unread,read,write,lines,name,cleanName,reconcile,chapter:id=>BY_ID.get(id)||null};
 if(typeof module!=="undefined")module.exports=api;
 root.SebKeysStory=api;
 })(typeof window!=="undefined"?window:globalThis);

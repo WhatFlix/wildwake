@@ -391,6 +391,8 @@ test('the battle for a valley opens over the game while the run waits; turned ba
  await expect(page.locator('#keys-storm')).toContainText('The Hush hold its valley.');
  await expect(page.locator('#keys-board')).toContainText('The Hush hold it · win it back on the ground · 800 for the valley');
  expect(JSON.parse(await page.evaluate(()=>localStorage.getItem('seb-keys-worlds')))).toEqual({brindle:'lost'});
+ // The story hears it: a valley lost has its chapter.
+ expect(JSON.parse(await page.evaluate(()=>localStorage.getItem('seb-keys-story'))).unlocked).toContain('fallen');
  // Won: the Starherd hold it, for the reward, and there's no more battle to offer there.
  await page.keyboard.press('1');frame=await frameOf();await finish(frame,'hush');
  await expect(frame.locator('#battle-over-title')).toHaveText('The Starherd hold the valley');await expect(frame.locator('#battle-return')).toBeFocused();
@@ -403,6 +405,8 @@ test('the battle for a valley opens over the game while the run waits; turned ba
  await expect(page.locator('#keys-storm')).toContainText('The Starherd hold its valley.');
  await expect(page.locator('#keys-board')).not.toContainText('Battle for the valley');
  expect(JSON.parse(await page.evaluate(()=>localStorage.getItem('seb-keys-worlds')))).toEqual({brindle:'held'});
+ // And a valley held is counted, for the chapters that wait on it.
+ expect(JSON.parse(await page.evaluate(()=>localStorage.getItem('seb-keys-story')))).toMatchObject({held:1,fallen:1});
  expect(errors).toEqual([]);
 });
 
@@ -3110,7 +3114,9 @@ test('the story: a fresh logbook has every chapter still to come; the first run\
  const book=page.locator('#keys-logbook'),button=page.locator('#keys-intro [data-open-logbook], .keys-over-actions [data-open-logbook]').first();
  await expect(button.locator('.keys-new')).toBeHidden();
  await button.click();await expect(book).toBeVisible();await expect(page.locator('#keys-logbook-close')).toBeFocused();
- await expect(page.locator('#keys-logbook-chapters button')).toHaveText(Array(16).fill('Still to come'));
+ await expect(page.locator('#keys-logbook-chapters button')).toHaveText(Array(19).fill('Still to come'));
+ // The chapters sit under their acts, each with how far through it the pilot is.
+ await expect(page.locator('#keys-logbook-chapters .keys-act')).toHaveText(['Act 1: Finding the convoy 0 of 10','Act 2: The Hush arrive 0 of 5','Act 3: The choice about URSA 0 of 4']);
  await expect(page.locator('#keys-logbook-page')).toHaveText('The story starts with your first run.');
  await expect(page.locator('#keys-logbook-cast li')).toHaveCount(7);await expect(page.locator('#keys-logbook-cast strong')).toHaveText(Array(7).fill('Not met yet'));
  await page.keyboard.press('Escape');await expect(book).toBeHidden();await expect(button).toBeFocused();

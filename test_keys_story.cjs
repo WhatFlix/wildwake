@@ -221,3 +221,32 @@ test('the Hush: hearing every note unlocks The quiet, and the first shoal broken
  // Kept on the device like the rest.
  const kept=S.read(JSON.stringify(out.story));assert.equal(kept.quiet,2);assert.equal(kept.shoal,2);assert.ok(kept.unlocked.includes('glass'));
 });
+
+// The campaign's acts (docs/PLAN.md, step 10; docs/WILDWAKE.md, "The campaign"): the war on the ground has its chapters,
+// and every chapter belongs to one act, in the story's order.
+test('the war on the ground: the first valley held, a valley lost and three held each unlock a chapter, once, and a valley held is a mission done',()=>{
+ let out=S.advance(S.fresh(),[{kind:'battled',winner:'starherd'}]);
+ // Held before first contact is counted, but its chapter waits for The quiet.
+ assert.deepEqual(out.unlocked,[]);assert.equal(out.story.held,1);assert.equal(out.story.missions,1);
+ out=S.advance(out.story,[{kind:'note'}]);assert.deepEqual(out.unlocked,['quiet','valley']);
+ out=S.advance(out.story,[{kind:'battled',winner:'hush'}]);assert.deepEqual(out.unlocked,['fallen']);assert.equal(out.story.fallen,1);
+ assert.equal(out.story.missions,2,'a valley lost is no mission done');
+ out=S.advance(out.story,[{kind:'battled',winner:'hush'},{kind:'battled',winner:'starherd'}]);assert.deepEqual(out.unlocked,[]);
+ out=S.advance(out.story,[{kind:'battled',winner:'starherd'}]);assert.deepEqual(out.unlocked,['line']);assert.equal(out.story.held,3);
+ out=S.advance(out.story,[{kind:'battled',winner:'starherd'},{kind:'battled',winner:'nobody'},{kind:'battled'}]);assert.deepEqual(out.unlocked,[]);assert.equal(out.story.held,4);
+ // Kept on the device like the rest.
+ const kept=S.read(JSON.stringify(out.story));assert.equal(kept.held,4);assert.equal(kept.fallen,2);assert.ok(kept.unlocked.includes('line'));
+ // What they say: the held world mends a shield, the lost one can be won back, and the line leads to the choice.
+ const text=id=>S.CHAPTERS.find(c=>c.id===id).lines.map(l=>l[1]).join(' ');
+ assert.match(text('valley'),/Land a shield short and they'll see to it/);assert.match(text('fallen'),/It can be won back/);assert.match(text('line'),/decide what it is to us/);
+});
+
+test('every chapter belongs to exactly one act, in the story\'s order, and each act says how far through it the pilot is',()=>{
+ const all=S.ACTS.flatMap(a=>a.chapters);
+ assert.deepEqual(all,S.CHAPTERS.map(c=>c.id),'the acts, end to end, are the chapters in order');
+ assert.deepEqual(S.ACTS.map(a=>a.title),['Act 1: Finding the convoy','Act 2: The Hush arrive','Act 3: The choice about URSA']);
+ assert.deepEqual(S.acts(S.fresh()).map(a=>[a.unlocked,a.total,a.done]),[[0,10,false],[0,5,false],[0,4,false]]);
+ const some=S.acts({unlocked:['cold','warm','quiet','glass','valley','fallen','line','nonsense']});
+ assert.deepEqual(some.map(a=>[a.unlocked,a.done]),[[2,false],[5,true],[0,false]]);
+ assert.deepEqual(S.acts(null).map(a=>a.unlocked),[0,0,0]);
+});
