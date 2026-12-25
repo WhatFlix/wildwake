@@ -245,6 +245,8 @@ button.keys-more::before,.keys-actions button::before,.keys-actions .keys-leave:
  .keys-drag{bottom:auto;top:calc(172px + env(safe-area-inset-top))}
  /* While the system's details or the mission line are showing, the hint makes way for them. */
  .keys-stage:has(#keys-details:not([hidden])) .keys-drag,.keys-stage:has(#keys-fight:not([hidden])) .keys-drag{display:none}
+ /* The quiet system's line makes way for the hint, which sits just under the panel, till the pilot first steers. */
+ .keys-stage:has(#keys-drag:not([hidden])) .keys-quiet{display:none}
 }
 /* The smallest phones: the system's name a size down, More a little slimmer, and the panel's left edge and the gap to
    the buttons a little narrower, so the name stays whole beside More with room to spare where a phone draws its letters

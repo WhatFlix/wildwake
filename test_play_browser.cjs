@@ -305,7 +305,10 @@ test('the quiet system is named as a run starts and marked on the map, and still
   if(process.env.SHOTS)await page.screenshot({path:`${process.env.SHOTS}/${test.info().project.name}-hush-map.png`});await page.locator('#keys-map-close').click();return shown;};
  // The line a screen reader is given is clipped, so the panel shows the name to everyone, and the map says it in words.
  // On a wide screen it waits for the captain's message to go, as that sits right under the panel.
+ // On a phone it waits for the first steer, as the hint to drag sits right under the panel till then.
  const line=page.locator('#keys-quiet'),comms=page.locator('#keys-comms');
+ if(page.viewportSize().width<=600){await expect(page.locator('#keys-drag')).toBeVisible();await expect(line).toBeHidden();}
+ await page.keyboard.press('ArrowLeft');await expect(page.locator('#keys-drag')).toBeHidden();
  for(let i=0;i<60&&page.viewportSize().width>600&&await comms.isVisible();i++){await expect(line).toBeHidden();await page.clock.runFor(1000);}
  expect(await smallTargets(page)).toEqual([]);await expect(line).toBeVisible();await expect(line).toHaveText('Radio quiet at Brindle: see the map.');
  const box=await line.boundingBox();expect(box.height).toBeGreaterThan(10);expect(box.x+box.width).toBeLessThanOrEqual(page.viewportSize().width);
@@ -325,7 +328,7 @@ test('the quiet system is named as a run starts and marked on the map, and still
 test('the quiet system\'s line makes way for a mission, so on the smallest phone the compass stays clear of the crosshair on foot, and it comes back after',async({page})=>{
  allow(60000);if(page.viewportSize().width<600)await page.setViewportSize({width:320,height:568});
  const {errors}=await open(page);await begin(page);const line=page.locator('#keys-quiet');
- await page.evaluate(()=>{document.getElementById('keys-comms').hidden=true;});await expect(line).toBeVisible();
+ await page.evaluate(()=>{document.getElementById('keys-comms').hidden=true;});await page.keyboard.press('ArrowLeft');await expect(line).toBeVisible();
  await pressLand(page);await page.clock.runFor(100);await expect(line).toBeHidden();
  await landOut(page);await page.clock.runFor(200);await expect(line).toBeHidden();
  const compass=await page.locator('#keys-compass').boundingBox(),aim=await page.locator('#keys-aim').boundingBox();

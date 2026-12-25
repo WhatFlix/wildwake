@@ -2570,7 +2570,8 @@ uncharted then, or with none uncharted any other. It's never the core, a quiet p
 till its shoal is done, whatever its weather does: a star of Wildwake's own galaxy is uncharted for only a quarter-hour at
 a time, so before this the shoal was gone, on most runs, before a pilot could reach it. Its card says "The radio is quiet
 here", and it offers **The quiet**, beside its other missions if its weather can be read. The run's first line names it to a
-screen reader, the panel at the top left says "Radio quiet at" and its name between missions, till the ship is there or
+screen reader, the panel at the top left says "Radio quiet at" and its name between missions
+(on a phone, from the first steer), till the ship is there or
 the shoal is done, and the galaxy map marks it with a pale pink diamond, with its name beside it and in the words below.
 
 **The glass.** The Hush's shards are long splinters of pale glass. They keep together as a shoal that circles the
