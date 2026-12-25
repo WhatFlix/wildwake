@@ -60,7 +60,7 @@ export function createStory({kept,keep,still=false,flying=()=>false,home=()=>nul
  }
  // What a run did, counted: the chapters it unlocks are said, one after another.
  // Most frames have nothing the story counts, so those cost nothing.
- const COUNTED=new Set(["note","shoaldone","started","defended","done","haul","freed","built"]);
+ const COUNTED=new Set(["note","shoaldone","battled","started","defended","done","haul","freed","built"]);
  function hear(events){
   if(!Array.isArray(events)||!events.some(e=>e&&COUNTED.has(e.kind)))return [];
   latest();const out=S.advance(story,events);
@@ -77,7 +77,12 @@ export function createStory({kept,keep,still=false,flying=()=>false,home=()=>nul
  // The logbook: the cast, and each chapter unlocked, newest last, to read in full.
  function render(){
   const list=el("keys-logbook-chapters");list.replaceChildren();
+  // The chapters under their acts, each act with how far through it the pilot is.
+  const acts=S.acts(story),first=new Map(acts.map(a=>[a.chapters[0],a]));
   for(const c of S.CHAPTERS){
+   const act=first.get(c.id);
+   if(act){const h=document.createElement("li"),n=document.createElement("small");h.className="keys-act";h.textContent=act.title+" ";
+    n.textContent=act.done?"complete":act.unlocked+" of "+act.total;h.append(n);list.append(h);}
    const li=document.createElement("li"),b=document.createElement("button"),got=story.unlocked.includes(c.id);
    b.type="button";b.className="quiet keys-chapter";b.disabled=!got;
    b.textContent=got?c.title:"Still to come";if(got&&!story.read.includes(c.id)){const n=document.createElement("small");n.textContent="New";b.append(" ",n);}

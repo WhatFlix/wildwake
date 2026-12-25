@@ -2600,6 +2600,34 @@ Nothing is read or sent. The shards are drawn only where they are; with reduced 
 about URSA that the turn leads to.
 
 
+### The campaign's acts (docs/PLAN.md, step 10, second part)
+
+Seb asked for the campaign on 25 December 2026. This part is the story's: acts in the logbook, and chapters for the war
+on the ground.
+
+**Acts.** Every chapter belongs to one act, in the story's order, and the logbook lists the chapters under their acts,
+each with how far through it the pilot is ("3 of 5", or "complete"):
+
+| Act | Chapters |
+|---|---|
+| Act 1: Finding the convoy | The last transmission to Under the Whale: the ten chapters of the search |
+| Act 2: The Hush arrive | The quiet, Glass gardens, The first valley, Glass on the ground, A line that holds |
+| Act 3: The choice about URSA | URSA, Worth keeping, The argument, Beyond the core |
+
+**Three new chapters**, for the war on the ground (docs/BATTLES.md, "A world won or lost"):
+
+- **The first valley**: the first valley held, once The quiet is heard. Its ground crews will mend a shield.
+- **Glass on the ground**: the first valley lost. It can be won back, and the map remembers where it is.
+- **A line that holds**: three valleys held. It closes act 2 and turns to the choice about URSA.
+
+A valley held counts as a mission done, as any mission does; a valley lost is counted, and is no mission.
+
+**Rules it keeps.** The story's own: no money, prices or tickers, and nothing in it reads a coin's move as good or bad.
+Kept on this device only.
+
+**What waits.** Act 4 (the dark rift), set-piece battles and a boss for each act, and the crew's loyalty missions.
+
+
 ## Who does what
 
 See `AGENTS.md`.
