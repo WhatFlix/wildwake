@@ -2565,12 +2565,13 @@ for you". The Taurus carries a six-wheeled rover in its hold.
 
 Seb asked for the Hush in space on 25 December 2026: first contact, a shoal to fight, and the story's turn.
 
-**Where.** One system a run is *quietened*, picked as the run starts from its seed alone (`missions.js`, `hushWorld`): an
-uncharted one, or with none uncharted any other. It's never the core, a quiet port or the pilot's home. It stays quietened
+**Where.** One system a run is *quietened*, picked by its seed as the run starts (`missions.js`, `hushWorld`): one of those
+uncharted then, or with none uncharted any other. It's never the core, a quiet port or the pilot's home. It stays quietened
 till its shoal is done, whatever its weather does: a star of Wildwake's own galaxy is uncharted for only a quarter-hour at
 a time, so before this the shoal was gone, on most runs, before a pilot could reach it. Its card says "The radio is quiet
-here", and it offers **The quiet**, beside its other missions if its weather can be read. The run's first line names it, and
-the galaxy map marks it with a pale pink diamond and its name.
+here", and it offers **The quiet**, beside its other missions if its weather can be read. The run's first line names it to a
+screen reader, the panel at the top left keeps "Radio quiet at" and its name on screen till the ship is there or the shoal
+is done, and the galaxy map marks it with a pale pink diamond, with its name beside it and in the words below.
 
 **The glass.** The Hush's shards are long splinters of pale glass. They keep together as a shoal that circles the
 ship; every nine seconds the shoal splits into three schools, each out to its own side, then closes again. Each shard,

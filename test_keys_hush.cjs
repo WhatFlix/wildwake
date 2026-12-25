@@ -1,5 +1,5 @@
-// The Hush in space (docs/PLAN.md, "The aliens: the Hush"; static/keys/fight.js and missions.js): one uncharted system a
-// run is quietened and offers the shoal. Their glass rings at one of three notes when the Taurus's light strikes it.
+// The Hush in space (docs/PLAN.md, "The aliens: the Hush"; static/keys/fight.js and missions.js): one system a run,
+// uncharted if there is one, is quietened and offers the shoal. Their glass rings at one of three notes when the Taurus's light strikes it.
 // First contact is hearing every note; from then on a ringing shard struck again shatters and sets those near it
 // ringing. A shard's touch grows crystal that slows the ship; a darting one takes a shield. Pure and seeded.
 const test=require('node:test');const assert=require('node:assert/strict');
@@ -25,13 +25,13 @@ function ahead(run,note,dist=40,side=0){
 const away=run=>{const s=run.state.flight.ship;for(const b of run.state.fight.bears)if(!b.placed){Object.assign(calm(b),{x:s.x+400+b.id*9,y:s.y+300,z:s.z-400});b.fx=b.x;b.fy=b.y;b.fz=b.z;}};
 const shot=(run,seconds=1.2)=>{const e=steps(run,.05,{fire:true});return e.concat(steps(run,seconds));};
 
-test('one uncharted system a run is quietened, the same for the same seed, and only it offers the shoal',()=>{
+test('one system a run is quietened, an uncharted one first, the same for the same seed, and only it offers the shoal',()=>{
  const g=galaxy();assert.equal(Missions.hushWorld(g,77),'veil');assert.equal(Missions.hushWorld(g,77),Missions.hushWorld(g,77));
  // With every system read, one of those is quietened instead, but never the core. A galaxy of the core alone has none.
- assert.ok(['elthera','veil','dellin'].includes(Missions.hushWorld(galaxy(2),77)));
+ assert.equal(Missions.hushWorld(galaxy(2),77),'elthera');
  assert.equal(Missions.hushWorld({systems:[g.systems[0]]},77),null);
  // Never the pilot's home, even uncharted: another is picked.
- assert.ok(['elthera','dellin'].includes(Missions.hushWorld(g,77,'veil')));
+ assert.equal(Missions.hushWorld(g,77,'veil'),'elthera');
  assert.deepEqual(Fight.createRun({galaxy:g,seed:77,at:quiet(g),haul:{id:'veil',open:[]}}).state.offers,[]);
  const sys=g.systems[quiet(g)];assert.equal(sys.uncharted,true);
  assert.deepEqual(Missions.offers(sys,{hush:'veil'}),['shoal']);assert.deepEqual(Missions.offers(sys,{}),[]);

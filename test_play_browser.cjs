@@ -303,8 +303,15 @@ test('the quiet system is named as a run starts and marked on the map, and still
  await expect(page.locator('#keys-say')).toHaveText(/ The radio has gone quiet at Brindle: it's marked on the map\.$/);
  const map=async()=>{await page.keyboard.press('m');await expect(page.locator('#keys-map')).toBeVisible();const shown=await page.evaluate(()=>window.SebKeysView.mapShown());
   if(process.env.SHOTS)await page.screenshot({path:`${process.env.SHOTS}/${test.info().project.name}-hush-map.png`});await page.locator('#keys-map-close').click();return shown;};
- let shown=await map();expect(shown.quiet).toBe(6);expect(shown.names.some(n=>n.i===6&&n.clear>0)).toBe(true);
- let now=await goTo(page,6);expect(now.system.uncharted).toBe(true);expect(now.offers).toEqual(['shoal']);
+ // The line a screen reader is given is clipped, so the panel shows the name to everyone, and the map says it in words.
+ // On a wide screen it waits for the captain's message to go, as that sits right under the panel.
+ const line=page.locator('#keys-quiet'),comms=page.locator('#keys-comms');
+ for(let i=0;i<60&&page.viewportSize().width>600&&await comms.isVisible();i++){await expect(line).toBeHidden();await page.clock.runFor(1000);}
+ expect(await smallTargets(page)).toEqual([]);await expect(line).toBeVisible();await expect(line).toHaveText('Radio quiet at Brindle: see the map.');
+ const box=await line.boundingBox();expect(box.height).toBeGreaterThan(10);expect(box.x+box.width).toBeLessThanOrEqual(page.viewportSize().width);
+ if(process.env.SHOTS)await page.screenshot({path:`${process.env.SHOTS}/${test.info().project.name}-hush-start.png`});
+ let shown=await map();expect(shown.quiet).toBe(6);await expect(page.locator('#keys-map .keys-map-foot p')).toContainText('where the radio has gone quiet: Brindle.');expect(shown.names.some(n=>n.i===6&&n.clear>0)).toBe(true);
+ let now=await goTo(page,6);expect(now.system.uncharted).toBe(true);expect(now.offers).toEqual(['shoal']);await expect(line).toBeHidden();
  // Five minutes on, the weather is read again and Brindle's has come back. The radio is as quiet as it was.
  await page.evaluate(()=>{const r=window.SebKeysView.run.state;r.safe=1e6;});await page.clock.fastForward(6*60*1000);
  now=await until(page,s=>!s.system.uncharted);expect(now.system).toMatchObject({index:6,storm:'Breezy'});expect(now.offers[0]).toBe('shoal');expect(now.offers.length).toBeGreaterThan(1);

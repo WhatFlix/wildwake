@@ -13,7 +13,8 @@
 // - tempest ones offer a defence, a storm run and a raid;
 // - a system whose storm grew when the weather changed offers a bonus defence;
 // - home offers the Long Haul, its freighter, till its last seam is open, whatever its weather, a quiet port too.
-// Quiet ports and uncharted systems offer none: a move that couldn't be read is never treated as calm.
+// - the system the Hush have quietened offers their shoal till it's done, whatever its weather.
+// Otherwise quiet ports and uncharted systems offer none: a move that couldn't be read is never treated as calm.
 (function(root){
 "use strict";
 const World=typeof module!=="undefined"?require("./world.js"):root.SebKeysWorld;
@@ -52,8 +53,8 @@ const MISSIONS={
  // take them, and before the Whale moves on, taking everyone left. It's never destroyed. The reward is shared out by the
  // people brought out, for each storm level, as a salvage's is.
  whale:{name:"The Whale",harvesters:5,hits:6,pods:2,bears:{1:3,2:4,3:5,4:6},seconds:75,reward:400,perLevel:150},
- // The quiet (docs/PLAN.md, "The aliens: the Hush"): a shoal of the Hush's glass shards, at one uncharted system a run,
- // picked from the run's seed. Their glass rings when the Taurus's light strikes it, each shard at one of three notes.
+ // The quiet (docs/PLAN.md, "The aliens: the Hush"): a shoal of the Hush's glass shards, at one system a run, an uncharted
+ // one when there is one (hushWorld). Their glass rings when the Taurus's light strikes it, each shard at one of three notes.
  // First contact: ring a shard of every note and the frequency is learned (the story keeps it). From then on a shard
  // struck again while it rings shatters, and sets those near it ringing; the shoal broken pays the reward.
  // A shard that touches the ship grows crystal over it, which slows it for a few seconds; one that darts takes a shield.
@@ -244,8 +245,8 @@ function whale(sys,seed,others=[]){
 // The Whale's world for a run: from the run's seed alone, among every world but the core, a quiet port or an uncharted
 // one, so which world it visits never comes from which way any coin moved, or how far (Codex on #430): a calm world can
 // have it too. Null with none.
-// The system the Hush have quietened this run, picked once, as it starts: an uncharted one from the run's seed alone, or
-// with none uncharted any other. Never the core, a quiet port or the pilot's home (home: its exact id). It stays quietened
+// The system the Hush have quietened this run, picked once, as it starts: by the run's seed among those uncharted as it
+// starts, or with none uncharted among the rest. Never the core, a quiet port or the pilot's home (home: its exact id). It stays quietened
 // as the weather changes: a star is uncharted for only a quarter-hour at a time (world.js, own). Null with nowhere to be.
 function hushWorld(galaxy,seed,home=null){
  const all=(galaxy&&Array.isArray(galaxy.systems)?galaxy.systems:[]).filter(s=>s.index!==0&&!s.port&&s.id!==home),lost=all.filter(s=>s.uncharted);

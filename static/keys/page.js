@@ -94,7 +94,7 @@ const NOUN={heart:"flight to URSA's heart",whale:"evacuation",shoal:"shoal",stor
 // What a mission asks and pays, for its button on the board.
 function detail(kind,sys){
  if(kind==="heart")return Missions.MISSIONS.heart.gates+" lights out to URSA's heart · where the story ends";
- // The Hush's shoal, at a system with no weather to read: first contact till the note is known, then a shoal to break.
+ // The Hush's shoal, at the run's quietened system: first contact till the note is known, then a shoal to break.
  if(kind==="shoal"){const H=Missions.MISSIONS.shoal;return run&&run.state.note?count(H.shards.fight,"shard","shards")+" to shatter · "+figure(H.reward.fight)+" for the shoal":
   "Something is here · ring "+H.notes+" notes out of it · "+figure(H.reward.first);}
  if(kind==="whale"){const b=Missions.brief("whale",sys.storm.level);return b.people+" people to bring out · "+b.seconds+" seconds before it moves on";}
@@ -371,6 +371,10 @@ function hud(){
  // When the space weather was read is always on screen. The run's code is behind More.
  el("keys-source").textContent="Space weather, read "+when(galaxy.at)+".";
  el("keys-run").textContent="Run "+galaxy.code+".";
+ // Where the radio has gone quiet stays on screen till the ship is there or its shoal is done; the map's words name it too.
+ const hush=run.quiet(),hushName=hush===null?"":galaxy.systems[hush].coin.name,hushLine=el("keys-quiet");
+ hushLine.hidden=hush===null||hush===g.system;hushLine.textContent=hushLine.hidden?"":"Radio quiet at "+hushName+": see the map.";
+ el("keys-map-quiet").textContent=hushName&&": "+hushName;
  const t=g.jump?g.jump.to:g.target,jump=el("keys-jump");
  if(t===null||t===undefined){el("keys-target").textContent=phone?"Next system: tap Next, or a star a lane leads to.":"Next system: press T, or click a star a lane leads to.";jump.disabled=true;}
  else{const o=galaxy.systems[t];el("keys-target").textContent="Next: "+o.coin.name+" · "+(o.port?"Quiet port":o.uncharted?"Uncharted":o.storm.name);jump.disabled=!!g.jump;}
