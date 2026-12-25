@@ -322,14 +322,17 @@ test('the quiet system is named as a run starts and marked on the map, and still
 });
 
 // The second review of PR 14: on the smallest phone, the line made the panel push the compass over the crosshair on foot.
-test('the quiet system\'s line goes while the ship is down on a world, so on the smallest phone the compass stays clear of the crosshair, and it comes back after',async({page})=>{
+test('the quiet system\'s line makes way for a mission, so on the smallest phone the compass stays clear of the crosshair on foot, and it comes back after',async({page})=>{
  allow(60000);if(page.viewportSize().width<600)await page.setViewportSize({width:320,height:568});
  const {errors}=await open(page);await begin(page);const line=page.locator('#keys-quiet');
  await page.evaluate(()=>{document.getElementById('keys-comms').hidden=true;});await expect(line).toBeVisible();
- await pressLand(page);await landOut(page);await page.clock.runFor(200);await expect(line).toBeHidden();
+ await pressLand(page);await page.clock.runFor(100);await expect(line).toBeHidden();
+ await landOut(page);await page.clock.runFor(200);await expect(line).toBeHidden();
  const compass=await page.locator('#keys-compass').boundingBox(),aim=await page.locator('#keys-aim').boundingBox();
  expect(compass.y+compass.height).toBeLessThanOrEqual(aim.y);
- await page.evaluate(()=>{window.SebKeysView.run.state.fight.phase='beacon';});await page.clock.runFor(100);await expect(line).toBeVisible();
+ // Back aboard and up: the mission is over, so the line is back.
+ await page.evaluate(()=>{const r=window.SebKeysView.run.state;r.fight.phase='up';r.fight.since=r.time;});
+ await landingAt(page,LAND_UP);await until(page,s=>!s.fight);await expect(line).toBeVisible();
  expect(errors).toEqual([]);
 });
 

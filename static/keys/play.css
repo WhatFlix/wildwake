@@ -303,7 +303,9 @@ button.keys-more::before,.keys-actions button::before,.keys-actions .keys-leave:
 .keys-paused{z-index:3}
 /* On a phone held upright it's said only while the run is paused or over, so it sits at the foot of the screen. */
 @media(max-width:600px){.keys-comms{top:auto;bottom:calc(12px + env(safe-area-inset-bottom));right:max(12px,env(safe-area-inset-right));max-width:none}}
-/* Beside a wide screen's story message, the panel above it keeps its height, so its close stays clear. */
+/* The quiet system's line waits while a mission's line shows, as that's placed by how tall this panel is, its result just
+   after a mission too; and beside a wide screen's story message, so the panel's close above it stays clear. */
+.keys-hud:has(#keys-fight:not([hidden])) .keys-quiet{display:none}
 @media(min-width:601px){body:has(#keys-comms:not([hidden]):not(.is-tucked)) .keys-quiet{display:none}}
 .keys-comms-name{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .keys-comms-face svg,.keys-line svg,.keys-logbook-cast svg{flex:none;border-radius:50%}
