@@ -240,10 +240,14 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
   // The worlds fought over on the ground (docs/BATTLES.md, "A world won or lost"): each world's exact id, "held" by the
   // Starherd or "lost" to the Hush. The page keeps them from run to run.
   worlds:tidyWorlds(worlds),
+  // The world the Hush have come down on of their own accord this run (the campaign): only once they've arrived, which
+  // is once the pilot knows their note. Filled in below, as it needs the quietened system.
+  contested:null,
   carrier:typeof carrier==="string"&&/^[a-z0-9][a-z0-9._-]{0,79}$/i.test(carrier)?carrier:null,dock:null,docked:false,
   // Out on the carrier's hangar deck (static/keys/deck.js), the pilot walking about it; and whether Fire was held at the
   // last step, so it takes a fresh press to use a station (getting out and back in is the hatch's own button).
   deck:null,held:false,rooms:[],crew:[],fed:false,rested:false};
+ if(r.note)r.contested=Missions.contestedWorld(galaxy,seed,{home:tidyHaul(haul)?.id||(typeof carrier==="string"?carrier:null),hush:r.hush,worlds:r.worlds});
 
  let stepFrom=0;
  const systems=()=>r.flight.galaxy.systems;
@@ -301,7 +305,7 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
   r.events.push({kind:"launched"});offerHere();return true;
  }
  function offerHere(){
-  r.offers=r.fight||r.docked?[]:Missions.offers(systems()[r.flight.system],{decided:r.decided,done:r.done,bonus:r.bonus,haul:r.haul&&!r.haul.done?r.haul.id:null,stormLanding:r.stormLanding,whale:r.whale,heart:r.heart,hush:r.hush,worlds:r.worlds});
+  r.offers=r.fight||r.docked?[]:Missions.offers(systems()[r.flight.system],{decided:r.decided,done:r.done,bonus:r.bonus,haul:r.haul&&!r.haul.done?r.haul.id:null,stormLanding:r.stormLanding,whale:r.whale,heart:r.heart,hush:r.hush,worlds:r.worlds,contested:r.contested});
  }
  // A mission's own seeded source: the same run, system, mission and try always play out the same.
  function missionAt(kind,index){
@@ -911,6 +915,8 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
   if(r.fight&&r.fight.system!==index)leave();
   const sys=systems()[index];dockHere();
   if(sys.port&&r.shields<SHIP.shields){r.shields=SHIP.shields;r.events.push({kind:"repaired",shields:r.shields});}
+  // A world the Starherd hold is friendly ground (the campaign): its crews mend one shield each time the ship arrives.
+  else if(r.worlds[sys.id]==="held"&&r.shields<SHIP.shields){r.shields++;r.events.push({kind:"repaired",shields:r.shields,by:"held",system:index});}
   offerHere();
   if(r.offers.length)r.events.push({kind:"offers",system:index,offers:[...r.offers]});
  }
@@ -1619,8 +1625,16 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
  }
  dockHere();offerHere();
  // The system the Hush hold quiet now, by its place in the galaxy: null with none, or once its shoal is done.
+ // The campaign, for the map: the systems whose worlds the Starherd hold, those the Hush hold, and those being fought
+ // over now (a battle is on offer there: a lost world, the one the Hush came down on this run, or the quietened
+ // system once its shoal is done), each by its place in the galaxy.
+ const campaign=()=>{
+  const list=systems(),at=want=>list.filter(want).map(s=>s.index),on=s=>!s.port&&!r.done["battle:"+s.id]&&r.worlds[s.id]!=="held";
+  return {held:at(s=>r.worlds[s.id]==="held"),lost:at(s=>r.worlds[s.id]==="lost"),
+   contested:at(s=>on(s)&&(r.worlds[s.id]==="lost"||s.id===r.contested||s.id===r.hush&&r.done["shoal:"+s.id]===true))};
+ };
  const quiet=()=>{const i=r.hush===null||r.done["shoal:"+r.hush]?-1:systems().findIndex(s=>s.id===r.hush);return i<0?null:i;};
- return {state:r,step,jump,take,setGalaxy,quiet,flight,target:flight.target,nextTarget:flight.nextTarget,lockOn,cutterOn,defended,outpostsFull,
+ return {state:r,step,jump,take,setGalaxy,quiet,campaign,flight,target:flight.target,nextTarget:flight.nextTarget,lockOn,cutterOn,defended,outpostsFull,
   // How much of a world's own resource is banked, as the device keeps it now: after a landing collects its mine, or the
   // hangar spends some. It pays for the deeper drill.
   setStock:(id,n)=>{if(!Object.prototype.hasOwnProperty.call(r.tiers,id))return;r.tiers={...r.tiers,[id]:{...r.tiers[id],stock:tidyStock(n)}};

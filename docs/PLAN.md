@@ -135,7 +135,7 @@ Steps, not PR numbers: GitHub numbers PRs as they're opened. This plan is #1, an
 | 7 | Battles, part 1: `battle.js` rules and tests |
 | 8 | Battles, part 2: drawing an army, and the commander's camera (built: docs/BATTLES.md, "Seeing the battle") |
 | 9 | Battles, part 3: orders on every control (built: docs/BATTLES.md, "Giving orders"), and winning or losing a world (built: "A world won or lost") |
-| 10 | The campaign: held and contested worlds on the map, and acts 1 to 2 (the acts built: docs/WILDWAKE.md, "The campaign's acts") |
+| 10 | The campaign: held and contested worlds on the map (built: docs/WILDWAKE.md, "The campaign"), and acts 1 to 2 (built: "The campaign's acts") |
 | Then | Landings and space set pieces, acts 3 and 4, and more units |
 
 Each step is one PR, or more where a step is big. Each has its own tests, a separate review, and, once Seb turns on
