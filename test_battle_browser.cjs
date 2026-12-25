@@ -267,7 +267,7 @@ test('Auto hands the Starherd to their standing plan and takes them back, and an
  now=await view(page);expect(now.auto).toBe(true);await expect(page.locator('#battle-auto')).toHaveAttribute('aria-pressed','true');
  expect(now.units.filter(u=>u.side==='starherd').every(u=>u.order!=='hold')).toBe(true);
  await expect(page.locator('#battle-say')).toHaveText('The Starherd fight on their own plan now.');
- await page.locator('#battle-auto').click();await expect(page.locator('#battle-say')).toHaveText('The Starherd wait on your orders.');
+ await page.locator('#battle-auto').click();await expect(page.locator('#battle-say')).toHaveText('Auto is off. The Starherd keep the orders they have till you give them new ones.');
  // A unit hand to hand takes only a hold or a fall back.
  await page.keyboard.press('p');
  const ids=await page.evaluate(()=>{const b=window.SebBattleView.battle,u=b.state.units.find(x=>x.kind==='bulls'),e=b.state.units.find(x=>x.kind==='walkers');u.engaged=e.id;e.engaged=u.id;return {u:u.id,e:e.id};});
@@ -319,4 +319,79 @@ test("the start card's way to the battle is big enough for a thumb",async({page}
  await page.route('http://seb.test/static/**',route=>{const file='static/'+new URL(route.request().url()).pathname.slice(8);return fs.existsSync(file)?route.fulfill({body:fs.readFileSync(file),contentType:'text/css'}):route.fulfill({status:404,body:''});});
  await page.goto('http://seb.test/');const box=await page.locator('.keys-battle-link a').boundingBox();
  expect(box.height).toBeGreaterThanOrEqual(44);expect(box.width).toBeGreaterThanOrEqual(44);
+});
+// What the review of part 3's first half found (25 December 2026).
+const press=(page,key)=>page.keyboard.press(key);
+const setUnit=(page,kind,change)=>page.evaluate(([kind,change])=>{const s=window.SebBattleView.battle.state.units,u=s.find(x=>x.kind===kind);Object.assign(u,change);
+ if(change.engaged){const e=s.find(x=>x.kind==='walkers');u.engaged=e.id;e.engaged=u.id;}},[kind,change]);
+
+// The sizes with a short side of about 300 are a phone held sideways with the game's own bar above the battle.
+for(const [held,sizes] of [['upright',[[320,507],[320,568],[360,579],[375,667],[390,720],[390,844]]],['sideways',[[601,340],[640,299],[640,360],[667,314],[667,375],[844,329],[844,390],[932,369]]]])
+test(`on every phone held ${held}, each of the chosen unit's orders can be pressed all over, and a refused one says why where it can be read`,async({page})=>{
+ // Only the buttons and words are looked at, so the field isn't drawn: drawing it at every size takes minutes.
+ await page.addInitScript(()=>{HTMLCanvasElement.prototype.getContext=()=>null;});
+ allow(60000);await open(page);await page.evaluate(()=>document.getElementById('battle-failed').remove());await press(page,'p');const wrong=[];
+ for(const [width,height] of sizes){
+  await page.setViewportSize({width,height});
+  for(const [key,kind,change] of [['3','heavy',{state:'formed',engaged:null}],['3','heavy',{state:'routing',engaged:null}],['3','heavy',{state:'formed',engaged:true}],['5','rover',{state:'formed',engaged:true}]]){
+   await setUnit(page,kind,change);await press(page,'Escape');await press(page,key);await page.clock.runFor(50);
+   const look=()=>page.evaluate(()=>{
+    const out=[],shown=e=>e.getClientRects().length&&getComputedStyle(e).opacity!=='0';
+    for(const e of document.querySelectorAll('.battle-page button,.battle-page a')){if(!shown(e))continue;const r=e.getBoundingClientRect();let miss=0;
+     for(let x=r.left+4;x<=r.right-4;x+=8)for(let y=r.top+4;y<=r.bottom-4;y+=8)if(document.elementFromPoint(x,y)!==e)miss++;if(miss)out.push(e.id+' covered');}
+    const boxes=[...document.querySelectorAll('#battle-say,#battle-unit,.battle-camera,#battle-clock,#battle-tally,.battle-actions button,.battle-actions a')].filter(shown).map(e=>[e.id||e.className,e.getBoundingClientRect()]);
+    boxes.forEach(([a,p],i)=>{if(p.left<0||p.top<0||p.right>innerWidth||p.bottom>innerHeight)out.push(a+' off the screen');
+     for(const [b,q] of boxes.slice(i+1))if(Math.min(p.right,q.right)-Math.max(p.left,q.left)>1&&Math.min(p.bottom,q.bottom)-Math.max(p.top,q.top)>1)out.push(a+' and '+b);});
+    const read=[...document.querySelectorAll('#battle-say,#battle-unit-note')].filter(shown).map(e=>e.textContent);
+    return {out,read};});
+   const where=`${width} by ${height}, ${kind} ${JSON.stringify(change)}`;
+   const first=(await look()).out;if(first.length)wrong.push(where+': '+first);
+   // A rally is refused to a unit that hasn't broken, and a hold to one that has.
+   await press(page,change.state==='routing'?'h':'y');await page.clock.runFor(50);
+   const now=await look();if(now.out.length)wrong.push(where+', refused: '+now.out);
+   expect(now.read.join(' '),where).toMatch(change.state==='routing'?/running\. Only a rally/:/hand to hand: (they|it) can only|haven't broken/);
+   await setUnit(page,kind,{state:'formed',engaged:null});
+  }
+ }
+ expect(wrong).toEqual([]);
+});
+
+test("an order given with Auto on is kept: it turns Auto off and says so, and a refused one leaves Auto on",async({page})=>{
+ allow(60000);const {errors}=await open(page,'?seed=7&auto');await page.clock.runFor(500);
+ await page.locator('#battle-canvas').focus();await press(page,'1');await press(page,'y');expect((await view(page)).auto).toBe(true);
+ const id=(await view(page)).selected,rest=now=>now.units.filter(u=>u.side==='starherd'&&u.id!==id).map(u=>u.order),before=rest(await view(page));
+ await press(page,'r');await expect(page.locator('#battle-say')).toHaveText('Starherd militia: fall back. Auto is off now, and the rest keep the orders they have.');
+ await expect(page.locator('#battle-auto')).toHaveText('Auto: off');await page.clock.runFor(1000);
+ const now=await view(page);expect(now.auto).toBe(false);expect(now.units.find(u=>u.id===id).order).toBe('retreat');expect(rest(now)).toEqual(before);expect(errors).toEqual([]);
+});
+
+test('only the main mouse button gives orders: a right or middle click neither chooses a unit nor sends it anywhere',async({page})=>{
+ const {errors}=await open(page);await press(page,'p');await press(page,'3');await page.clock.runFor(50);
+ const spot=await page.evaluate(()=>{const c=window.SebBattleView.camera.state;return window.SebBattleView.spot(c.x+10,c.z-10);});
+ const order=async()=>{const now=await view(page);return now.units.find(u=>u.id===now.selected).order;};
+ for(const button of ['right','middle']){await page.mouse.click(spot.x,spot.y,{button});await page.clock.runFor(50);expect(await order(),button).toBe('hold');}
+ await page.mouse.click(spot.x,spot.y);await page.clock.runFor(50);expect(await order()).toBe('move');expect(errors).toEqual([]);
+});
+
+test('[ and ] choose units where they are typed with AltGr or Option, and a unit keeps its number when another is lost',async({page})=>{
+ const {errors}=await open(page);await press(page,'p');await press(page,'1');
+ const mine=(await view(page)).units.filter(u=>u.side==='starherd').map(u=>u.id);
+ const key=(key,mods)=>page.evaluate(([key,mods])=>{dispatchEvent(new KeyboardEvent('keydown',{key,...mods,bubbles:true,cancelable:true}));return window.SebBattleView.state().selected;},[key,mods]);
+ expect(await key(']',{ctrlKey:true,altKey:true})).toBe(mine[1]);expect(await key('[',{ctrlKey:true,altKey:true})).toBe(mine[0]);expect(await key(']',{altKey:true})).toBe(mine[1]);
+ // Ctrl or Cmd alone is the browser's (Cmd and [ goes back a page).
+ for(const mods of [{ctrlKey:true},{metaKey:true},{metaKey:true,altKey:true}])expect(await key(']',mods)).toBe(mine[1]);
+ await page.evaluate(id=>{window.SebBattleView.battle.state.units.find(u=>u.id===id).state='gone';},mine[1]);await page.clock.runFor(50);
+ await press(page,'3');await page.clock.runFor(50);expect((await view(page)).selected).toBe(mine[2]);await expect(page.locator('#battle-unit-name')).toHaveText('3. Heavy weapons team (the Starherd)');
+ await press(page,'2');await page.clock.runFor(50);expect((await view(page)).selected).toBe(mine[2]);await expect(page.locator('#battle-say')).toHaveText('Unit 2 is no longer on the field.');
+ expect(errors).toEqual([]);
+});
+
+test('a single machine "is", a body of soldiers "are"',async({page})=>{
+ const {errors}=await open(page);await press(page,'p');await press(page,'5');
+ const name=(await page.locator('#battle-unit-name').textContent()).replace(/^5\. | \(the Starherd\)$/g,''),say=page.locator('#battle-say');
+ await expect(say).toHaveText(name+' chosen. The ground marches it there; an enemy, it goes for it.');
+ await press(page,'y');await expect(say).toHaveText(name+" hasn't broken: there's no one to rally.");
+ await setUnit(page,'rover',{engaged:true});await press(page,'y');await expect(say).toHaveText(name+' is fighting hand to hand: it can only hold or fall back.');
+ await setUnit(page,'rover',{engaged:null,state:'routing'});await press(page,'h');await expect(say).toHaveText(name+' is running. Only a rally will bring it back.');
+ expect(errors).toEqual([]);
 });

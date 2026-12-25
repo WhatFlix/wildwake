@@ -69,7 +69,9 @@ function orderAt(units,u,x,z){
  return {kind:"move",x,z};
 }
 // The Starherd's units in the order they're numbered for the keys: as deployed, left to right, those still on the field.
-const commanded=units=>units.filter(u=>u.side==="starherd"&&u.state!=="gone");
+const commanded=units=>numbered(units).filter(u=>u.state!=="gone");
+// Every unit of theirs as deployed, lost ones too, so a unit keeps its number for the whole battle.
+const numbered=units=>units.filter(u=>u.side==="starherd");
 // The next of them after one (or before it), round and round; the first when none is chosen.
 function nextUnit(units,id,step=1){
  const list=commanded(units);if(!list.length)return null;
@@ -158,7 +160,7 @@ function standingPlan(battle){
  return given;
 }
 
-const api={SPACING,CAMERA,PLAN,ranks,soldiers,footprint,unitAt,orderAt,commanded,nextUnit,createPlaces,createCamera,standingPlan};
+const api={SPACING,CAMERA,PLAN,ranks,soldiers,footprint,unitAt,orderAt,commanded,numbered,nextUnit,createPlaces,createCamera,standingPlan};
 if(typeof module!=="undefined")module.exports=api;
 root.SebKeysBattleView=api;
 })(typeof window!=="undefined"?window:globalThis);
