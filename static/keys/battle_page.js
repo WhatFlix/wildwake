@@ -21,6 +21,11 @@ const SPEEDS=[1,2,4];
 // How much of the field the opening view takes in from side to side: the Starherd's line and a little to spare.
 const LINE=330;
 const query=new URLSearchParams(location.search);
+// Fought from the game (docs/BATTLES.md, "A world won or lost"): the page is in a frame over the game, which is told
+// who won and nothing else. The ways back to the game and to another battle are the game's, so they're put away here.
+// The world's name is only ever shown as text.
+const embed=query.has("embed")&&window.parent!==window,world=(query.get("world")||"").replace(/[^\p{L}\p{N} '’.-]/gu,"").slice(0,40);
+if(embed)for(const n of document.querySelectorAll(".battle-solo"))n.hidden=true;
 
 // The battle the address asks for, if it asks for one; and a new one, never the one just played.
 function askedSeed(){const asked=Number(query.get("seed"));return Number.isInteger(asked)&&asked>0?asked>>>0:0;}
@@ -37,7 +42,7 @@ function start(s){
  camera.fit(LINE,(canvas.clientWidth||1)/(canvas.clientHeight||1));
  el("battle-over").hidden=true;el("battle-unit").hidden=true;el("battle-pause").setAttribute("aria-pressed","false");el("battle-pause").textContent="Pause";
  say(auto?"The Starherd hold the near edge of the valley, and the Hush the far one. Whoever holds the beacon at the end has the world."
-  :"You command the Starherd, at the near edge. Choose a unit, then the ground to march it there, or an enemy to go for it. Hold the beacon at the end and the world is yours.");
+  :(embed&&world?"The Hush are down on "+world+". ":"")+"You command the Starherd, at the near edge. Choose a unit, then where it should go. Hold the beacon at the end and the world is yours.");
  setAuto(auto);hud();
 }
 function say(text){if(text&&text!==said){said=text;el("battle-say").textContent=text;}}
@@ -111,7 +116,7 @@ function hud(){
   el("battle-over-title").textContent=s.winner==="starherd"?"The Starherd hold the valley":"The Hush hold the valley";
   el("battle-over-text").textContent=(s.winner==="starherd"?"The world stays loud. ":"Glass will grow here now. ")+
    count(steady(a),"Starherd unit","Starherd units")+" and "+count(steady(h),"Hush unit","Hush units")+" were still standing.";
-  el("battle-over").hidden=false;el("battle-again").focus({preventScroll:true});
+  el("battle-over").hidden=false;(embed?el("battle-return"):el("battle-again")).focus({preventScroll:true});
  }
 }
 // The keys held, for moving the view smoothly; and what a controller asks of it.
@@ -127,7 +132,7 @@ function controller(dt){
  for(const b of hits){
   marked=true;
   if(b==="options")pause(!paused);
-  else if(battle.state.ended){if(b==="cross")again();}
+  else if(battle.state.ended){if(b==="cross"){if(embed)el("battle-return").click();else again();}}
   else if(b==="r1"||b==="right")choose(View.nextUnit(battle.state.units,selected,1)?.id,true);
   else if(b==="l1"||b==="left")choose(View.nextUnit(battle.state.units,selected,-1)?.id,true);
   else if(b==="cross")point(camera.state.x,camera.state.z);
@@ -162,6 +167,9 @@ el("battle-pause").addEventListener("click",()=>pause(!paused));
 el("battle-speed").addEventListener("click",()=>{speed=(speed+1)%SPEEDS.length;el("battle-speed").textContent="Speed "+SPEEDS[speed]+"×";});
 el("battle-auto").addEventListener("click",()=>{setAuto(!auto);say(auto?"The Starherd fight on their own plan now.":"The Starherd wait on your orders.");});
 el("battle-again").addEventListener("click",again);
+// Back to the game with who won. To this page's own origin only (a page opened from a file has none to name).
+el("battle-return").hidden=!embed;
+el("battle-return").addEventListener("click",()=>{if(embed&&battle.state.ended)window.parent.postMessage({type:"wildwake-battle",winner:battle.state.winner},location.origin==="null"?"*":location.origin);});
 el("battle-unit-close").addEventListener("click",()=>{selected=null;hud();canvas.focus({preventScroll:true});});
 for(const [id,kind] of [["battle-hold","hold"],["battle-retreat","retreat"],["battle-rally","rally"]])el(id).addEventListener("click",()=>give({kind}));
 // The view's buttons work held down, by pointer or by keyboard.
@@ -225,7 +233,7 @@ window.SebBattleView={
  get battle(){return battle;},get camera(){return camera;},
  state(){
   const s=battle.state;
-  return {seed,paused,auto,speed:SPEEDS[speed],still,time:+s.time.toFixed(2),ended:s.ended,winner:s.winner,selected,mark:marked,
+  return {seed,paused,auto,embed,world,speed:SPEEDS[speed],still,time:+s.time.toFixed(2),ended:s.ended,winner:s.winner,selected,mark:marked,
    camera:{x:+camera.state.x.toFixed(2),z:+camera.state.z.toFixed(2),dist:+camera.state.dist.toFixed(2),yaw:+camera.state.yaw.toFixed(3)},
    units:s.units.map(u=>({id:u.id,kind:u.kind,side:u.side,men:u.men,state:u.state,x:+u.x.toFixed(1),z:+u.z.toFixed(1),order:u.order?u.order.kind:null,target:u.order&&u.order.target||null})),
    scene:scene?scene.info():null};

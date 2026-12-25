@@ -158,6 +158,12 @@ function onlyFrom(test,a0,d,reach,k){
 
 // Home's freighter for a run: its home's exact coin id, the seams cracked before, each once and in order, and whether
 // the last is open. Anything else is no freighter.
+// The worlds fought over, read safely: only an id that could be a world's, held or lost.
+function tidyWorlds(w){
+ const out={};if(!w||typeof w!=="object")return out;
+ for(const [id,v] of Object.entries(w).slice(0,500))if(/^[a-z0-9][a-z0-9._-]{0,79}$/i.test(id)&&(v==="held"||v==="lost"))out[id]=v;
+ return out;
+}
 function tidyHaul(h){
  if(!h||typeof h!=="object"||typeof h.id!=="string"||!h.id)return null;
  const n=M.haul.seams,open=[...new Set((Array.isArray(h.open)?h.open:[]).filter(i=>Number.isInteger(i)&&i>=0&&i<n))].sort((a,b)=>a-b);
@@ -207,7 +213,7 @@ function tidyKit(sidearm,found){
 // static/keys/home.js keeps it). Till then no world has one. carrier: the home world's exact coin id, where the pilot's
 // carrier waits (docs/WILDWAKE.md, "Your carrier"); none without a home. heart: true once the story has reached the
 // argument over URSA and no choice is made yet, so the core offers the flight to URSA's heart.
-function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,outposts,tiers,visits,places,sidearm,found:frames,fitted,whales,carrier,heart,roverKit,note}={}){
+function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,outposts,tiers,visits,places,sidearm,found:frames,fitted,whales,carrier,heart,roverKit,note,worlds}={}){
  // The rover's fittings built at the fabricator (static/keys/rover.js, KIT): a list, or a function giving it, read at
  // each landing, so one made mid-run (the hangar opens from the pause card and the fabricator) is on the next rover.
  const kit=()=>Rover.kitOf(typeof roverKit==="function"?roverKit():roverKit);
@@ -231,6 +237,9 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
   // rings at (note: the story keeps it), so a ringing shard struck again shatters; and how long the crystal a shard
   // grew over the ship still slows it.
   hush:Missions.hushWorld(galaxy,seed,tidyHaul(haul)?.id||(typeof carrier==="string"?carrier:null)),note:note===true,frost:0,
+  // The worlds fought over on the ground (docs/BATTLES.md, "A world won or lost"): each world's exact id, "held" by the
+  // Starherd or "lost" to the Hush. The page keeps them from run to run.
+  worlds:tidyWorlds(worlds),
   carrier:typeof carrier==="string"&&/^[a-z0-9][a-z0-9._-]{0,79}$/i.test(carrier)?carrier:null,dock:null,docked:false,
   // Out on the carrier's hangar deck (static/keys/deck.js), the pilot walking about it; and whether Fire was held at the
   // last step, so it takes a fresh press to use a station (getting out and back in is the hatch's own button).
@@ -292,7 +301,7 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
   r.events.push({kind:"launched"});offerHere();return true;
  }
  function offerHere(){
-  r.offers=r.fight||r.docked?[]:Missions.offers(systems()[r.flight.system],{decided:r.decided,done:r.done,bonus:r.bonus,haul:r.haul&&!r.haul.done?r.haul.id:null,stormLanding:r.stormLanding,whale:r.whale,heart:r.heart,hush:r.hush});
+  r.offers=r.fight||r.docked?[]:Missions.offers(systems()[r.flight.system],{decided:r.decided,done:r.done,bonus:r.bonus,haul:r.haul&&!r.haul.done?r.haul.id:null,stormLanding:r.stormLanding,whale:r.whale,heart:r.heart,hush:r.hush,worlds:r.worlds});
  }
  // A mission's own seeded source: the same run, system, mission and try always play out the same.
  function missionAt(kind,index){
@@ -328,6 +337,9 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
     Object.assign(b,{r:H.r,hunter:true,note:i%H.notes,school:i%3,ringUntil:-Infinity,t0:r.time-R()*(H.round.calm+H.round.gather+H.round.dart)});
    }
   }
+  // The battle for the valley is fought on the ground, by the page (static/keys/battle.js): the run waits for how it
+  // went (battleDone) or for the pilot to turn back (battleLeave). Its valley and line-up come from the mission's seed.
+  if(kind==="battle")Object.assign(f,{waiting:true,battle:(own>>>0)||1});
   if(kind==="haul"){
    // A salvage of home's freighter: the seams cracked before are open, with nothing left behind them.
    const w=Missions.longHaul(sys,systems()),open=new Set(r.haul.open);
@@ -410,7 +422,7 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
   if(r.over||r.fight||r.docked||r.flight.jump||!r.offers.includes(kind))return false;
   const f=missionAt(kind,r.flight.system);r.fight=f;r.offers=[];
   // The Long Haul says the seams still sealed, how many are open already, and the pods behind them.
-  const brief=f.haul?{seams:f.seams.length-f.cracked,open:f.cracked,pods:f.total}:kind==="shoal"?{shards:f.total,notes:f.notes,first:f.first}:kind==="recon"?{anomalies:f.total,seconds:f.seconds}:Missions.brief(kind,f.level);
+  const brief=f.haul?{seams:f.seams.length-f.cracked,open:f.cracked,pods:f.total}:kind==="battle"?{seed:f.battle,world:f.id}:kind==="shoal"?{shards:f.total,notes:f.notes,first:f.first}:kind==="recon"?{anomalies:f.total,seconds:f.seconds}:Missions.brief(kind,f.level);
   r.events.push({kind:"mission",mission:kind,system:f.system,level:f.level,flavour:f.flavour,...brief,
    waves:f.waves,bears:kind==="bonus"?f.size:kind==="escort"?brief.bears:undefined});
   return true;
@@ -879,6 +891,18 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
  // Whether the heart is due, as the story changes mid-run (static/keys/story_page.js says): the offer here follows it, and
  // a flight to the heart already under way is left alone.
  function setHeart(due){r.heart=due===true;if(!r.fight&&!r.docked)offerHere();}
+ // The battle for the valley, as the page reports it. Won, the world is held and the mission is done, for the reward.
+ // Lost, the Hush hold the world, and it offers the battle again. Turned back from, nothing changes. Each says whether
+ // there was a battle waiting to end.
+ function battleDone(winner){
+  const f=r.fight;if(!f||f.kind!=="battle"||r.over||(winner!=="starherd"&&winner!=="hush"))return false;
+  const won=winner==="starherd",points=won?M.battle.reward:0;r.worlds[f.id]=won?"held":"lost";
+  r.events.push({kind:"battled",winner,world:f.id,system:f.system,points});end(f,won?"done":"failed",points);return true;
+ }
+ function battleLeave(){
+  const f=r.fight;if(!f||f.kind!=="battle"||r.over)return false;
+  r.fight=null;r.events.push({kind:"left",mission:"battle"});offerHere();return true;
+ }
  function heartLeave(){
   const f=r.fight;if(!f||f.kind!=="heart"||!f.arrived||r.over)return false;
   r.fight=null;r.events.push({kind:"left",mission:"heart"});offerHere();return true;
@@ -1520,7 +1544,7 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
   // On the ground, nothing in space moves: the ship is down, and Fire works the cutter.
   if(grounded()){r.cooldown=0;landStep(r.fight,dt,input);}
   // At URSA's heart, nothing moves while the choice waits: the ship holds still before it.
-  else if(r.fight&&r.fight.kind==="heart"&&r.fight.arrived){const s=r.flight.ship;s.vx=s.vy=s.vz=0;s.speed=0;r.cooldown=0;r.lasers=[];r.queued=[];}
+  else if(r.fight&&(r.fight.kind==="heart"&&r.fight.arrived||r.fight.kind==="battle")){const s=r.flight.ship;s.vx=s.vy=s.vz=0;s.speed=0;r.cooldown=0;r.lasers=[];r.queued=[];}
   else{
    const was={x:r.flight.ship.x,y:r.flight.ship.y,z:r.flight.ship.z};
    // While a mission is under way the ship stays in its system: flying close to another star doesn't arrive there, so a
@@ -1601,7 +1625,7 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
   // hangar spends some. It pays for the deeper drill.
   setStock:(id,n)=>{if(!Object.prototype.hasOwnProperty.call(r.tiers,id))return;r.tiers={...r.tiers,[id]:{...r.tiers[id],stock:tidyStock(n)}};
    const f=r.fight;if(f&&f.kind==="land"&&f.id===id&&f.tiers)f.tiers.stock=tidyStock(n);},
-  nextTier:()=>r.fight&&r.fight.kind==="land"&&r.fight.site?nextTier(r.fight):null,tierCost,swap,rover:roverAct,launch:undock,hatch,atHatch:()=>!!r.deck&&Deck.atHatch(r.deck),callOff,callShip,heartDone,heartLeave,setHeart,facing:()=>r.deck?Deck.facing(r.deck,r.rooms,r.crew):null,
+  nextTier:()=>r.fight&&r.fight.kind==="land"&&r.fight.site?nextTier(r.fight):null,tierCost,swap,rover:roverAct,launch:undock,hatch,atHatch:()=>!!r.deck&&Deck.atHatch(r.deck),callOff,callShip,heartDone,heartLeave,battleDone,battleLeave,setHeart,facing:()=>r.deck?Deck.facing(r.deck,r.rooms,r.crew):null,
   // The rooms built on the carrier (static/keys/carrier.js), whose doorways on the deck can be used: only names known.
   setRooms:list=>{r.rooms=(Array.isArray(list)?list:[]).filter(id=>Deck.DOORS.some(d=>d.id===id));},
   // The crew aboard the carrier (static/keys/crew.js's aboard()), where they stand: solid on the deck, and Fire talks to

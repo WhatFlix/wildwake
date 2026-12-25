@@ -21,7 +21,7 @@
    <button id="battle-pause" type="button" aria-pressed="false">Pause</button>
    <button id="battle-speed" type="button">Speed 1×</button>
    <button id="battle-auto" type="button" aria-pressed="false">Auto: off</button>
-   <a class="battle-link" href="index.html">Back to the game</a>
+   <a class="battle-link battle-solo" href="index.html">Back to the game</a>
   </div>
   <div class="battle-say-line"><p id="battle-say" class="battle-say" role="status" aria-live="polite"></p></div>
  </div>
@@ -44,7 +44,7 @@
  <p id="battle-hint" class="battle-hint">Tap one of your units, then where it should go. Drag to move across the field.</p>
  <section id="battle-over" class="battle-card battle-over" aria-label="The battle is over" hidden>
   <h2 id="battle-over-title"></h2><p id="battle-over-text"></p>
-  <div class="battle-actions"><button id="battle-again" type="button">Another battle</button><a class="battle-link" href="index.html">Back to the game</a></div>
+  <div class="battle-actions"><button id="battle-return" type="button" hidden>Back to the Taurus</button><button id="battle-again" class="battle-solo" type="button">Another battle</button><a class="battle-link battle-solo" href="index.html">Back to the game</a></div>
  </section>
  <p id="battle-failed" class="battle-card" hidden>This device couldn't draw the battle. The rest of the game is unaffected.</p>
 </main>

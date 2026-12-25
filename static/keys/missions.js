@@ -61,6 +61,10 @@ const MISSIONS={
  shoal:{name:"The quiet",shards:{first:9,fight:14},notes:3,ring:3.2,stun:.2,chain:16,points:150,heard:100,
   reward:{first:300,fight:600},speed:17,r:1.5,out:[70,95],frost:{seconds:4,slow:.45},
   round:{calm:5,gather:.9,dart:.8,fast:3.2},split:{every:9,apart:36},orbit:26},
+ // The battle for the valley (docs/BATTLES.md, "A world won or lost"): once the Hush's shoal over the quietened system is
+ // dealt with, they're found to have landed, and the world offers a battle on its surface (static/keys/battle.js). Won,
+ // the world is held, for the reward; lost, the Hush hold it, and it offers the battle again, this run and after.
+ battle:{name:"Battle for the valley",reward:800},
  land:{name:"Land and explore",caches:{0:3,1:4,2:5,3:6,4:7},perCache:50,reward:150,perLevel:100,down:5,out:1.5,climb:1.5,up:4.5},
  // Beyond the core (the story's ending, docs/WILDWAKE.md "The story"): offered at the core once the Starherd has
  // argued over what to do with URSA. A line of lights leads out beyond the core to URSA's heart, with its drones after
@@ -102,13 +106,17 @@ const along=(p,d,k)=>({x:p.x+d.x*k,y:p.y+d.y*k,z:p.z+d.z*k});
 // A ship whose launch fitting allows storm landings (static/keys/parts.js: the heat shield) is offered a landing on
 // severe and tempest worlds too.
 // heart: whether the story has reached the argument with no choice made yet, so the core offers the flight to URSA.
-function offers(sys,{decided={},done={},bonus={},haul=null,stormLanding=false,whale=null,heart=false,hush=null}={}){
+function offers(sys,{decided={},done={},bonus={},haul=null,stormLanding=false,whale=null,heart=false,hush=null,worlds={}}={}){
  if(!sys)return [];
  const out=heart===true&&sys.core&&!done["heart:"+sys.id]?["heart"]:[];
  if(typeof whale==="string"&&sys.id===whale&&sys.storm&&!sys.port&&!sys.uncharted&&!done["whale:"+sys.id])out.push("whale");
  if(typeof haul==="string"&&sys.id===haul&&sys.storm&&!sys.uncharted&&!done["haul:"+sys.id])out.push("haul");
  // The quietened system offers the shoal, whatever its weather has done since, till it's done (hush: its exact id).
  if(typeof hush==="string"&&sys.id===hush&&!sys.port&&!done["shoal:"+sys.id])out.push("shoal");
+ // The battle for its valley: where the Hush have landed (the quietened system, its shoal done), and on any world they
+ // hold from a battle lost before (worlds: each world's id, "held" or "lost"). Never on a world already held.
+ const fought=worlds&&Object.prototype.hasOwnProperty.call(worlds,sys.id)?worlds[sys.id]:null;
+ if(!sys.port&&!done["battle:"+sys.id]&&fought!=="held"&&(fought==="lost"||typeof hush==="string"&&sys.id===hush&&done["shoal:"+sys.id]===true))out.push("battle");
  if(sys.port||sys.uncharted||!sys.storm)return out;
  const level=sys.storm.level;
  for(const kind of ORDER){

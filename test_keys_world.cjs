@@ -218,9 +218,11 @@ test('the galaxy, the flight, the ship\'s sway, the missions, the ground, the fi
 test('the page keeps only the view (in the ship, on foot and at the rover\'s wheel), whether the details are open, the sound switch, the controls, and the best score, under its own name',()=>{
  const source=fs.readFileSync('static/keys/page.js','utf8'),uses=source.match(/localStorage\.\w+\([^)]*\)/g);
  // (and it clears away one thing an older game kept, which nothing reads now)
+ // And one thing of the game's: which worlds' valleys the Starherd hold or the Hush have taken (docs/BATTLES.md, "A world
+ // won or lost"), by each world's id.
  assert.deepEqual(uses,['localStorage.getItem("seb-keys-"+key)','localStorage.setItem("seb-keys-"+key,value)','localStorage.removeItem("seb-keys-snapshot")']);
- assert.deepEqual([...source.matchAll(/\bkeep\("(\w+)"/g)].map(m=>m[1]).sort(),['best','details','driveview','footview','invert','sound','sticks','view']);
- assert.deepEqual([...source.matchAll(/\bkept\("(\w+)"/g)].map(m=>m[1]).sort(),['best','details','driveview','footview','invert','sound','sticks','view']);
+ assert.deepEqual([...source.matchAll(/\bkeep\("(\w+)"/g)].map(m=>m[1]).sort(),['best','details','driveview','footview','invert','sound','sticks','view','worlds']);
+ assert.deepEqual([...source.matchAll(/\bkept\("(\w+)"/g)].map(m=>m[1]).sort(),['best','details','driveview','footview','invert','sound','sticks','view','worlds']);
 });
 
 // Room for every system (world.js, spread). Placed at random in a sector, two stars could sit almost on top of each
