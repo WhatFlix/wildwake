@@ -861,7 +861,7 @@ function tell(events){
    (e.lightning?" A storm is up: gusts will push you about, and lightning strikes where a ring glows on the ground.":e.wind?" The wind is up: gusts will push you about.":""));
    if(e.visit!==undefined)out.push("This is "+(e.visit||"a friend")+"'s outpost, from their code. It's theirs: your visit can't change it. Bears will come for it: turn them before they reach it.");
    // Out on a world with an outpost's mine: what it's dug since the last landing, collected now (static/keys/mine.js).
-   const at=e.world?galaxy.systems.find(s=>s.id===e.world):null,c=at&&homes?homes.collect(at,!!galaxy.practice):null;
+   const at=e.world?galaxy.systems.find(s=>s.id===e.world):null,c=at&&homes?homes.collect(at):null;
    if(c)run.setStock(e.world,homes.stock(e.world));
    if(c)out.push(c.got>0?"Your mine here has dug "+c.got+" "+c.resource.name+" since you were last here. It's kept on this device.":
     "Your mine here is still digging its next "+c.resource.name+".");}
@@ -882,11 +882,11 @@ function tell(events){
   else if(e.kind==="shipdown")out.push("The Taurus is down.");
   else if(e.kind==="wild")out.push("A bear out here has seen you. Turn it with the cutter or the sidearm, or get clear.");
   else if(e.kind==="place")out.push(PLACE_SAYS[e.place]+" "+e.found+" of "+e.total+" places found on this world"+(e.found===e.total?": all of them.":".")+
-   (e.place==="vein"&&e.practice?" A practice world's veins can't be dug.":(e.place==="vein"||e.place==="wreck")?(e.ready?" Hold the cutter on it to "+(e.place==="vein"?"dig it.":"cut it open."):" It's been worked in the last 20 hours."):""));
+   ((e.place==="vein"||e.place==="wreck")?(e.ready?" Hold the cutter on it to "+(e.place==="vein"?"dig it.":"cut it open."):" It's been worked in the last 20 hours."):""));
   else if(e.kind==="vein"){const at=galaxy.systems.find(s=>s.id===e.world);
    out.push(e.got>0?"Dug "+e.got+" "+(at&&Mine?Mine.resourceOf(at).name:"of this world's resource")+" from the vein. It's kept on this device, and the vein grows back in 20 hours."+
      (e.bed>0?" The rover's bed took "+e.bed+" more ("+e.load+" in it): drive it back to the ship to bank them.":""):
-    e.practice?"A practice world's veins can't be dug.":"Nothing to dig: this vein was dug in the last 20 hours, or the store is full.");}
+    "Nothing to dig: this vein was dug in the last 20 hours, or the store is full.");}
   else if(e.kind==="unloaded"){const at=galaxy.systems.find(s=>s.id===e.world),what=at&&Mine?Mine.resourceOf(at).name:"of this world's resource";
    out.push(e.left>0?"The rover's bed still held "+e.left+" "+what+", and it stays on this world. Drive the rover back to the ship before you climb aboard to bank a load.":
     e.got>0?"The rover's bed is unloaded at the ship: "+e.got+" more "+what+" kept on this device.":"The rover's bed is unloaded at the ship, but the store is full.");}
@@ -1003,7 +1003,7 @@ function launch(s,same){
  const carrierAt=home.home&&!home.missing?home.home.id:null;
  // The best to beat is the best when the run starts, from any tab.
  best=Math.max(best,bestKept());bestBefore=best;
- run=Fight.createRun({galaxy,seed:s,slots:fittingSlots(),made:homes?homes.frames():[],clock:()=>Date.now(),work:homes?(kind,world,id,practice,load)=>homes.work(kind,world,id,practice,load):undefined,weapon:hangar?.weapon(),sidearm:hangar?.sidearm(),heart:!!story?.heartDue(),at:home.index,haul:homes?homes.haul(galaxy):null,outposts:homes?homes.outposts(galaxy):[],tiers:homes?homes.tiers(galaxy):{},visits:homes?homes.visits(galaxy):{},places:homes?homes.places(galaxy):{},now:Date.now(),found:homes?homes.sidearms():[],fitted:homes?homes.fitted():[],roverKit:homes?()=>homes.rover():[],
+ run=Fight.createRun({galaxy,seed:s,slots:fittingSlots(),made:homes?homes.frames():[],clock:()=>Date.now(),work:homes?(kind,world,id,load)=>homes.work(kind,world,id,load):undefined,weapon:hangar?.weapon(),sidearm:hangar?.sidearm(),heart:!!story?.heartDue(),at:home.index,haul:homes?homes.haul(galaxy):null,outposts:homes?homes.outposts():[],tiers:homes?homes.tiers():{},visits:homes?homes.visits():{},places:homes?homes.places():{},now:Date.now(),found:homes?homes.sidearms():[],fitted:homes?homes.fitted():[],roverKit:homes?()=>homes.rover():[],
   // Whales come once Wren's recording has warned of one: the Long Haul's first seam opened.
   whales:!!homes&&(homes.view()?.freighter?.seams_open?.length||0)>0,carrier:carrierAt});run.setRooms(carrierSheet?carrierSheet.view().rooms:[]);crewAboard();scene.setFitted?.(run.state.fitted);scene.setGalaxy(galaxy);size();
  el("keys-intro").hidden=true;el("keys-over").hidden=true;el("keys-hud").hidden=false;el("keys-next").hidden=false;el("keys-pad").hidden=false;radar.measure();

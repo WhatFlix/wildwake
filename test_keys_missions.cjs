@@ -5,7 +5,7 @@
 // its blast; a change in the weather that grows a storm offers a bonus defence; and the same run flown the same way plays the
 // same whichever way every coin moved, at any frame rate.
 const test=require('node:test');const assert=require('node:assert/strict');
-const World=require('./static/keys/world.js'),Rules=require('./static/keys/rules.js'),Fight=require('./static/keys/fight.js'),Missions=require('./static/keys/missions.js');
+const World=require('./static/keys/world.js'),Rules=require('./static/keys/rules.js'),Fight=require('./static/keys/fight.js'),Missions=require('./static/keys/missions.js'),{madeUp}=require('./made_up_galaxy.cjs');
 
 const coin=(id,rank,change,home,extra={})=>({id,name:id,rank,price:1,market_cap:1e12/Math.pow(rank,1.7),change_24h:change,labels:[],home,...extra});
 // A labelled, made-up snapshot: the core is stormy (7%), Elthera breezy, Harbren a quiet port, Sunmere a tempest, Brindle
@@ -205,9 +205,9 @@ test('the clock running out fails a storm run, and it is offered again with a ne
 });
 
 test('passing another system never cuts a mission short: the ship stays in the mission\'s system till it ends, then arrives where it is',()=>{
- // Practice galaxy 97 on run 97: the first storm run at practice-7 has its fourth gate 9.46 units from practice-31's star,
+ // Made-up galaxy 97 (made_up_galaxy.cjs) on run 97: the first storm run at practice-7 has its fourth gate 9.46 units from practice-31's star,
  // closer than the distance at which flying by hand arrives at a star.
- const run=Fight.createRun({galaxy:World.practice(97),seed:97}),r=run.state,home=at(run,'practice-7'),near=at(run,'practice-31');
+ const run=Fight.createRun({galaxy:madeUp(97),seed:97}),r=run.state,home=at(run,'practice-7'),near=at(run,'practice-31');
  goTo(run,home);assert.equal(run.take('storm'),true);
  const star=r.flight.galaxy.systems[near],gate=r.fight.gates[3];
  assert.ok(Math.hypot(gate.x-star.x,gate.y-star.y,gate.z-star.z)<Rules.ARRIVE,'the course runs by another star');
@@ -218,10 +218,10 @@ test('passing another system never cuts a mission short: the ship stays in the m
  // With the run over, flying close to another star arrives there again.
  Object.assign(r.flight.ship,{x:star.x,y:star.y+10,z:star.z+10,vx:0,vy:0,vz:0,speed:0});
  run.step(.016,{});assert.equal(r.flight.system,near);
- // Practice galaxy 1 on run 1, packed as galaxies were before they were spread out (world.js, spread), so a saved or
+ // Made-up galaxy 1 on run 1, packed as galaxies were before they were spread out (world.js, spread), so a saved or
  // future layout can still bring a star this close: salvaging at practice-30 takes the ship 3.2 units from
  // practice-32's star.
- const galaxy=World.practice(1,{packed:true}),home2=galaxy.systems.find(o=>o.id==='practice-30').index,other=galaxy.systems.find(o=>o.id==='practice-32');
+ const galaxy=madeUp(1,{packed:true}),home2=galaxy.systems.find(o=>o.id==='practice-30').index,other=galaxy.systems.find(o=>o.id==='practice-32');
  const second=Fight.createRun({galaxy,seed:1,at:home2}),s=second.state;assert.equal(second.take('salvage'),true);
  const salvage=salvager(second),more=[];let closest=Infinity;
  for(let t=0;t<90&&s.fight;t+=.016){second.step(.016,salvage());more.push(...s.events);closest=Math.min(closest,dist(s.flight.ship,other));}
@@ -250,9 +250,9 @@ test('a salvage is a wreck: its seams are on its flanks, taking turns side to si
    assert.ok(dist(h,f.world)>f.world.r+h.r+20,'clear of the world');
   }
  }
- // Practice galaxy 2 on run 2: laid out round its world alone, the first wreck at practice-16 would hang 11 units from
+ // Made-up galaxy 2 on run 2: laid out round its world alone, the first wreck at practice-16 would hang 11 units from
  // practice-18's star. It's tried further round until it's clear of it.
- const galaxy=World.practice(2),run=Fight.createRun({galaxy,seed:2,at:galaxy.systems.find(o=>o.id==='practice-16').index});
+ const galaxy=madeUp(2),run=Fight.createRun({galaxy,seed:2,at:galaxy.systems.find(o=>o.id==='practice-16').index});
  assert.equal(run.take('salvage'),true);const other=galaxy.systems.find(o=>o.id==='practice-18');
  for(const h of run.state.fight.wreck.hull)assert.ok(dist(h,other)>World.starRadius(other)+h.r+5,'clear of practice-18');
 });
@@ -449,10 +449,10 @@ test('a raid\'s mothership: its core in its spine, its generators on its flanks 
    assert.ok(dist(h,f.world)>f.world.r+h.r+40,'clear of the world');
   }
  }
- // Practice galaxy 43 on run 43, packed as galaxies were before they were spread out: tried only round its world at
+ // Made-up galaxy 43 on run 43, packed as galaxies were before they were spread out: tried only round its world at
  // its usual distance, the mothership at practice-26 would hang 56 units from practice-24's star, closer than it may.
  // It's tried further out until it's clear of every star.
- const galaxy=World.practice(43,{packed:true}),home=galaxy.systems.find(o=>o.id==='practice-26').index,other=galaxy.systems.find(o=>o.id==='practice-24');
+ const galaxy=madeUp(43,{packed:true}),home=galaxy.systems.find(o=>o.id==='practice-26').index,other=galaxy.systems.find(o=>o.id==='practice-24');
  const lay=()=>{const run=Fight.createRun({galaxy,seed:43,at:home});assert.equal(run.take('raid'),true);return run.state.fight.mothership;};
  const clear=(m,o)=>dist(m,o)-World.starRadius(o);
  const rings=Missions.MOTHER.rings;let close;try{Missions.MOTHER.rings=1;close=lay();}finally{Missions.MOTHER.rings=rings;}const far=lay();

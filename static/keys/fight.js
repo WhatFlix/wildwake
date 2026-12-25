@@ -356,8 +356,7 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
     walker:null,since:r.time,touched:false,buried:Ground.buriedIn(valley,own^0x7feb352d,caches),weather:Ground.weatherOf(own^0x5bd1e995,level),
     strikes:[],strikeCount:0,nextStrike:null,pack:{rand:World.random((own^0x2c1b3c6d)>>>0),next:null,come:0,bears:[],bulls:[]}});
    f.cells=Ground.cellsIn(valley,(own^0x632be59b)>>>0,level,caches,f.buried);f.perks={wide:0,long:0,pulse:0,guard:false};
-   // A practice galaxy's made-up worlds keep no outposts, so their valleys have no level site.
-   f.site=r.flight.galaxy.practice?null:Ground.siteOf(valley);f.outpost=r.outposts.includes(sys.id);
+   f.site=Ground.siteOf(valley);f.outpost=r.outposts.includes(sys.id);
    const had=Object.prototype.hasOwnProperty.call(r.tiers,sys.id)?r.tiers[sys.id]:null;f.tiers={mine:!!(had&&had.mine),dome:!!(had&&had.dome),drill:!!(had&&had.drill),bay:!!(had&&had.bay),stock:had?had.stock:0};
    // A friend's outpost at a world with none of your own: theirs stands at the level site, built as their code says,
    // and nothing is built there.
@@ -377,10 +376,9 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
    // The world's places (static/keys/places.js), out past the city: the same every landing, and those found already.
    const kept=Object.prototype.hasOwnProperty.call(r.places,sys.id)?r.places[sys.id]:{found:[],seen:false,dug:{},cut:{}};
    f.places=Places.placesOf(valley);f.placesFound=new Set(kept.found);f.waymarkSeen=kept.seen||kept.found.includes("waymark");
-   // The veins and wrecks the cutter works (static/keys/places.js): each gives again 20 hours after it last gave. A
-   // practice galaxy's made-up worlds keep no resources, so their veins aren't dug; their wrecks are cut.
+   // The veins and wrecks the cutter works (static/keys/places.js): each gives again 20 hours after it last gave.
    f.lastWorked={...kept.dug,...kept.cut};
-   f.works=f.places.filter(p=>Places.WORK[p.kind]&&!(p.kind==="vein"&&r.flight.galaxy.practice))
+   f.works=f.places.filter(p=>Places.WORK[p.kind])
     .map(p=>({id:p.id,kind:p.kind,place:true,x:p.x,y:p.y,z:p.z,r:Places.WORK[p.kind].r,open:false}));f.gun={next:-Infinity,bolts:[],queue:[],ids:0,shotAt:-Infinity};
   }
   return f;
@@ -538,8 +536,8 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
  // The rover's bed unloaded at the ship: its load banked as the world's resource, where the page keeps the home record
  // (work), which says how much it took; without one, all of it.
  function unload(f){
-  const load=f.rover.bed,practice=!!r.flight.galaxy.practice;f.rover.bed=0;
-  const given=typeof work==="function"?work("load",f.id,null,practice,load):null;
+  const load=f.rover.bed;f.rover.bed=0;
+  const given=typeof work==="function"?work("load",f.id,null,load):null;
   r.events.push({kind:"unloaded",world:f.id,got:given?Math.max(0,Math.floor(Number(given.got)||0)):load});
  }
  function aboard(f,at){
@@ -591,7 +589,7 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
  function reached(f,p){
   if(f.placesFound.has(p.id))return;f.placesFound.add(p.id);if(p.kind==="waymark")f.waymarkSeen=true;keepPlaces(f);
   const at=r.flight.galaxy.systems.find(s=>s.id===f.id);
-  r.events.push({kind:"place",world:f.id,name:at&&at.coin?at.coin.name:f.id,ready:!!f.works&&f.works.some(w=>w.id===p.id&&workReady(f,w)),practice:!!r.flight.galaxy.practice,id:p.id,place:p.kind,found:f.places.filter(q=>f.placesFound.has(q.id)).length,total:f.places.length});
+  r.events.push({kind:"place",world:f.id,name:at&&at.coin?at.coin.name:f.id,ready:!!f.works&&f.works.some(w=>w.id===p.id&&workReady(f,w)),id:p.id,place:p.kind,found:f.places.filter(q=>f.placesFound.has(q.id)).length,total:f.places.length});
  }
  // The time now, for veins and wrecks: the clock the run began at and its own time since, or the device's clock where the
  // page gives it and it's later (a run left paused for hours keeps no time of its own).
@@ -604,19 +602,18 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
   w.open=true;f.lastWorked[w.id]=new Date(runNow()).toISOString();
   const kept=Object.prototype.hasOwnProperty.call(r.places,f.id)?r.places[f.id]:{found:[],seen:false,dug:{},cut:{}};
   r.places={...r.places,[f.id]:{...kept,[w.kind==="vein"?"dug":"cut"]:{...(w.kind==="vein"?kept.dug:kept.cut),[w.id]:f.lastWorked[w.id]}}};
-  const practice=!!r.flight.galaxy.practice;
   // Where the page keeps the home record (work), it says what this gave: in another tab the vein may have been dug or
   // the wreck cut since this run began, and a full store banks less. Without one, what a vein or a wreck gives.
-  const given=typeof work==="function"?work(w.kind,f.id,w.id,practice):null;
+  const given=typeof work==="function"?work(w.kind,f.id,w.id):null;
   if(w.kind==="vein"){const got=given?Math.max(0,Math.floor(Number(given.got)||0)):Places.WORK.vein.resource;
    // With the rover parked by the vein, its bed takes as much again, to bank at the ship (Rover.BED).
    const v=f.rover,bed=got>0&&v&&v.phase==="out"&&!v.driving&&Ground.apart(v,w)<=Rover.BED.reach?Math.min(got,v.kit.most-v.bed):0;
    if(bed>0)v.bed+=bed;
-   r.events.push({kind:"vein",world:f.id,practice,id:w.id,got,...(bed>0?{bed,load:v.bed}:{})});}
-  else{const parts=given&&!given.cut?0:Places.WORK.wreck.parts;r.salvage.parts+=parts;r.events.push({kind:"wreck",world:f.id,practice,id:w.id,parts});}
+   r.events.push({kind:"vein",world:f.id,id:w.id,got,...(bed>0?{bed,load:v.bed}:{})});}
+  else{const parts=given&&!given.cut?0:Places.WORK.wreck.parts;r.salvage.parts+=parts;r.events.push({kind:"wreck",world:f.id,id:w.id,parts});}
  }
  function sighted(f){
-  if(f.waymarkSeen)return;f.waymarkSeen=true;keepPlaces(f);r.events.push({kind:"waymark",world:f.id,practice:!!r.flight.galaxy.practice});
+  if(f.waymarkSeen)return;f.waymarkSeen=true;keepPlaces(f);r.events.push({kind:"waymark",world:f.id});
  }
  function armed(f,at){
   const c=f.crate;c.taken=true;c.at=at;f.arms.found=Kit.tidy({frame:c.frame});f.arms.using="found";
@@ -682,7 +679,7 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
    if(r.time-f.since>=L.down+L.out){
     f.phase="ground";f.walker=Ground.walker(f.pad);f.rover=Rover.stowed(f.pad,kit());wellKept(f);f.nextStrike=f.weather.lightning?r.time+Ground.WEATHER.strike.first:null;
     f.pack.next=r.time+Ground.PROWL.first;
-    r.events.push({kind:"out",world:f.id,name:(r.flight.galaxy.systems.find(x=>x.id===f.id)?.coin?.name)||f.id,practice:!!r.flight.galaxy.practice,wind:f.weather.push>0,lightning:f.weather.lightning,...(f.visit?{visit:f.visit.pilot}:{})});
+    r.events.push({kind:"out",world:f.id,name:(r.flight.galaxy.systems.find(x=>x.id===f.id)?.coin?.name)||f.id,wind:f.weather.push>0,lightning:f.weather.lightning,...(f.visit?{visit:f.visit.pilot}:{})});
     // An outpost's repair bay (static/keys/mine.js) repairs one of the ship's shields each landing there.
     if(f.outpost&&f.tiers.bay&&r.shields<SHIP.shields){r.shields++;r.events.push({kind:"repaired",shields:r.shields,by:"bay"});}
    }
@@ -1407,9 +1404,7 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
       const points=M.salvage.perPod*(p.rare?M.salvage.rare:1)*f.chain;
       p.got=true;f.got++;r.score+=points;if(p.kind==="people")r.rescued++;else r.salvage[p.kind==="part"?"parts":"paint"]++;
       r.pops.push({x:p.x,y:p.y+p.r,z:p.z,points,long:false,life:SCORE.pop});
-      r.events.push({kind:"pod",got:f.got,total:f.total,item:p.kind,points,chain:f.chain,rare:p.rare,
-       // People brought out of a practice galaxy's made-up Whale aren't brought home (static/keys/home.js, brought).
-       ...(p.kind==="people"?{practice:!!r.flight.galaxy.practice}:{})});
+      r.events.push({kind:"pod",got:f.got,total:f.total,item:p.kind,points,chain:f.chain,rare:p.rare});
       settle(f);
      });}
     }

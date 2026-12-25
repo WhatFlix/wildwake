@@ -204,6 +204,32 @@ test('facing the star from the cockpit lights a solar glare across the canopy gl
  expect(errors).toEqual([]);
 });
 
+// Coming back to a system used to bake its world all over again (Seb, 24 December 2026).
+test('a world seen before is remembered: back in its system it is sharp at once, with nothing to bake',async({page})=>{
+ // Two jumps drawn in the rich look are slow where there's no graphics card, so this has four minutes.
+ allow(240000);
+ const {errors}=await open(page,()=>snapshot(),'?quality=high');await begin(page);
+ // The first sight of the home world: a quick small bake, then the full one a few rows a frame.
+ let now=await view(page);const home=now.system.index;
+ expect(now.scene.world).toMatchObject({texSize:64,remembered:false});
+ await until(page,s=>s.scene.world.texSize===512);
+ // Out along a lane to the next system, whose world is new, and back again.
+ const next=now.lanes.map(([a,b])=>a===home?b:b===home?a:null).find(n=>n!==null);
+ now=await goTo(page,next);expect(now.scene.world).toMatchObject({remembered:false});
+ await until(page,s=>s.scene.world.texSize===512);
+ now=await goTo(page,home);
+ expect(now.scene.world).toMatchObject({rich:true,texSize:512,remembered:true});
+ // A world left before it's sharp is finished afterwards. Put straight into a third system and straight back, its
+ // world has had a frame or two; a second of frames at home later, it's remembered.
+ const third=now.lanes.flat().find(n=>n!==home&&n!==next);
+ const put=async i=>{await page.evaluate(i=>{window.SebKeysView.run.state.flight.system=i;},i);await page.clock.runFor(50);return view(page);};
+ now=await put(third);expect(now.scene.world).toMatchObject({texSize:64,remembered:false});
+ now=await put(home);expect(now.scene.world).toMatchObject({texSize:512,remembered:true});
+ await page.clock.runFor(1500);
+ now=await put(third);expect(now.scene.world).toMatchObject({texSize:512,remembered:true});
+ expect(errors).toEqual([]);
+});
+
 test('arrow keys turn and W thrusts; T chooses the next system along a lane and J jumps there',async({page})=>{
  allow(60000);
  const {errors}=await open(page);await begin(page);
@@ -1251,7 +1277,8 @@ test('on foot the view button changes to behind the pilot, who is drawn walking 
 });
 
 // Ruins (docs/WILDWAKE.md, "Wildwake, milestone 2", step 6): the logbook's "Worlds" page has Captain Isa's line about
-// each world whose ruin was reached, kept in the home record, the first reached first; a practice world's says so.
+// each world whose ruin was reached, kept in the home record, the first reached first. What an old save kept for a practice
+// galaxy, which the game no longer builds, has no line.
 test('the logbook\'s Worlds page has Captain Isa\'s line about each world whose ruin was reached, and says how to find one when none is',async({page})=>{
  allow(90000);
  const {errors}=await open(page);
@@ -1264,11 +1291,11 @@ test('the logbook\'s Worlds page has Captain Isa\'s line about each world whose 
   odd:{found:{ruin:'2026-11-11T14:00:00Z'},name:'<img src=x onerror="window.hacked=1">'}},
   practice_places:{'made-up':{found:{ruin:'2026-11-11T13:00:00Z'},name:'Kestrel'}}}));});
  await page.locator('[data-open-logbook]').first().click();
- const lines=worlds.locator('.keys-line');await expect(lines).toHaveCount(4);
+ const lines=worlds.locator('.keys-line');await expect(lines).toHaveCount(3);
  await expect(lines.nth(0)).toContainText(/^Captain Isa FerroCorvane\. /);await expect(lines.nth(1)).toContainText(/^Captain Isa FerroSunmere\. /);
- await expect(lines.nth(2)).toContainText(/^Captain Isa Ferro · a practice worldA practice world\. /);
+ await expect(worlds).not.toContainText(/practice|Kestrel/i);
  // A name that looks like markup is shown as words, never run (the reviewer's finding on #496).
- await expect(lines.nth(3)).toContainText('<img src=x onerror="window.hacked=1">. ');await expect(worlds.locator('img')).toHaveCount(0);
+ await expect(lines.nth(2)).toContainText('<img src=x onerror="window.hacked=1">. ');await expect(worlds.locator('img')).toHaveCount(0);
  expect(await page.evaluate(()=>window.hacked)).toBeUndefined();
  expect(errors).toEqual([]);
 });
@@ -3851,7 +3878,7 @@ test('the first card tells why you fly; a name saved in the logbook is kept, and
 
 // Codex on #428: a story kept from before the convoy thread is caught up from the home record, as a freighter already
 // freed is never offered again; and an opening with no Long Haul to fly asks for nothing that isn't there.
-test('an old story is caught up from the home record: the convoy chapters are new in the logbook, kept, and not said over a run; a practice opening asks for no Long Haul',async({page})=>{
+test('an old story is caught up from the home record: the convoy chapters are new in the logbook, kept, and not said over a run; with no home, the opening asks for no Long Haul',async({page})=>{
  allow(60000);
  await page.addInitScript(()=>{try{if(!sessionStorage.getItem('seeded')){sessionStorage.setItem('seeded','1');
   localStorage.setItem('seb-keys-story',JSON.stringify({start:2,missions:3,unlocked:['cold'],read:['cold']}));
