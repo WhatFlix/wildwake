@@ -193,6 +193,41 @@ test('a world seen before is remembered: back in its system it is sharp at once,
  expect(errors).toEqual([]);
 });
 
+// The Hush in space (docs/PLAN.md, "The aliens: the Hush"): the snapshot's uncharted system, Brindle (index 6), is the
+// one quietened. It offers the quiet; taken, glass shards are drawn and the radio goes quiet. A shard struck rings in
+// its note's colour and is heard; all three notes heard is first contact made, which the story keeps.
+test('the uncharted system is quiet: its shoal of glass rings when struck, and hearing every note is first contact',async({page})=>{
+ allow(300000);
+ const {errors}=await open(page,()=>snapshot(),'?quality=high');await begin(page);
+ let now=await goTo(page,6);expect(now.system).toMatchObject({index:6,uncharted:true});expect(now.hush).toMatchObject({system:'brindle',note:false});
+ await expect(page.locator('#keys-storm')).toHaveText('Uncharted: no one has read its weather. The radio is quiet here.');
+ await expect(page.locator('#keys-board')).toContainText('The quiet');await expect(page.locator('#keys-board')).toContainText('ring 3 notes out of it');
+ await page.keyboard.press('1');now=await view(page);
+ expect(now.fight).toMatchObject({kind:'shoal',first:true,heard:0,notes:3,bears:9});
+ await expect(page.locator('#keys-say')).toHaveText(/^The radio has gone quiet\./);
+ await page.clock.runFor(100);now=await view(page);expect(now.scene.shards).toMatchObject({shards:9,ringing:0});
+ await expect(page.locator('#keys-fight')).toHaveText(/^The quiet · 0 of 3 notes heard · 9 shards about$/);
+ if(process.env.SHOTS)await page.screenshot({path:`${process.env.SHOTS}/${test.info().project.name}-hush-shoal.png`});
+ // One shard of each note in turn is held dead ahead and struck; the rest are sent far off.
+ const strike=note=>page.evaluate(note=>{const r=window.SebKeysView.run.state,f=r.fight,s=r.flight.ship,d=window.SebKeysRules.forward(s.yaw,s.pitch);
+  Object.assign(s,{vx:0,vy:0,vz:0,speed:0});
+  for(const b of f.bears){const on=b.note===note&&!f.bears.some(o=>o.note===note&&o.id<b.id),k=on?35:900+b.id*20;
+   Object.assign(b,{x:s.x+d.x*k,y:s.y+d.y*k+(on?0:400),z:s.z+d.z*k,vx:0,vy:0,vz:0,speed:0,t0:r.time});b.fx=b.x;b.fy=b.y;b.fz=b.z;}},note);
+ await strike(0);await page.keyboard.down('Space');await page.clock.runFor(100);await page.keyboard.up('Space');
+ now=await until(page,s=>s.fight&&s.fight.heard===1);expect(now.fight).toMatchObject({heard:1,ringing:1});
+ expect(now.scene.shards.ringing).toBe(1);
+ if(process.env.SHOTS)await page.screenshot({path:`${process.env.SHOTS}/${test.info().project.name}-hush-ringing.png`});
+ await strike(1);await page.keyboard.down('Space');await page.clock.runFor(100);await page.keyboard.up('Space');
+ now=await until(page,s=>s.fight&&s.fight.heard===2);expect(now.fight.heard).toBe(2);
+ await strike(2);await page.keyboard.down('Space');await page.clock.runFor(100);await page.keyboard.up('Space');
+ now=await until(page,s=>!s.fight);expect(now.fight).toBe(null);expect(now.hush.note).toBe(true);expect(now.scene.shards.shards).toBe(0);
+ await expect(page.locator('#keys-say')).toHaveText("The last note. You have the frequency their glass can't bear. 300 points. The shoal draws off, and the radio comes back.");
+ // The story keeps it: the chapter is unlocked, and the system has nothing more to offer this run.
+ expect(JSON.parse(await page.evaluate(()=>localStorage.getItem('seb-keys-story'))).unlocked).toContain('quiet');
+ await expect(page.locator('#keys-storm')).toHaveText('Uncharted: no one has read its weather.');
+ expect(errors).toEqual([]);
+});
+
 test('arrow keys turn and W thrusts; T chooses the next system along a lane and J jumps there',async({page})=>{
  allow(60000);
  const {errors}=await open(page);await begin(page);
@@ -233,7 +268,7 @@ test('storms are written in words: a bear siege, a stampede, a quiet port and an
  await say(3,'Stormy · Bear siege · wind force 6.4','Founded in 2020 · 6 years: 1 moon',{rings:false,moons:1});
  await say(7,'Breezy · Stampede · wind force 3.0',null,{rings:false,moons:0});
  await say(2,'Quiet port: a harbour the space weather never reaches.','Founded in 2014 · 12 years: rings and 2 moons',{rings:true,moons:2});
- await say(6,"Uncharted: no one has read its weather.",null,{rings:false,moons:0});
+ await say(6,"Uncharted: no one has read its weather. The radio is quiet here.",null,{rings:false,moons:0});
  expect(errors).toEqual([]);
 });
 
@@ -2866,7 +2901,7 @@ test('the story: a fresh logbook has every chapter still to come; the first run\
  const book=page.locator('#keys-logbook'),button=page.locator('#keys-intro [data-open-logbook], .keys-over-actions [data-open-logbook]').first();
  await expect(button.locator('.keys-new')).toBeHidden();
  await button.click();await expect(book).toBeVisible();await expect(page.locator('#keys-logbook-close')).toBeFocused();
- await expect(page.locator('#keys-logbook-chapters button')).toHaveText(Array(14).fill('Still to come'));
+ await expect(page.locator('#keys-logbook-chapters button')).toHaveText(Array(16).fill('Still to come'));
  await expect(page.locator('#keys-logbook-page')).toHaveText('The story starts with your first run.');
  await expect(page.locator('#keys-logbook-cast li')).toHaveCount(7);await expect(page.locator('#keys-logbook-cast strong')).toHaveText(Array(7).fill('Not met yet'));
  await page.keyboard.press('Escape');await expect(book).toBeHidden();await expect(button).toBeFocused();

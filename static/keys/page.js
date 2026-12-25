@@ -88,12 +88,15 @@ const say=text=>{el("keys-say").textContent=text;};
 const figure=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,",");
 const points=n=>figure(n)+(n===1?" point":" points");
 const count=(n,one,many)=>n+" "+(n===1?one:many);
-const NAME={heart:"Beyond the core",whale:"The Whale",haul:"The Long Haul",defend:"Defend the world",bonus:"Bonus defence",storm:"Storm run",salvage:"Salvage",raid:"Raid the mothership",escort:"Escort the convoy",recon:"Scan the anomalies",land:"Land and explore"};
+const NAME={heart:"Beyond the core",whale:"The Whale",shoal:"The quiet",haul:"The Long Haul",defend:"Defend the world",bonus:"Bonus defence",storm:"Storm run",salvage:"Salvage",raid:"Raid the mothership",escort:"Escort the convoy",recon:"Scan the anomalies",land:"Land and explore"};
 // A mission named in a sentence: "the storm run is still on offer".
-const NOUN={heart:"flight to URSA's heart",whale:"evacuation",storm:"storm run",salvage:"salvage",raid:"raid",escort:"escort",recon:"recon",land:"landing"};
+const NOUN={heart:"flight to URSA's heart",whale:"evacuation",shoal:"shoal",storm:"storm run",salvage:"salvage",raid:"raid",escort:"escort",recon:"recon",land:"landing"};
 // What a mission asks and pays, for its button on the board.
 function detail(kind,sys){
  if(kind==="heart")return Missions.MISSIONS.heart.gates+" lights out to URSA's heart · where the story ends";
+ // The Hush's shoal, at a system with no weather to read: first contact till the note is known, then a shoal to break.
+ if(kind==="shoal"){const H=Missions.MISSIONS.shoal;return run&&run.state.note?count(H.shards.fight,"shard","shards")+" to shatter · "+figure(H.reward.fight)+" for the shoal":
+  "Something is here · ring "+H.notes+" notes out of it · "+figure(H.reward.first);}
  if(kind==="whale"){const b=Missions.brief("whale",sys.storm.level);return b.people+" people to bring out · "+b.seconds+" seconds before it moves on";}
  if(kind==="haul"){
   // Home's freighter: the seams still sealed, as the ones cracked before stay open.
@@ -139,7 +142,7 @@ function read(){lastRead=Date.now();return World.own(Date.now());}
 // What the bar at the top says about the system you're in.
 function storyOf(sys){
  if(sys.port)return "Quiet port: a harbour the space weather never reaches.";
- if(sys.uncharted)return "Uncharted: no one has read its weather.";
+ if(sys.uncharted)return run&&run.state.hush===sys.id&&!run.state.done["shoal:"+sys.id]?"Uncharted: no one has read its weather. The radio is quiet here.":"Uncharted: no one has read its weather.";
  const size=Math.abs(sys.coin.change).toFixed(1),story=sys.flavour==="siege"?" · Bear siege":sys.flavour==="stampede"?" · Stampede":"";
  return sys.storm.name+story+" · wind force "+size;
 }
@@ -208,6 +211,8 @@ function fightLine(){
   return "Escort · "+count(flying,"freighter","freighters")+" flying"+(f.through?" · "+f.through+" through":"")+(f.lost?" · "+f.lost+" lost":"")+" · "+
    (f.bears.length?count(f.bears.length,"bear","bears")+" on them":raids);
  }
+ if(f&&f.kind==="shoal")return f.first?"The quiet · "+f.heard.length+" of "+f.notes+" notes heard · "+count(f.bears.length,"shard","shards")+" about":
+  "The quiet · "+f.shattered+" of "+f.total+" shattered"+(r.frost>0?" · crystal on the hull":"");
  if(f&&f.kind==="recon"){
   const left=count(Math.max(0,Math.ceil(f.deadline-r.time-1e-9)),"second","seconds"),R=Missions.MISSIONS.recon;
   // The scan under way, as a share, while the ship holds within reach of an anomaly.
@@ -775,6 +780,8 @@ function tell(events){
   else if(e.kind==="refused")out.push("No lane runs from here to "+sys.coin.name+".");
   else if(e.kind==="mission"){
    if(e.mission==="defend")out.push("Bears are gathering round this world: "+e.waves+" waves.");
+   else if(e.mission==="shoal")out.push(e.first?"The radio has gone quiet. Shapes of glass are turning towards you, and they ring when your light strikes them. Ring every note you can find: "+e.notes+" of them."
+    :"The radio has gone quiet. A shoal of "+e.shards+": ring a shard, then strike it again while it rings, and it shatters.");
    else if(e.mission==="bonus")out.push("Bonus defence: one big wave of "+e.bears+" bears.");
    else if(e.mission==="storm")out.push("Storm run: fly through "+e.gates+" gates to the eye in "+e.seconds+" seconds. A rock costs 3 seconds.");
    else if(e.mission==="raid")out.push("Raid: shoot out the mothership's "+e.generators+" generators to bring down its core's shield, then hit the core in its spine. Its turrets fire back, so keep moving.");
@@ -799,6 +806,12 @@ function tell(events){
   else if(e.kind==="newbear"&&e.type==="grizzly")out.push("A grizzly. When it rears up, it's about to charge: turn it first, or get clear.");
   else if(e.kind==="newbear"&&e.type==="panda")out.push("A panda. Turned, it splits into two cubs: turn them both.");
   else if(e.kind==="newbear"&&e.type==="polar")out.push("A polar bear. While its ring shows, it's out of phase and lasers pass through it. Wait for the ring to go.");
+  else if(e.kind==="heard")out.push(e.heard<e.notes?"A new note: "+e.heard+" of "+e.notes+" heard. "+points(100)+".":"The last note.");
+  else if(e.kind==="note")out.push("You have the frequency their glass can't bear. "+points(e.reward)+". The shoal draws off, and the radio comes back.");
+  else if(e.kind==="shatter"&&e.left>0&&(e.left<=3||e.left%4===0))out.push(count(e.left,"shard","shards")+" left.");
+  else if(e.kind==="shoaldone")out.push("The shoal is broken: "+points(e.reward)+". The radio comes back, one voice at a time.");
+  else if(e.kind==="frost")out.push("Crystal is growing over the hull. The ship is slowed till it flakes away.");
+  else if(e.kind==="thawed")out.push("The crystal has flaked away.");
   else if(e.kind==="wave")out.push(e.waves===1?"Here they come.":e.wave===1?"Here they come: wave 1 of "+e.waves+".":"Wave "+e.wave+" of "+e.waves+".");
   else if(e.kind==="gate"&&run.state.fight&&run.state.fight.kind==="heart")out.push(e.gate<e.gates?"Light "+e.gate+" of "+e.gates+".":"Light "+e.gate+" of "+e.gates+". Now URSA's heart.");
   else if(e.kind==="gate")out.push(e.gate<e.gates?"Gate "+e.gate+" of "+e.gates+".":"Gate "+e.gate+" of "+e.gates+". Now the eye.");
@@ -933,7 +946,7 @@ function tell(events){
   else if(e.kind==="landed"&&e.shield>0)out.push("A bear reached the world. World shield "+e.shield+" of 5.");
   else if(e.kind==="overrun")out.push(e.mission==="bonus"?"The bears overran this world. The bonus defence is lost.":"The bears overran this world. They hold it for the rest of this run.");
   else if(e.kind==="defended")out.push((e.mission==="bonus"?"Bonus defence won: ":"World defended: ")+points(e.bonus)+(e.shield?", and a shield back.":"."));
-  else if(e.kind==="hit"&&e.shields>0)out.push((e.by==="bolt"?"A bolt hit the ship.":e.by==="blast"?"The blast caught the ship.":e.by==="lightning"?"Lightning struck you.":e.by==="bear"?"A bear caught you.":"A bear hit the ship.")+" Shields "+e.shields+" of 3.");
+  else if(e.kind==="hit"&&e.shields>0)out.push((e.by==="bolt"?"A bolt hit the ship.":e.by==="blast"?"The blast caught the ship.":e.by==="lightning"?"Lightning struck you.":e.by==="lance"?"A shard went through the shields like light.":e.by==="bear"?"A bear caught you.":"A bear hit the ship.")+" Shields "+e.shields+" of 3.");
   else if(e.kind==="repaired")out.push(e.by==="bay"?"Your outpost's repair bay mended a shield: "+e.shields+" of 3.":"The quiet port repaired your shields: 3 of 3.");
  }
  if(out.length)say(out.join(" ").replace(/\.\./g,"."));
@@ -1005,6 +1018,7 @@ function launch(s,same){
  best=Math.max(best,bestKept());bestBefore=best;
  run=Fight.createRun({galaxy,seed:s,slots:fittingSlots(),made:homes?homes.frames():[],clock:()=>Date.now(),work:homes?(kind,world,id,load)=>homes.work(kind,world,id,load):undefined,weapon:hangar?.weapon(),sidearm:hangar?.sidearm(),heart:!!story?.heartDue(),at:home.index,haul:homes?homes.haul(galaxy):null,outposts:homes?homes.outposts():[],tiers:homes?homes.tiers():{},visits:homes?homes.visits():{},places:homes?homes.places():{},now:Date.now(),found:homes?homes.sidearms():[],fitted:homes?homes.fitted():[],roverKit:homes?()=>homes.rover():[],
   // Whales come once Wren's recording has warned of one: the Long Haul's first seam opened.
+  note:!!story&&story.unlocked().includes("quiet"),
   whales:!!homes&&(homes.view()?.freighter?.seams_open?.length||0)>0,carrier:carrierAt});run.setRooms(carrierSheet?carrierSheet.view().rooms:[]);crewAboard();scene.setFitted?.(run.state.fitted);scene.setGalaxy(galaxy);size();
  el("keys-intro").hidden=true;el("keys-over").hidden=true;el("keys-hud").hidden=false;el("keys-next").hidden=false;el("keys-pad").hidden=false;radar.measure();
  el("keys-drag").hidden=false;drag.yaw=drag.pitch=0;
@@ -1446,6 +1460,7 @@ window.SebKeysView={conversation:()=>conversation?.view()||null,home:()=>homes?h
    fight:f?{kind:f.kind,id:f.id,level:f.level,waves:f.waves,wave:f.wave,bears:f.bears.length,waiting:f.waiting,shield:f.shield,flavour:f.flavour,
     gate:f.gate,gates:f.gates?f.gates.length:undefined,got:f.got,total:f.total,seams:f.seams?f.seams.length:undefined,cracked:f.cracked,lost:f.lost,
     ...(f.convoy?{ships:f.ships.length,through:f.through,raid:f.raid,raids:f.raids,hulls:f.ships.map(s=>s.lost?0:s.hull)}:{}),
+    ...(f.shoal?{first:f.first,heard:f.heard.length,notes:f.notes,shattered:f.shattered,ringing:f.bears.filter(b=>b.ringUntil>r.time).length}:{}),
     ...(f.anomalies?{scanned:f.scanned,scans:f.anomalies.map(a=>+(a.scan/Missions.MISSIONS.recon.scan).toFixed(2))}:{}),
     ...(f.targets?{generators:f.generators,down:f.down,turrets:f.turrets,silenced:f.silenced,bolts:f.bolts.length,escape:!!f.escape,
      bay:f.targets.find(t=>t.kind==="bay").down?"shut":"open",core:(t=>({left:t.left,hits:t.hits,down:t.down}))(f.targets.find(t=>t.kind==="core"))}:{}),
@@ -1463,6 +1478,7 @@ window.SebKeysView={conversation:()=>conversation?.view()||null,home:()=>homes?h
    offers:[...r.offers],missions:r.missions,hold:{...r.salvage},
    pops:pops.filter(n=>!n.hidden).map(n=>n.textContent),marks:marks.filter(n=>!n.hidden).length,
    galaxy:{systems:galaxy.systems.length,lanes:galaxy.lanes.length,sectors:galaxy.sectors.map(s=>s.name)},lanes:galaxy.lanes,
+   hush:{system:r.hush,note:r.note,frost:+r.frost.toFixed(2)},
    system:{index:g.system,id:sys.id,name:sys.coin.name,storm:sys.storm&&sys.storm.name,uncharted:sys.uncharted,port:sys.port,flavour:sys.flavour,core:sys.core},
    target:g.target,jumping:!!g.jump,visited:g.visited.length,neighbours:World.neighbours(galaxy,g.system),
    ship:{x:g.ship.x,y:g.ship.y,z:g.ship.z,speed:g.ship.speed,yaw:g.ship.yaw,pitch:g.ship.pitch},

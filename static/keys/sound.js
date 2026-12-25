@@ -24,7 +24,7 @@
 // A note's pitch from its number on a piano keyboard's MIDI scale: 69 is the A at 440 Hz.
 const NOTE=n=>440*Math.pow(2,(n-69)/12);
 // Which sound each of the run's events makes. Events with no sound (the offers, leaving a mission) aren't listed.
-const FOR={fire:"fire",bull:"bull",hit:"hit",landed:"landed",wave:"wave",mission:"mission",gate:"gate",rock:"rock",
+const FOR={fire:"fire",bull:"bull",ring:"ring",shatter:"shatter",frost:"frost",note:"win",shoaldone:"win",hit:"hit",landed:"landed",wave:"wave",mission:"mission",gate:"gate",rock:"rock",
  pod:"pod",done:"win",defended:"win",failed:"lose",overrun:"lose",jump:"jump",arrive:"arrive",repaired:"repaired",
  over:"over",target:"target",refused:"refused",bump:"rock",seam:"clank",cracked:"crack",taken:"taken",dropped:"pod",
  lost:"lost",runs:"runs",bolt:"bolt",shielded:"shielded",struck:"clank",generator:"down",turret:"crack",bay:"shut",reopened:"open",
@@ -85,6 +85,18 @@ export function createSound(){
    tone(t,{type:"square",f:1250,to:260,dur:.075,gain:.05,filter:3200});
    tone(t,{type:"sine",f:210,to:85,dur:.06,gain:.05,attack:.002});
   },
+  // The Hush's glass: each shard rings at its own note, a pure tone that hangs; shattered, the three notes break
+  // upward together; crystal growing over the ship is a low creak.
+  ring:(t,e)=>{
+   const base=NOTE([81,85,88][e.note%3||0]);
+   tone(t,{type:"sine",f:base,dur:.9,gain:.12,attack:.004});tone(t,{type:"sine",f:base*2.01,dur:.5,gain:.04,attack:.004});
+  },
+  shatter:(t,e)=>{
+   const base=NOTE(88+(Math.min(4,e.combo||1)-1)*2);
+   for(let i=0;i<4;i++)tone(t+i*.035,{type:"triangle",f:base*(1+i*.5),dur:.14,gain:.09});
+   rush(t,{dur:.22,gain:.12,type:"highpass",f:5200,to:2400,q:.7,attack:.002});
+  },
+  frost:t=>{tone(t,{type:"sawtooth",f:140,to:70,dur:.5,gain:.08,filter:900});tone(t+.05,{type:"sine",f:1900,to:2600,dur:.3,gain:.03});},
   bull:(t,e)=>{
    const base=NOTE(76+(Math.min(4,e.combo||1)-1)*2);
    tone(t,{type:"triangle",f:base,dur:.16,gain:.15});tone(t+.055,{type:"triangle",f:base*1.5,dur:.22,gain:.11});

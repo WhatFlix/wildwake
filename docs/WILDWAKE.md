@@ -2561,6 +2561,40 @@ for you". The Taurus carries a six-wheeled rover in its hold.
   and "the rover wears the paint of the ship flown from the hangar"; the bed's rules in `test_keys_places_found.cjs`, and
   in the browser "a vein dug beside the parked rover loads its bed…".
 
+### The Hush in space (docs/PLAN.md, step 6)
+
+Seb asked for the Hush in space on 25 December 2026: first contact, a shoal to fight, and the story's turn.
+
+**Where.** One uncharted system a run is *quietened*, picked from the run's seed alone (`missions.js`, `hushWorld`).
+It's never the pilot's home. Its card says "The radio is quiet here", and it offers one mission, **The quiet**. A galaxy
+with no uncharted system has no Hush that run.
+
+**The glass.** The Hush's shards are long splinters of pale glass. They keep together as a shoal that circles the
+ship; every nine seconds the shoal splits into three schools, each out to its own side, then closes again. Each shard,
+in its own round, gathers itself (it burns white and all but stops) and then darts at the ship.
+
+- A shard struck by the Taurus's light **rings** for a little over three seconds, at one of three notes: it glows
+  sea-teal, violet or magenta, sounds its note, and hangs where it is.
+- A shard that touches the ship grows **crystal** over it. That takes no shield, but holds the ship to under half its
+  speed for four seconds.
+- A shard that reaches the ship **while darting** goes through the shields like light, and takes one.
+
+**First contact.** Till the pilot knows the note, no shard can be broken. Ring a shard of each of the three notes
+(100 points each) and the frequency is learned: 300 points, the shoal draws off, and the mission is done. The story
+keeps it, in the chapter *The quiet*, so it's learned once, for every run after.
+
+**Breaking a shoal.** With the note known the shoal is fourteen shards. A ringing shard struck again **shatters**, for
+150 points times the combo, and sets every shard within reach of it ringing, so a tight school can be broken in a
+chain. The last shard broken pays 600 points. The first shoal broken unlocks the chapter *Glass gardens*, where the
+story turns: URSA saw the Hush coming, and the bears were its own.
+
+**Rules it keeps.** Pure and seeded like every mission: the same run and inputs play out the same at any frame rate.
+Nothing is read or sent. The shards are drawn only where they are; with reduced motion they don't turn.
+
+**What waits.** Beams that bend round cover, an ambush in an asteroid field, the Hush on the galaxy map, and the choice
+about URSA that the turn leads to.
+
+
 ## Who does what
 
 See `AGENTS.md`.

@@ -78,6 +78,20 @@ const CHAPTERS=[
   ["tam","URSA's sums said that world could go. You went anyway, and now some of its people are with the Starherd."],
   ["pip","It was so big. Bigger than a city. And we were faster."],
   ["isa","The Whale has moved on, and it'll turn up somewhere else. But that world is still standing because you showed up."]]},
+ // The Hush (docs/PLAN.md, "The aliens: the Hush"): first contact at a quietened system, where every note of their
+ // glass is heard, and the first shoal broken with it. This is where the story turns: URSA saw them coming.
+ {id:"quiet",title:"The quiet",when:{quiet:1},lines:[
+  ["isa","{pilot}, we lost you for a while. Not your signal: everything. Every channel in that system went dead at once."],
+  ["wren","It isn't jamming. Jamming is loud. This was as if the radio had forgotten how. The things you met are made of glass, and they don't make a sound until your light touches them."],
+  ["wren","I've played back what the Taurus heard. Three notes, and under them one frequency the glass can't bear. Strike a shard while it's still ringing and it should break. I've set your light to it."],
+  ["tam","I knew that silence once, from the inside. URSA showed its drones a picture of it and called it the reason for everything. I thought it was a story to keep us obedient."],
+  ["pip","They were pretty. I didn't like them."]]},
+ {id:"glass",title:"Glass gardens",when:{shoal:1,chapters:["quiet"]},lines:[
+  ["isa","You broke a whole shoal. Nobody has done that. Nobody we know of had even seen one and come back to say so."],
+  ["tam","We call them the Hush now. They come from beyond the dark lanes across the sky. They don't take a world: they quieten it. Glass grows over it like frost on a window, until nothing on it moves."],
+  ["tam","URSA saw them coming long before we did. Its sums were never about running short. It has been pulling people in to the big worlds because those are the ones it thinks it can keep."],
+  ["wren","So the bears were never an enemy's army. They were its own, and it spent them clearing the small worlds out of the way."],
+  ["isa","That doesn't make it right about the small worlds. It does mean the argument we've been having with it is not the only one that matters now."]]},
  {id:"dream",title:"URSA",when:{chapters:["warm","parts","weather","ground","mother"],missions:10},lines:[
   ["ursa","…{pilot}. Your world was on my list. The sums said it could go."],
   ["isa","{pilot}, that came in on every channel at once."],
@@ -127,7 +141,7 @@ const BY_ID=new Map(CHAPTERS.map(c=>[c.id,c]));
 
 // What the pilot has done that the story counts, kept on this device: runs started, worlds defended, and each kind of
 // mission done, and the missions done in all. With the chapters unlocked and the ones read.
-function fresh(){return {start:0,defended:0,salvage:0,storm:0,landed:0,raid:0,whale:0,haul:0,convoy:0,built:0,missions:0,unlocked:[],read:[],pilot:"",choice:"",talked:[],jobs:[],tracked:""};}
+function fresh(){return {start:0,defended:0,salvage:0,storm:0,landed:0,raid:0,whale:0,haul:0,convoy:0,built:0,quiet:0,shoal:0,missions:0,unlocked:[],read:[],pilot:"",choice:"",talked:[],jobs:[],tracked:""};}
 // Personal favours: existing mission completions after acceptance, returned to the person who asked.
 // No payment or score reward. A completed favour is a lasting entry in the crew journal.
 const JOBS=[
@@ -175,6 +189,9 @@ function count(s,events){
   if(e.kind==="haul")out.haul++;
   if(e.kind==="freed")out.convoy++;
   if(e.kind==="built"&&!e.tier)out.built++;
+  // The Hush: every note heard at first contact, and a shoal broken.
+  if(e.kind==="note"){out.quiet++;out.missions++;}
+  if(e.kind==="shoaldone"){out.shoal++;out.missions++;}
   if(e.kind==="defended"&&(e.mission==="defend"||e.mission==="bonus")){out.defended++;out.missions++;}
   if(e.kind==="done"&&KINDS[e.mission]){out[KINDS[e.mission]]++;out.missions++;}
  }
@@ -199,7 +216,7 @@ function read(text){
  let raw;try{raw=JSON.parse(text);}catch(_){return fresh();}
  if(!raw||typeof raw!=="object")return fresh();
  const s=fresh(),whole=v=>Number.isSafeInteger(v)&&v>=0?v:0;
- for(const k of ["start","defended","salvage","storm","landed","raid","whale","haul","convoy","built","missions"])s[k]=whole(raw[k]);
+ for(const k of ["start","defended","salvage","storm","landed","raid","whale","haul","convoy","built","quiet","shoal","missions"])s[k]=whole(raw[k]);
  s.pilot=cleanName(raw.pilot);
  const known=list=>[...new Set((Array.isArray(list)?list:[]).filter(id=>BY_ID.has(id)))];
  s.unlocked=CHAPTERS.map(c=>c.id).filter(id=>known(raw.unlocked).includes(id));
