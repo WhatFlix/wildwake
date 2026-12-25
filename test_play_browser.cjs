@@ -406,6 +406,37 @@ test('the battle for a valley opens over the game while the run waits; turned ba
  expect(errors).toEqual([]);
 });
 
+// The campaign (docs/WILDWAKE.md, "The campaign"): the worlds kept on the device as held and lost are marked on the
+// galaxy map and named under it, with the valleys being fought over; once the Hush have arrived they come down on one
+// more world a run; and a world the Starherd hold mends a shield on arrival.
+test('the campaign is on the galaxy map: held worlds, worlds the Hush hold and valleys being fought over, each marked and named; a held world mends a shield',async({page})=>{
+ allow(240000);
+ await page.addInitScript(()=>{localStorage.setItem('seb-keys-worlds',JSON.stringify({elthera:'held',sunmere:'lost',nonsense:'won'}));
+  localStorage.setItem('seb-keys-story',JSON.stringify({start:1,quiet:1,missions:1,unlocked:['cold','quiet'],read:['cold','quiet']}));});
+ const {errors}=await open(page,()=>snapshot(),'?quality=phone');await begin(page);
+ let now=await view(page);expect(now.worlds).toEqual({elthera:'held',sunmere:'lost'});
+ // The Hush have arrived (the pilot knows their note), so they've come down on one more world this run.
+ expect(now.hush.note).toBe(true);expect(typeof now.contested).toBe('string');expect(['elthera','sunmere','brindle','corvane','harbren']).not.toContain(now.contested);
+ const fought=now.campaign.contested;expect(now.campaign).toMatchObject({held:[1],lost:[3]});expect(fought).toContain(3);expect(fought.length).toBe(2);
+ // The map marks each, and names them under it.
+ await page.locator('#keys-map-open').click();await page.clock.runFor(100);
+ const shown=await page.evaluate(()=>window.SebKeysView.mapShown());
+ expect(shown).toMatchObject({held:[1],lost:[3]});expect(shown.contested.sort()).toEqual([...fought].sort());
+ for(const i of [1,3,...fought])expect(shown.names.some(n=>n.i===i)).toBe(true);
+ const foot=page.locator('#keys-map .keys-map-foot p');
+ await expect(foot).toContainText('A teal pennant is a world the Starherd hold: Elthera.');await expect(foot).toContainText('A violet splinter is one the Hush hold: Sunmere.');
+ await expect(foot).toContainText(/Crossed strokes are where a valley is being fought over: (Sunmere, \w+|\w+, Sunmere)\./);
+ if(process.env.SHOTS)await page.screenshot({path:`${process.env.SHOTS}/${test.info().project.name}-campaign-map.png`});
+ await page.locator('#keys-map-close').click();await page.clock.runFor(100);
+ // Arriving at the held world with a shield down, its ground crews mend one.
+ await page.evaluate(()=>{window.SebKeysView.run.state.shields=1;});
+ now=await goTo(page,1);expect(now.shields).toBe(2);
+ await expect(page.locator('#keys-say')).toContainText('The Starherd hold Elthera, and its ground crews have mended a shield: 2 of 3.');
+ await expect(page.locator('#keys-storm')).toContainText('The Starherd hold its valley.');
+ await expect(page.locator('#keys-board')).not.toContainText('Battle for the valley');
+ expect(errors).toEqual([]);
+});
+
 test('arrow keys turn and W thrusts; T chooses the next system along a lane and J jumps there',async({page})=>{
  allow(60000);
  const {errors}=await open(page);await begin(page);
