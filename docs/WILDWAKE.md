@@ -173,7 +173,7 @@ from the cockpit. Everything on it only shows what the run already knows, and ch
 - **The galaxy map** opens from the radar, or with M. It shows the whole galaxy from above: every system, the lanes,
   where the ship is and the system chosen. A tap or click on a star a lane leads to chooses it, and its Jump button
   names where it goes. The run waits while the map is open. Storms are cyan rings, whichever way the wind blows, and
-  uncharted systems have grey-violet ones, as in the 3D galaxy.
+  uncharted systems have grey-violet ones, as in the 3D galaxy. A pale pink diamond marks where the radio has gone quiet.
 - **The crosshair** shows where the nose points, 60 units ahead. When a shot would lock on to a bear, a wreck's sealed
   seam or one of a mothership's targets, it turns the laser's green and a bracket closes round it. It goes mid-jump, at the end of a run and while
   the map is open.
@@ -2565,9 +2565,12 @@ for you". The Taurus carries a six-wheeled rover in its hold.
 
 Seb asked for the Hush in space on 25 December 2026: first contact, a shoal to fight, and the story's turn.
 
-**Where.** One uncharted system a run is *quietened*, picked from the run's seed alone (`missions.js`, `hushWorld`).
-It's never the pilot's home. Its card says "The radio is quiet here", and it offers one mission, **The quiet**. A galaxy
-with no uncharted system has no Hush that run.
+**Where.** One system a run is *quietened*, picked as the run starts from its seed alone (`missions.js`, `hushWorld`): an
+uncharted one, or with none uncharted any other. It's never the core, a quiet port or the pilot's home. It stays quietened
+till its shoal is done, whatever its weather does: a star of Wildwake's own galaxy is uncharted for only a quarter-hour at
+a time, so before this the shoal was gone, on most runs, before a pilot could reach it. Its card says "The radio is quiet
+here", and it offers **The quiet**, beside its other missions if its weather can be read. The run's first line names it, and
+the galaxy map marks it with a pale pink diamond and its name.
 
 **The glass.** The Hush's shards are long splinters of pale glass. They keep together as a shoal that circles the
 ship; every nine seconds the shoal splits into three schools, each out to its own side, then closes again. Each shard,
@@ -2591,7 +2594,7 @@ story turns: URSA saw the Hush coming, and the bears were its own.
 **Rules it keeps.** Pure and seeded like every mission: the same run and inputs play out the same at any frame rate.
 Nothing is read or sent. The shards are drawn only where they are; with reduced motion they don't turn.
 
-**What waits.** Beams that bend round cover, an ambush in an asteroid field, the Hush on the galaxy map, and the choice
+**What waits.** Beams that bend round cover, an ambush in an asteroid field, worlds under attack on the galaxy map, and the choice
 about URSA that the turn leads to.
 
 

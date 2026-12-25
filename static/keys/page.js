@@ -140,9 +140,10 @@ function seed(){return World.fromCode(new URLSearchParams(location.search).get("
 function read(){lastRead=Date.now();return World.own(Date.now());}
 
 // What the bar at the top says about the system you're in.
-function storyOf(sys){
+function storyOf(sys){return weatherOf(sys)+(run&&run.quiet()===sys.index?(/\.$/.test(weatherOf(sys))?"":".")+" The radio is quiet here.":"");}
+function weatherOf(sys){
  if(sys.port)return "Quiet port: a harbour the space weather never reaches.";
- if(sys.uncharted)return run&&run.state.hush===sys.id&&!run.state.done["shoal:"+sys.id]?"Uncharted: no one has read its weather. The radio is quiet here.":"Uncharted: no one has read its weather.";
+ if(sys.uncharted)return "Uncharted: no one has read its weather.";
  const size=Math.abs(sys.coin.change).toFixed(1),story=sys.flavour==="siege"?" · Bear siege":sys.flavour==="stampede"?" · Stampede":"";
  return sys.storm.name+story+" · wind force "+size;
 }
@@ -1028,7 +1029,9 @@ function launch(s,same){
  story?.resume();story?.hear([{kind:"started"}]);
  const where=home.home&&!home.missing?"Home: "+galaxy.systems[home.index].coin.name+".":
   (home.missing?"Your home, "+home.home.name+", isn't in this galaxy, so you start at the core: ":"Arrived at the core: ")+galaxy.systems[0].coin.name+".";
- boardKey=null;say(where+(run.state.offers.length?" "+offersLine(run.state.offers):""));sound.play("arrive");
+ // Where the radio has gone quiet (the Hush, static/keys/missions.js), so the pilot knows to look: the map marks it too.
+ const quiet=run.quiet(),hushed=quiet===null?"":" The radio has gone quiet at "+galaxy.systems[quiet].coin.name+": it's marked on the map.";
+ boardKey=null;say(where+(run.state.offers.length?" "+offersLine(run.state.offers):"")+hushed);sound.play("arrive");
  hud();canvas.focus({preventScroll:true});last=0;if(!frame)frame=requestAnimationFrame(tick);
  setTimeout(()=>{if(sound.waiting()){const now=el("keys-say").textContent;if(!now.includes(SOUND_WAITS))say((now?now+" ":"")+SOUND_WAITS);}},600);
 }
@@ -1478,7 +1481,7 @@ window.SebKeysView={conversation:()=>conversation?.view()||null,home:()=>homes?h
    offers:[...r.offers],missions:r.missions,hold:{...r.salvage},
    pops:pops.filter(n=>!n.hidden).map(n=>n.textContent),marks:marks.filter(n=>!n.hidden).length,
    galaxy:{systems:galaxy.systems.length,lanes:galaxy.lanes.length,sectors:galaxy.sectors.map(s=>s.name)},lanes:galaxy.lanes,
-   hush:{system:r.hush,note:r.note,frost:+r.frost.toFixed(2)},
+   hush:{system:r.hush,at:run.quiet(),note:r.note,frost:+r.frost.toFixed(2)},
    system:{index:g.system,id:sys.id,name:sys.coin.name,storm:sys.storm&&sys.storm.name,uncharted:sys.uncharted,port:sys.port,flavour:sys.flavour,core:sys.core},
    target:g.target,jumping:!!g.jump,visited:g.visited.length,neighbours:World.neighbours(galaxy,g.system),
    ship:{x:g.ship.x,y:g.ship.y,z:g.ship.z,speed:g.ship.speed,yaw:g.ship.yaw,pitch:g.ship.pitch},

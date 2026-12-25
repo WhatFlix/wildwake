@@ -296,6 +296,24 @@ test('the uncharted system is quiet: its shoal of glass rings when struck, and h
  expect(errors).toEqual([]);
 });
 
+// The review of PR 12: the quiet system's weather comes back within a quarter-hour, and its shoal used to go with it.
+test('the quiet system is named as a run starts and marked on the map, and still offers its shoal when its weather comes back',async({page})=>{
+ allow(120000);
+ const {errors}=await open(page,n=>n?{...snapshot({brindle:{change_24h:2}}),fetched_at:new Date(2026,9,21,16,7).toISOString()}:snapshot());await begin(page);
+ await expect(page.locator('#keys-say')).toHaveText(/ The radio has gone quiet at Brindle: it's marked on the map\.$/);
+ const map=async()=>{await page.keyboard.press('m');await expect(page.locator('#keys-map')).toBeVisible();const shown=await page.evaluate(()=>window.SebKeysView.mapShown());
+  if(process.env.SHOTS)await page.screenshot({path:`${process.env.SHOTS}/${test.info().project.name}-hush-map.png`});await page.locator('#keys-map-close').click();return shown;};
+ let shown=await map();expect(shown.quiet).toBe(6);expect(shown.names.some(n=>n.i===6&&n.clear>0)).toBe(true);
+ let now=await goTo(page,6);expect(now.system.uncharted).toBe(true);expect(now.offers).toEqual(['shoal']);
+ // Five minutes on, the weather is read again and Brindle's has come back. The radio is as quiet as it was.
+ await page.evaluate(()=>{const r=window.SebKeysView.run.state;r.safe=1e6;});await page.clock.fastForward(6*60*1000);
+ now=await until(page,s=>!s.system.uncharted);expect(now.system).toMatchObject({index:6,storm:'Breezy'});expect(now.offers[0]).toBe('shoal');expect(now.offers.length).toBeGreaterThan(1);
+ await expect(page.locator('#keys-storm')).toHaveText(/^Breezy · Stampede · wind force 2\.0\. The radio is quiet here\.$/);
+ await expect(page.locator('#keys-board')).toContainText('The quiet');expect((await map()).quiet).toBe(6);
+ await page.keyboard.press('1');now=await view(page);expect(now.fight).toMatchObject({kind:'shoal',first:true,bears:9});
+ expect(errors).toEqual([]);
+});
+
 test('arrow keys turn and W thrusts; T chooses the next system along a lane and J jumps there',async({page})=>{
  allow(60000);
  const {errors}=await open(page);await begin(page);
@@ -617,7 +635,7 @@ test('each system lists its missions: a salvage cracks open a wreck for pods for
  allow(90000);
  const {errors,asked}=await open(page);await begin(page);
  // The core is calm, so it offers a salvage, a recon or a landing. A tap or click on a button takes it.
- await expect(page.locator('#keys-say')).toHaveText(/^Arrived at the core: Corvane\. 3 missions here: Salvage, scan the anomalies or land and explore\. (Press 1, 2 or 3 to take one|Tap one below to take it)\.$/);
+ await expect(page.locator('#keys-say')).toHaveText(/^Arrived at the core: Corvane\. 3 missions here: Salvage, scan the anomalies or land and explore\. (Press 1, 2 or 3 to take one|Tap one below to take it)\. The radio has gone quiet at Brindle: it's marked on the map\.$/);
  await expect(page.locator('#keys-offers .keys-offer-name')).toHaveText(['Salvage','Scan the anomalies','Land and explore']);
  await expect(page.locator('#keys-offers .keys-offer-detail')).toHaveText(['3 seams to crack · 6 pods for the hangar','3 anomalies to scan in 75 seconds · 150 for all of them','3 caches to find · 150 for finding them all']);
  await page.locator('#keys-offers .keys-offer').first().click();
