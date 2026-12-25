@@ -23,8 +23,9 @@
    <button id="battle-auto" type="button" aria-pressed="false">Auto: off</button>
    <a class="battle-link" href="index.html">Back to the game</a>
   </div>
+  <!-- What's said has a line of its own under the buttons, so it can't lie over them however they wrap. -->
+  <p id="battle-say" class="battle-say" role="status" aria-live="polite"></p>
  </div>
- <p id="battle-say" class="battle-say" role="status" aria-live="polite"></p>
  <section id="battle-unit" class="battle-card" aria-label="The unit you're looking at" hidden>
   <h2 id="battle-unit-name"></h2><p id="battle-unit-state"></p><p id="battle-unit-doing"></p>
   <div id="battle-orders" class="battle-orders" role="group" aria-label="Orders" hidden>

@@ -33,11 +33,17 @@ test('the valley and both armies are drawn: every soldier in ranks under its ban
  await expect(page.locator('#battle-over')).toBeHidden();await expect(page.locator('#battle-unit')).toBeHidden();
  await expect(page.locator('#battle-hint')).toHaveText('Tap one of your units, then where it should go. Drag to move across the field.');
  if(process.env.SHOTS)await page.screenshot({path:`${process.env.SHOTS}/${test.info().project.name}-battle-start.png`});
- // What's said never lies over the buttons at the top, on a phone or a desktop.
+ // What's said never lies over the buttons at the top, on a phone or a desktop, however the buttons wrap: it has its
+ // own line under them (CI's fonts are wider than a developer's, and wrap them onto another row).
  const said=await page.locator('#battle-say').boundingBox();
  for(const id of ['battle-pause','battle-speed','battle-auto']){const b=await page.locator('#'+id).boundingBox();
   expect(said.y>=b.y+b.height||said.x>=b.x+b.width||said.x+said.width<=b.x).toBe(true);}
  const back=await page.locator('.battle-top .battle-link').boundingBox();expect(said.y>=back.y+back.height||said.x>=back.x+back.width||said.x+said.width<=back.x).toBe(true);
+ // Even with the buttons' words much wider, as another font or a larger text size would make them.
+ await page.addStyleTag({content:'.battle-page button,.battle-link{letter-spacing:.35em}'});
+ const wide=await page.locator('#battle-say').boundingBox();
+ for(const sel of ['#battle-pause','#battle-speed','#battle-auto','.battle-top .battle-link','#battle-tally','#battle-clock']){const b=await page.locator(sel).boundingBox();
+  expect(wide.y>=b.y+b.height-1||wide.x>=b.x+b.width||wide.x+wide.width<=b.x,sel).toBe(true);}
  // Plain files only, and it's only a game: nothing else is fetched.
  expect(asked).toEqual([]);expect(errors).toEqual([]);
 });
