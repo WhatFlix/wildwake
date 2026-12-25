@@ -96,15 +96,17 @@ void main(){
  float scuff=smoothstep(.8,.97,soft(vP.xy*240.))*.6+smoothstep(.55,.9,soft(vP.xy*31.))*.08;
  float toward=max(dot(v,sun),0.);col+=sunColour*(pow(toward,24.)*(.05+scuff)*.5+pow(toward,400.)*.2);
  col+=sunColour*pow(max(dot(r,sun),0.),900.)*3.;
- // Horizontal anamorphic lens glare and soft iris ghosts across the cockpit glass when facing the system's star.
+ // Horizontal anamorphic lens glare and soft iris ghosts across the cockpit glass when facing the system's star,
+ // fading in from zero across the sunLocal.z = -0.25 edge so nothing pops on as the nose turns towards the star.
  if(sunLocal.z<-.25){
   vec3 vl=normalize(vP),sl=normalize(sunLocal);
+  float fade=smoothstep(.25,.55,-sunLocal.z);
   float aim=smoothstep(.45,.94,max(dot(vl,sl),0.));
   vec2 dd=vl.xy-sl.xy;
   float streak=exp(-abs(dd.y)*48.)*exp(-abs(dd.x)*3.0)*aim*.36;
   float ghost1=exp(-pow(length(vl.xy+sl.xy*.52)*8.5,2.))*smoothstep(.58,.95,max(dot(vl,sl),0.))*.13;
   float ghost2=exp(-pow(length(vl.xy+sl.xy*.86)*14.,2.))*smoothstep(.68,.97,max(dot(vl,sl),0.))*.08;
-  col+=sunColour*streak+mix(sunColour,vec3(.55,.88,1.),.45)*ghost1+mix(sunColour,vec3(1.,.82,.55),.35)*ghost2;
+  col+=(sunColour*streak+mix(sunColour,vec3(.55,.88,1.),.45)*ghost1+mix(sunColour,vec3(1.,.82,.55),.35)*ghost2)*fade;
  }
  // The instruments' glow, mirrored faintly in the foot of the canopy just above the dash, stronger where the glass turns
  // away and fading as it rises, broken by the same scuffs.
@@ -409,8 +411,9 @@ export function createCockpit(renderer,{rich=true,shadow=0,still=false}={}){
  }
  let masked=null,maskKey="";
  function maskOnce(camera,n=40){const key=laid+":"+Math.round(camera.fov);if(key!==maskKey){maskKey=key;masked=mask(camera,n);}return masked;}
+ const glareFade=()=>{if(!glassMat||!(light.z<-.25))return 0;const t=Math.max(0,Math.min(1,(-light.z-.25)/.3));return +(t*t*(3-2*t)).toFixed(4);};
  function info(){return {parts:meshes.length,keys:keys.count,lights:leds.count,screens:shown.slice(),shadow:star.castShadow?star.shadow.mapSize.x:0,
-  glass:!!glassMat,glare:!!(glassMat&&light.z<-.25),detail:!!normals,reads,bezel:mats.bezel.roughness,shade:mats.shade?meshes.filter(m=>m.material===mats.shade).length:0,bounce:bounce.intensity,light:{x:light.x,y:light.y,z:light.z},flash:flash.intensity,
+  glass:!!glassMat,glare:!!(glassMat&&light.z<-.25),glareFade:glareFade(),detail:!!normals,reads,bezel:mats.bezel.roughness,shade:mats.shade?meshes.filter(m=>m.material===mats.shade).length:0,bounce:bounce.intensity,light:{x:light.x,y:light.y,z:light.z},flash:flash.intensity,
   shadowAt:{x:centre.x,y:centre.y,z:centre.z},reach};}
  return {scene,layout,update,setSky,mask,maskOnce,info};
 }
