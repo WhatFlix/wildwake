@@ -37,7 +37,7 @@ let scene=null;
 try{scene=createBattleScene(canvas,{still});}catch(_){el("battle-failed").hidden=false;}
 let battle,camera,places,seed,paused=false,speed=0,selected=null,last=null,clock=0,said="",noteLeft=0,moved=false,auto=query.has("auto"),marked=false,padBefore=null;
 function start(s){
- seed=s;battle=Battle.createBattle({seed});camera=View.createCamera();places=View.createPlaces();places.sync(battle);selected=null;clock=0;last=null;paused=false;
+ seed=s;battle=Battle.createBattle({seed});camera=View.createCamera();places=View.createPlaces();places.sync(battle);selected=null;noteLeft=0;clock=0;last=null;paused=false;
  // The opening view takes in the Starherd's whole line where the screen is wide enough to.
  camera.fit(LINE,(canvas.clientWidth||1)/(canvas.clientHeight||1));
  el("battle-over").hidden=true;el("battle-unit").hidden=true;el("battle-pause").setAttribute("aria-pressed","false");el("battle-pause").textContent="Pause";
@@ -90,7 +90,7 @@ function point(x,z){
  const units=battle.state.units.map(places.at),at=View.unitAt(units,x,z),u=by(selected);
  if(mine(at)&&at.id!==selected){choose(at.id);return;}
  if(mine(u)&&!(at&&at.id===selected)){give(View.orderAt(units,u,x,z));return;}
- selected=at?at.id:null;hud();
+ selected=at?at.id:null;noteLeft=0;hud();
 }
 function choose(id,look=false){
  const u=by(id);selected=u&&u.state!=="gone"?u.id:null;noteLeft=0;
@@ -175,7 +175,7 @@ function pause(on){
 function again(){start(freshSeed());canvas.focus({preventScroll:true});}
 el("battle-pause").addEventListener("click",()=>pause(!paused));
 el("battle-speed").addEventListener("click",()=>{speed=(speed+1)%SPEEDS.length;el("battle-speed").textContent="Speed "+SPEEDS[speed]+"×";});
-el("battle-auto").addEventListener("click",()=>{setAuto(!auto);say(auto?"The Starherd fight on their own plan now.":"Auto is off. The Starherd keep the orders they have till you give them new ones.");});
+el("battle-auto").addEventListener("click",()=>{setAuto(!auto);if(!battle.state.ended)explain(auto?"The Starherd fight on their own plan now.":"Auto is off. The Starherd keep the orders they have till you give them new ones.");});
 el("battle-again").addEventListener("click",again);
 // Back to the game with who won. To this page's own origin only (a page opened from a file has none to name).
 el("battle-return").hidden=!embed;

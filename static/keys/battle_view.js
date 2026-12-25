@@ -62,7 +62,7 @@ function unitAt(units,x,z){
 
 // The order a point on the field gives a unit (part 3): on an enemy still on the field, go for it, as a charge for a unit
 // that only fights hand to hand and an attack for one that shoots; on open ground, march there. Friends in the way are
-// not a target: a point on one of your own units is ground.
+// not a target. (On the page a point on another of your own units chooses it, and never gets this far.)
 function orderAt(units,u,x,z){
  const e=unitAt(units.filter(o=>o.side!==u.side),x,z);
  if(e)return {kind:KINDS[u.kind].range===0?"charge":"attack",target:e.id};

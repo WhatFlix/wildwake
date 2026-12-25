@@ -326,6 +326,18 @@ const setUnit=(page,kind,change)=>page.evaluate(([kind,change])=>{const s=window
  if(change.engaged){const e=s.find(x=>x.kind==='walkers');u.engaged=e.id;e.engaged=u.id;}},[kind,change]);
 
 // The sizes with a short side of about 300 are a phone held sideways with the game's own bar above the battle.
+test("on a small phone held upright the card says what an order did to Auto, and one unit's refusal is never on another's card",async({page})=>{
+ allow(60000);await page.setViewportSize({width:375,height:667});const {errors}=await open(page,'?seed=7&auto');await press(page,'p');
+ const note=page.locator('#battle-unit-note');await press(page,'3');await press(page,'r');await page.clock.runFor(50);
+ await expect(note).toBeVisible();await expect(note).toHaveText('Heavy weapons team: fall back. Auto is off now, and the rest keep the orders they have.');
+ await page.locator('#battle-auto').click();await page.clock.runFor(50);await expect(note).toHaveText('The Starherd fight on their own plan now.');
+ // Refused, then let go, and a unit of the Hush looked at while the refusal would still be showing.
+ await press(page,'y');await page.clock.runFor(50);await expect(note).toHaveText(/haven't broken/);await press(page,'Escape');
+ await page.evaluate(()=>{const v=window.SebBattleView,u=v.battle.state.units.find(x=>x.kind==='tower');v.camera.lookAt(u.x,u.z);});await page.locator('#battle-canvas').focus();await press(page,'Enter');await page.clock.runFor(50);
+ await expect(page.locator('#battle-unit-name')).toHaveText('Refractor tower (the Hush)');await expect(note).toBeHidden();await expect(page.locator('#battle-unit-doing')).toBeVisible();
+ expect(errors).toEqual([]);
+});
+
 for(const [held,sizes] of [['upright',[[320,507],[320,568],[360,579],[375,667],[390,720],[390,844]]],['sideways',[[601,340],[640,299],[640,360],[667,314],[667,375],[844,329],[844,390],[932,369]]]])
 test(`on every phone held ${held}, each of the chosen unit's orders can be pressed all over, and a refused one says why where it can be read`,async({page})=>{
  // Only the buttons and words are looked at, so the field isn't drawn: drawing it at every size takes minutes.
