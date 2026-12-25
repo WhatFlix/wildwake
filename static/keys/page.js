@@ -88,12 +88,14 @@ const say=text=>{el("keys-say").textContent=text;};
 const figure=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,",");
 const points=n=>figure(n)+(n===1?" point":" points");
 const count=(n,one,many)=>n+" "+(n===1?one:many);
-const NAME={heart:"Beyond the core",whale:"The Whale",shoal:"The quiet",haul:"The Long Haul",defend:"Defend the world",bonus:"Bonus defence",storm:"Storm run",salvage:"Salvage",raid:"Raid the mothership",escort:"Escort the convoy",recon:"Scan the anomalies",land:"Land and explore"};
+const NAME={heart:"Beyond the core",whale:"The Whale",shoal:"The quiet",battle:"Battle for the valley",haul:"The Long Haul",defend:"Defend the world",bonus:"Bonus defence",storm:"Storm run",salvage:"Salvage",raid:"Raid the mothership",escort:"Escort the convoy",recon:"Scan the anomalies",land:"Land and explore"};
 // A mission named in a sentence: "the storm run is still on offer".
-const NOUN={heart:"flight to URSA's heart",whale:"evacuation",shoal:"shoal",storm:"storm run",salvage:"salvage",raid:"raid",escort:"escort",recon:"recon",land:"landing"};
+const NOUN={heart:"flight to URSA's heart",whale:"evacuation",shoal:"shoal",battle:"battle",storm:"storm run",salvage:"salvage",raid:"raid",escort:"escort",recon:"recon",land:"landing"};
 // What a mission asks and pays, for its button on the board.
 function detail(kind,sys){
  if(kind==="heart")return Missions.MISSIONS.heart.gates+" lights out to URSA's heart · where the story ends";
+ // The battle for the valley, where the Hush have landed or hold a world lost before.
+ if(kind==="battle")return (run&&run.state.worlds[sys.id]==="lost"?"The Hush hold it · win it back on the ground":"The Hush have landed · command the Starherd on the ground")+" · "+figure(Missions.MISSIONS.battle.reward)+" for the valley";
  // The Hush's shoal, at the run's quietened system: first contact till the note is known, then a shoal to break.
  if(kind==="shoal"){const H=Missions.MISSIONS.shoal;return run&&run.state.note?count(H.shards.fight,"shard","shards")+" to shatter · "+figure(H.reward.fight)+" for the shoal":
   "Something is here · ring "+H.notes+" notes out of it · "+figure(H.reward.first);}
@@ -140,7 +142,10 @@ function seed(){return World.fromCode(new URLSearchParams(location.search).get("
 function read(){lastRead=Date.now();return World.own(Date.now());}
 
 // What the bar at the top says about the system you're in.
-function storyOf(sys){return weatherOf(sys)+(run&&run.quiet()===sys.index?(/\.$/.test(weatherOf(sys))?"":".")+" The radio is quiet here.":"");}
+// A world fought over on the ground says who has its valley (docs/BATTLES.md, "A world won or lost").
+const groundOf=sys=>{const w=run&&run.state.worlds[sys.id];return w==="held"?" The Starherd hold its valley.":w==="lost"?" The Hush hold its valley.":"";};
+function storyOf(sys){const said=storyLine(sys);return said+(groundOf(sys)&&!/[.!?]$/.test(said)?".":"")+groundOf(sys);}
+function storyLine(sys){return weatherOf(sys)+(run&&run.quiet()===sys.index?(/\.$/.test(weatherOf(sys))?"":".")+" The radio is quiet here.":"");}
 function weatherOf(sys){
  if(sys.port)return "Quiet port: a harbour the space weather never reaches.";
  if(sys.uncharted)return "Uncharted: no one has read its weather.";
@@ -212,6 +217,7 @@ function fightLine(){
   return "Escort · "+count(flying,"freighter","freighters")+" flying"+(f.through?" · "+f.through+" through":"")+(f.lost?" · "+f.lost+" lost":"")+" · "+
    (f.bears.length?count(f.bears.length,"bear","bears")+" on them":raids);
  }
+ if(f&&f.kind==="battle")return "Battle for the valley · on the ground";
  if(f&&f.kind==="shoal")return f.first?"The quiet · "+f.heard.length+" of "+f.notes+" notes heard · "+count(f.bears.length,"shard","shards")+" about":
   "The quiet · "+f.shattered+" of "+f.total+" shattered"+(r.frost>0?" · crystal on the hull":"");
  if(f&&f.kind==="recon"){
@@ -359,8 +365,41 @@ function board(){
 }
 function take(kind){
  if(!run||paused||run.state.over||!run.take(kind))return;
- sound.play("mission");tell(run.state.events.filter(e=>e.kind==="mission"));hud();canvas.focus({preventScroll:true});
+ sound.play("mission");const said=run.state.events.filter(e=>e.kind==="mission");tell(said);hud();canvas.focus({preventScroll:true});
+ // The battle for a valley is fought on the ground, over the game, while the run waits.
+ const fought=said.find(e=>e.mission==="battle");if(fought)atBattle(fought);
 }
+// A world won or lost (docs/BATTLES.md): the battle (battle.html) opens over the game in a frame of its own, and the run
+// waits. When it's over the frame says who won, and nothing else is taken from it: the rules decide what that's worth.
+// Turning back ends nothing, and the world offers the battle again. Which worlds are held or lost is kept on the device.
+const battleBox=el("keys-battle");let battleFrame=null,battleOpen=false,battleBehind=[];
+const worldsKept=()=>{try{const w=JSON.parse(kept("worlds","{}"));return w&&typeof w==="object"?w:{};}catch(_){return {};}};
+function atBattle(e){
+ if(!run||!battleBox||battleOpen)return;
+ const sys=galaxy.systems[e.system];battleOpen=true;pause(true);
+ el("keys-battle-title").textContent="The battle for "+sys.coin.name;
+ // The frame exists only while a battle is open: a second frame on the page at other times would have a clock of its
+ // own for no reason (and the browser tests' clock, which drives every frame, fell out of step with it).
+ battleFrame=document.createElement("iframe");battleFrame.id="keys-battle-frame";battleFrame.title="The battle: command the Starherd on the ground";battleFrame.allow="gamepad";
+ battleFrame.src="battle.html?embed&seed="+encodeURIComponent(e.seed)+"&world="+encodeURIComponent(sys.coin.name);battleBox.append(battleFrame);
+ battleBehind=[...battleBox.parentElement.children].filter(n=>n!==battleBox&&!n.inert);for(const n of battleBehind)n.inert=true;
+ battleBox.hidden=false;pauseCard();battleFrame.focus({preventScroll:true});
+}
+function battleOver(ended){
+ if(!battleOpen)return;
+ for(const n of battleBehind)n.inert=false;battleBehind=[];battleBox.hidden=true;battleFrame?.remove();battleFrame=null;battleOpen=false;
+ // The run's ending happens outside a step, so its words are said here, as the heart's are.
+ const e=ended?run.state.events.filter(x=>x.kind==="battled"||x.kind==="left"&&x.mission==="battle"):[];
+ if(e.some(x=>x.kind==="battled"))keep("worlds",JSON.stringify(run.state.worlds));
+ pause(false);tell(e);sound.hear(e.map(x=>x.kind==="battled"?{...x,kind:x.winner==="starherd"?"done":"failed"}:x));story?.hear(e);hud();canvas.focus({preventScroll:true});
+}
+// Only this page's own frame is listened to, and only for who won.
+addEventListener("message",ev=>{
+ if(!battleOpen||!run||!battleFrame||ev.source!==battleFrame.contentWindow||ev.origin!==location.origin)return;
+ const d=ev.data;if(!d||d.type!=="wildwake-battle"||(d.winner!=="starherd"&&d.winner!=="hush"))return;
+ battleOver(run.battleDone(d.winner));
+});
+el("keys-battle-back")?.addEventListener("click",()=>battleOver(run.battleLeave()));
 function hud(){
  const g=run.flight.state,sys=galaxy.systems[g.system],sector=galaxy.sectors[sys.sector];
  el("keys-sector").textContent=(sys.core?"The core · ":"")+(sector?sector.name:"");
@@ -716,7 +755,7 @@ function openMap(open){
  pauseCard();
 }
 // The pause card; not while the map is open or the run is over.
-function pauseCard(){const open=started&&paused&&!mapOpen&&run&&!run.state.over&&!story?.heartOpen()&&!conversation?.isOpen(),was=!el("keys-paused").hidden;
+function pauseCard(){const open=started&&paused&&!mapOpen&&run&&!run.state.over&&!battleOpen&&!story?.heartOpen()&&!conversation?.isOpen(),was=!el("keys-paused").hidden;
  // A why-not from calling the ship belongs to the card it was asked on: gone when the card opens afresh.
  if(open&&!was){const said=el("keys-call-said");if(said){said.hidden=true;said.textContent="";}}
  el("keys-paused").hidden=!open;el("keys-call-off").hidden=!canCallOff();el("keys-call-ship").hidden=!canCallShip();el("keys-paused-help").textContent=pauseHelp();}
@@ -788,6 +827,7 @@ function tell(events){
   else if(e.kind==="refused")out.push("No lane runs from here to "+sys.coin.name+".");
   else if(e.kind==="mission"){
    if(e.mission==="defend")out.push("Bears are gathering round this world: "+e.waves+" waves.");
+   else if(e.mission==="battle")out.push("The Hush are down in a valley on "+galaxy.systems[e.system].coin.name+". The Starherd's militia are there, and they're yours to command.");
    else if(e.mission==="shoal")out.push(e.first?"The radio has gone quiet. Shapes of glass are turning towards you, and they ring when your light strikes them. Ring every note you can find: "+e.notes+" of them."
     :"The radio has gone quiet. A shoal of "+e.shards+": ring a shard, then strike it again while it rings, and it shatters.");
    else if(e.mission==="bonus")out.push("Bonus defence: one big wave of "+e.bears+" bears.");
@@ -825,6 +865,8 @@ function tell(events){
   else if(e.kind==="gate")out.push(e.gate<e.gates?"Gate "+e.gate+" of "+e.gates+".":"Gate "+e.gate+" of "+e.gates+". Now the eye.");
   else if(e.kind==="heart")out.push("URSA's heart. It's listening.");
   else if(e.kind==="done"&&e.mission==="heart")out.push("URSA heard you: "+points(e.points)+". That's the story told.");
+  else if(e.kind==="battled")out.push(e.winner==="starherd"?"The valley is held, and "+galaxy.systems[e.system].coin.name+" stays loud. "+points(e.points)+".":"The Hush hold the valley. Glass will grow on "+galaxy.systems[e.system].coin.name+" till it's won back.");
+  else if(e.kind==="left"&&e.mission==="battle")out.push("You've turned back. The valley is still being fought over, and the battle waits.");
   else if(e.kind==="left"&&e.mission==="heart")out.push("You turned back. URSA's heart will wait, and the core still offers the flight.");
   else if(e.kind==="rock")out.push("A rock: "+e.seconds+" seconds lost.");
   else if(e.kind==="cracked")out.push("Seam "+e.cracked+" of "+e.seams+" cracked: "+count(e.spilled,"pod","pods")+" spilled."+(e.rare?" One is rare, and runs from the ship.":""));
@@ -980,7 +1022,7 @@ const glass=el("keys-glass");let glassShown="0";
 function tick(time){
  frame=0;if(!started)return;
  const dt=last?(time-last)/1000:0;last=time;
- const held=paused||mapOpen||!!hangar?.isOpen()||!!homes?.isOpen()||!!carrierSheet?.isOpen()||!!story?.heartOpen()||!!conversation?.isOpen();
+ const held=paused||mapOpen||battleOpen||!!hangar?.isOpen()||!!homes?.isOpen()||!!carrierSheet?.isOpen()||!!story?.heartOpen()||!!conversation?.isOpen();
  if(!held&&!document.hidden&&!run.state.over){
   run.step(dt,steps(dt));drag.yaw=drag.pitch=0;beat();tell(run.state.events);sound.hear(run.state.events);story?.hear(run.state.events);homes?.hear(run.state.events);
   // At URSA's heart the run waits while the pilot chooses, in the story's own words.
@@ -1026,7 +1068,7 @@ function launch(s,same){
  best=Math.max(best,bestKept());bestBefore=best;
  run=Fight.createRun({galaxy,seed:s,slots:fittingSlots(),made:homes?homes.frames():[],clock:()=>Date.now(),work:homes?(kind,world,id,load)=>homes.work(kind,world,id,load):undefined,weapon:hangar?.weapon(),sidearm:hangar?.sidearm(),heart:!!story?.heartDue(),at:home.index,haul:homes?homes.haul(galaxy):null,outposts:homes?homes.outposts():[],tiers:homes?homes.tiers():{},visits:homes?homes.visits():{},places:homes?homes.places():{},now:Date.now(),found:homes?homes.sidearms():[],fitted:homes?homes.fitted():[],roverKit:homes?()=>homes.rover():[],
   // Whales come once Wren's recording has warned of one: the Long Haul's first seam opened.
-  note:!!story&&story.unlocked().includes("quiet"),
+  note:!!story&&story.unlocked().includes("quiet"),worlds:worldsKept(),
   whales:!!homes&&(homes.view()?.freighter?.seams_open?.length||0)>0,carrier:carrierAt});run.setRooms(carrierSheet?carrierSheet.view().rooms:[]);crewAboard();scene.setFitted?.(run.state.fitted);scene.setGalaxy(galaxy);size();
  el("keys-intro").hidden=true;el("keys-over").hidden=true;el("keys-hud").hidden=false;el("keys-next").hidden=false;el("keys-pad").hidden=false;radar.measure();
  el("keys-drag").hidden=false;drag.yaw=drag.pitch=0;
@@ -1055,7 +1097,7 @@ function again(){if(scene&&started){snapshot=read();launch(fresh());}}
 function replay(){if(scene&&started&&galaxy)launch(runSeed,true);}
 function pause(on){
  // The hangar holds the run while it's open: nothing resumes it from behind.
- const want=on===undefined?!paused:on;if(!started||(!want&&(hangar?.isOpen()||homes?.isOpen()||carrierSheet?.isOpen()||story?.heartOpen()||conversation?.isOpen())))return;paused=want;el("keys-pause").textContent=paused?"Carry on":"Pause";say(paused?"Paused.":"");
+ const want=on===undefined?!paused:on;if(!started||(!want&&(battleOpen||hangar?.isOpen()||homes?.isOpen()||carrierSheet?.isOpen()||story?.heartOpen()||conversation?.isOpen())))return;paused=want;el("keys-pause").textContent=paused?"Carry on":"Pause";say(paused?"Paused.":"");
  if(paused)release();last=0;pauseCard();if(paused)story?.settle();else story?.resume();
 }
 // At URSA's heart (the flight beyond the core): the run waits while the story's card asks the pilot to choose. Chosen,
@@ -1107,7 +1149,7 @@ document.addEventListener("keydown",e=>{
  // F: full screen, from anywhere but a box being typed in.
  if((e.key==="f"||e.key==="F")&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!(e.target.closest&&e.target.closest("input,textarea,select"))){e.preventDefault();full();return;}
  // The hangar and the logbook keep their keys while open: Tab stays inside them. The hangar holds the run still.
- const modal=conversation?.isOpen()?"keys-conversation":hangar?.isOpen()?"keys-hangar":homes?.isOpen()?"keys-home":story?.isOpen()?"keys-logbook":story?.heartOpen()?"keys-heart":carrierSheet?.isOpen()?"keys-carrier":null;
+ const modal=battleOpen?"keys-battle":conversation?.isOpen()?"keys-conversation":hangar?.isOpen()?"keys-hangar":homes?.isOpen()?"keys-home":story?.isOpen()?"keys-logbook":story?.heartOpen()?"keys-heart":carrierSheet?.isOpen()?"keys-carrier":null;
  if(modal){
   if(e.key==="Tab"){const stops=[...el(modal).querySelectorAll("button:not([disabled]),input,select,summary,[tabindex='0']")].filter(n=>n.offsetParent!==null&&!n.disabled),i=stops.indexOf(document.activeElement);
    e.preventDefault();if(stops.length)stops[e.shiftKey?(i<=0?stops.length-1:i-1):(i<0||i===stops.length-1?0:i+1)].focus({preventScroll:true});}
@@ -1488,6 +1530,7 @@ window.SebKeysView={conversation:()=>conversation?.view()||null,home:()=>homes?h
    offers:[...r.offers],missions:r.missions,hold:{...r.salvage},
    pops:pops.filter(n=>!n.hidden).map(n=>n.textContent),marks:marks.filter(n=>!n.hidden).length,
    galaxy:{systems:galaxy.systems.length,lanes:galaxy.lanes.length,sectors:galaxy.sectors.map(s=>s.name)},lanes:galaxy.lanes,
+   worlds:{...r.worlds},battle:{open:battleOpen},
    hush:{system:r.hush,at:run.quiet(),note:r.note,frost:+r.frost.toFixed(2)},
    system:{index:g.system,id:sys.id,name:sys.coin.name,storm:sys.storm&&sys.storm.name,uncharted:sys.uncharted,port:sys.port,flavour:sys.flavour,core:sys.core},
    target:g.target,jumping:!!g.jump,visited:g.visited.length,neighbours:World.neighbours(galaxy,g.system),

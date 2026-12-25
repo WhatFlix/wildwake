@@ -345,6 +345,67 @@ test('the quiet system\'s line makes way for a mission, so on the smallest phone
  expect(errors).toEqual([]);
 });
 
+// A world won or lost (docs/BATTLES.md): with the quiet system's shoal dealt with, Brindle offers the battle for its
+// valley. Taken, the battle (battle.html) opens over the game in its own frame while the run waits. Turned back from,
+// nothing changes. Lost, the Hush hold the valley and the battle is offered again. Won, the Starherd hold it, for the
+// reward, and the device keeps it.
+test('the battle for a valley opens over the game while the run waits; turned back, lost and then won, the world says who holds it and the device keeps it',async({page})=>{
+ allow(300000);
+ await page.route(url=>url.origin==='http://seb.test'&&url.pathname==='/battle.html',route=>route.fulfill({contentType:'text/html',body:fs.readFileSync('battle.html','utf8')}));
+ const {errors}=await open(page,()=>snapshot(),'?quality=phone');await begin(page);
+ // The page has no second frame till a battle opens: the rover's glide test fell over when it had one all the time.
+ expect(page.frames().length).toBe(1);
+ let now=await goTo(page,6);expect(now.system.id).toBe('brindle');expect(now.worlds).toEqual({});
+ // The shoal is dealt with (its own test plays it): the Hush are found to have landed.
+ await page.evaluate(()=>{const r=window.SebKeysView.run.state;r.note=true;r.done['shoal:brindle']=true;r.offers=['battle'];});await page.clock.runFor(100);
+ await expect(page.locator('#keys-board')).toContainText('Battle for the valley');await expect(page.locator('#keys-board')).toContainText('The Hush have landed · command the Starherd on the ground · 800 for the valley');
+ const frameOf=async()=>{await expect(page.locator('#keys-battle')).toBeVisible();
+  let f=null;for(let i=0;i<100&&!f;i++){f=page.frames().find(x=>/battle\.html/.test(x.url()))||null;if(!f)await page.waitForTimeout(100);}
+  await f.waitForFunction(()=>window.SebBattleView);await page.clock.runFor(200);return f;};
+ // Ending it: one side is taken off the field and the rules call it, as they would.
+ const finish=async(f,loser)=>{await f.evaluate(loser=>{const b=window.SebBattleView.battle;for(const u of b.state.units)if(u.side===loser)u.state='gone';for(let i=0;i<50&&!b.state.ended;i++)b.step(.1);},loser);await page.clock.runFor(300);};
+ await page.keyboard.press('1');
+ let frame=await frameOf();now=await view(page);
+ expect(now.fight.kind).toBe('battle');expect(now.battle.open).toBe(true);expect(now.paused).toBe(true);
+ await expect(page.locator('#keys-battle-title')).toHaveText('The battle for Brindle');
+ // Inside, it knows where it is, waits on orders, and the ways out are the game's: its own are put away.
+ const inside=await frame.evaluate(()=>window.SebBattleView.state());expect(inside).toMatchObject({embed:true,world:'Brindle',auto:false,ended:false});expect(inside.scene.units).toBe(10);
+ await expect(frame.locator('#battle-say')).toHaveText(/^The Hush are down on Brindle\. You command the Starherd/);
+ await expect(frame.locator('.battle-top .battle-link')).toBeHidden();await expect(frame.locator('#battle-return')).toBeHidden();
+ if(process.env.SHOTS)await page.screenshot({path:`${process.env.SHOTS}/${test.info().project.name}-battle-in-game.png`});
+ // The run waits behind it: its clock doesn't move, and the game's own controls are out of reach.
+ const clock=()=>page.evaluate(()=>window.SebKeysView.run.state.time),held=await clock();expect(held).toBeGreaterThan(0);
+ await page.clock.runFor(1000);expect(await clock()).toBe(held);
+ // Turned back: nothing is won or lost, and the battle is still on offer.
+ await page.locator('#keys-battle-back').click();await page.clock.runFor(100);
+ now=await view(page);expect(now.fight).toBe(null);expect(now.battle.open).toBe(false);expect(now.paused).toBe(false);expect(now.worlds).toEqual({});
+ expect(page.frames().length).toBe(1);await expect(page.locator('#keys-battle-frame')).toHaveCount(0);
+ await expect(page.locator('#keys-battle')).toBeHidden();await expect(page.locator('#keys-say')).toHaveText("You've turned back. The valley is still being fought over, and the battle waits.");
+ await expect(page.locator('#keys-board')).toContainText('Battle for the valley');
+ // Lost: the Hush hold the valley, it scores nothing, and the world offers the battle again.
+ const score=now.score;await page.keyboard.press('1');frame=await frameOf();await finish(frame,'starherd');
+ await expect(frame.locator('#battle-over-title')).toHaveText('The Hush hold the valley');await expect(frame.locator('#battle-again')).toBeHidden();
+ await frame.locator('#battle-return').click();await page.clock.runFor(200);
+ now=await view(page);expect(now.worlds).toEqual({brindle:'lost'});expect(now.score).toBe(score);expect(now.fight).toBe(null);expect(now.battle.open).toBe(false);
+ await expect(page.locator('#keys-say')).toHaveText("The Hush hold the valley. Glass will grow on Brindle till it's won back.");
+ await expect(page.locator('#keys-storm')).toContainText('The Hush hold its valley.');
+ await expect(page.locator('#keys-board')).toContainText('The Hush hold it · win it back on the ground · 800 for the valley');
+ expect(JSON.parse(await page.evaluate(()=>localStorage.getItem('seb-keys-worlds')))).toEqual({brindle:'lost'});
+ // Won: the Starherd hold it, for the reward, and there's no more battle to offer there.
+ await page.keyboard.press('1');frame=await frameOf();await finish(frame,'hush');
+ await expect(frame.locator('#battle-over-title')).toHaveText('The Starherd hold the valley');await expect(frame.locator('#battle-return')).toBeFocused();
+ // A message from anywhere but the battle's own frame is nothing.
+ await page.evaluate(()=>window.postMessage({type:'wildwake-battle',winner:'hush'},location.origin));await page.clock.runFor(100);
+ expect((await view(page)).battle.open).toBe(true);
+ await frame.locator('#battle-return').click();await page.clock.runFor(200);
+ now=await view(page);expect(now.worlds).toEqual({brindle:'held'});expect(now.score).toBe(score+800);
+ await expect(page.locator('#keys-say')).toHaveText('The valley is held, and Brindle stays loud. 800 points.');
+ await expect(page.locator('#keys-storm')).toContainText('The Starherd hold its valley.');
+ await expect(page.locator('#keys-board')).not.toContainText('Battle for the valley');
+ expect(JSON.parse(await page.evaluate(()=>localStorage.getItem('seb-keys-worlds')))).toEqual({brindle:'held'});
+ expect(errors).toEqual([]);
+});
+
 test('arrow keys turn and W thrusts; T chooses the next system along a lane and J jumps there',async({page})=>{
  allow(60000);
  const {errors}=await open(page);await begin(page);

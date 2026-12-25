@@ -145,6 +145,12 @@
   <ul id="keys-logbook-cast" class="keys-logbook-cast"></ul>
   <p class="keys-small">A chapter comes the first time you do something new in a run. It's only a story: the bears and bulls are characters, and a storm is weather, whichever way the wind blows.</p>
  </div>
+ <!-- A world won or lost (docs/BATTLES.md): the battle for a valley (battle.html) is fought here, in a frame of its own,
+      while the run waits. The frame says only who won. It's made when a battle opens and taken away when it closes, so
+      the page has no second frame the rest of the time. -->
+ <div id="keys-battle" class="keys-battle" hidden role="dialog" aria-modal="true" aria-labelledby="keys-battle-title">
+  <div class="keys-battle-top"><h2 id="keys-battle-title">The battle</h2><button id="keys-battle-back" class="quiet" type="button">Turn back for now</button></div>
+ </div>
  <!-- URSA's heart (static/keys/story_page.js): on the flight beyond the core, the run waits here while the pilot chooses
       what to do with URSA, or turns back for now. -->
  <div id="keys-heart" class="keys-card keys-logbook keys-heart" hidden role="dialog" aria-modal="true" aria-labelledby="keys-heart-title">

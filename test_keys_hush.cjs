@@ -36,7 +36,8 @@ test('one system a run is quietened, an uncharted one first, the same for the sa
  assert.deepEqual(Fight.createRun({galaxy:g,seed:77,at:quiet(g),haul:{id:'veil',open:[]}}).state.offers,[]);
  const sys=g.systems[quiet(g)];assert.equal(sys.uncharted,true);
  assert.deepEqual(Missions.offers(sys,{hush:'veil'}),['shoal']);assert.deepEqual(Missions.offers(sys,{}),[]);
- assert.deepEqual(Missions.offers(sys,{hush:'veil',done:{'shoal:veil':true}}),[]);
+ // Its shoal dealt with, the Hush are found to have landed: the battle for its valley (test_keys_battle_mission.cjs).
+ assert.deepEqual(Missions.offers(sys,{hush:'veil',done:{'shoal:veil':true}}),['battle']);
  assert.deepEqual(Missions.offers(g.systems[0],{hush:'veil'}).includes('shoal'),false);
  const run=Fight.createRun({galaxy:g,seed:77,at:quiet(g)});assert.deepEqual(run.state.offers,['shoal']);
 });
@@ -56,7 +57,7 @@ test('first contact: every shard rings at its note and none shatters; hearing al
  ahead(run,2);e=shot(run);
  assert.deepEqual(e.find(x=>x.kind==='note'),{kind:'note',system:quiet(run.state.flight.galaxy),reward:H.reward.first});
  assert.equal(run.state.note,true);assert.equal(run.state.fight,null);assert.equal(run.state.done['shoal:veil'],true);
- assert.equal(run.state.score,H.heard*3+H.reward.first);assert.deepEqual(run.state.offers,[]);
+ assert.equal(run.state.score,H.heard*3+H.reward.first);assert.deepEqual(run.state.offers,['battle']);
 });
 
 test('with the note known, a ringing shard struck again shatters, sets those near it ringing, and the shoal broken pays',()=>{

@@ -178,4 +178,34 @@ A tap puts the mark away.
 **Auto.** The Auto button hands the Starherd to their standing plan, to watch a battle fight itself, and takes them
 back. `?auto` starts with it on.
 
-**What waits** (part 3, second half): a battle reached from a world in the game, and winning or losing that world.
+## A world won or lost (part 3, second half)
+
+Seb asked for the second half on 25 December 2026: a battle reached from a world in the game, and winning or losing it.
+
+**Where a battle is offered.** Once the Hush's shoal over the quietened system is dealt with (first contact made, or
+the shoal broken), they're found to have landed, and that world's board offers **Battle for the valley**. A world the
+Hush hold from a battle lost before offers it too, in any run, till it's won back. A world the Starherd hold never does.
+
+**How it's fought.** Taking the mission opens the battle over the whole game, in a frame of its own (`battle.html`),
+with the world's name at the top and "Turn back for now" beside it. The run waits behind it: its clock doesn't move and
+its controls are out of reach. The battle is the same one for the same run and world.
+
+**How it ends.**
+
+| | What happens |
+|---|---|
+| Won | The Starherd hold the valley: 800 points, the mission is done, and the world's card says "The Starherd hold its valley." |
+| Lost | The Hush hold it: nothing is scored, the card says "The Hush hold its valley.", and the battle is offered again. |
+| Turned back | Nothing changes, and the battle waits. |
+
+**What's kept.** Which worlds are held or lost, by each world's id, on this device only (`seb-keys-worlds`). The next
+run reads it. Nothing is sent anywhere.
+
+**How the two pages talk.** The battle's frame tells the game one thing, who won, and the game listens only to its own
+frame, from its own origin. What a win is worth is the rules' to say (`fight.js`, `battleDone`), not the frame's.
+
+**Tests.** `test_keys_battle_mission.cjs` (the offer, the wait, held and lost, the next run) and a browser test in
+`test_play_browser.cjs` that turns back, loses and then wins Brindle's valley.
+
+**What waits** (step 10, the campaign): held and contested worlds on the galaxy map, what holding a world gives, and
+the Hush taking worlds of their own accord.
