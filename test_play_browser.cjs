@@ -171,7 +171,8 @@ test('worlds draw with atmosphere, oceans, cities and cloud shadows on rich look
 });
 
 // Stars and ships (docs/PLAN.md, Step 5): battle damage sparks and venting show on a damaged hull with motion on,
-// and stay quiet at full shields or under reduced motion; facing the star from the cockpit lights a solar glare.
+// and stay quiet at full shields or under reduced motion; facing the star from the cockpit lights a solar glare,
+// and all seven hull paint patterns draw cleanly in the hangar preview.
 test('a damaged ship vents sparks and vapour with motion on, and stays still at full shields',async({page})=>{
  allow(60000);
  await page.emulateMedia({reducedMotion:'no-preference'});
@@ -198,9 +199,39 @@ test('facing the star from the cockpit lights a solar glare across the canopy gl
  });
  await page.clock.runFor(100);
  expect((await view(page)).scene.cockpit.glare).toBe(true);
+ expect((await view(page)).scene.cockpit.glareFade).toBeCloseTo(1,2);
+ // Just inside the sunLocal.z = -0.25 edge (~72.5 degrees off the nose), glare fades in from zero instead of popping in.
+ await page.evaluate(()=>{window.SebKeysView.run.state.flight.ship.yaw=Math.acos(.30);});
+ await page.clock.runFor(400);
+ const edge=(await view(page)).scene.cockpit;
+ expect(edge.glare).toBe(true);expect(edge.glareFade).toBeGreaterThan(0);expect(edge.glareFade).toBeLessThan(.05);
  await page.evaluate(()=>{window.SebKeysView.run.state.flight.ship.yaw=Math.PI;});
  await page.clock.runFor(100);
  expect((await view(page)).scene.cockpit.glare).toBe(false);
+ expect((await view(page)).scene.cockpit.glareFade).toBe(0);
+ expect(errors).toEqual([]);
+});
+
+test('the hangar paints and draws all seven hull patterns without error: stripe, twin, chevron, split, checker, flame and dots',async({page})=>{
+ allow(60000);
+ await page.addInitScript(()=>{window.previewDraws=0;for(const proto of [WebGL2RenderingContext.prototype,WebGLRenderingContext.prototype])
+  for(const name of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced'])if(proto[name]){const was=proto[name];
+   proto[name]=function(...a){if(this.canvas&&this.canvas.id==='keys-hangar-preview')window.previewDraws++;return was.apply(this,a);};}});
+ const {errors}=await open(page,()=>snapshot(),'?quality=low');
+ await page.locator('#keys-intro [data-open-hangar]').click();
+ await expect(page.locator('#keys-hangar-preview')).toBeVisible();
+ await page.locator('#keys-hangar-tab-paint').click();
+ const patterns=page.getByRole('group',{name:'Patterns'});
+ for(const [id,label] of [['stripe','Stripe'],['twin','Twin'],['chevron','Chevron'],['split','Split'],['checker','Checker'],['flame','Flame'],['dots','Dots']]){
+  const drawsBefore=await page.evaluate(()=>window.previewDraws);
+  const btn=patterns.getByRole('button',{name:new RegExp('^'+label+'\\b','i')});
+  await btn.click();
+  await expect(btn).toHaveAttribute('aria-pressed','true');
+  const chosen=await page.evaluate(()=>window.SebKeysHangar.decode(window.SebKeysView.hangar().draft).paint.pattern);
+  expect(chosen).toBe(id);
+  const drawsAfter=await page.evaluate(()=>window.previewDraws);
+  expect(drawsAfter).toBeGreaterThan(drawsBefore);
+ }
  expect(errors).toEqual([]);
 });
 
