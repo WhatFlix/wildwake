@@ -112,3 +112,30 @@ test("the Starherd's units are numbered as deployed, and the next and the one be
  mine[1].state='gone';assert.equal(View.nextUnit(units,mine[0].id),mine[2]);
  for(const u of mine)u.state='gone';assert.equal(View.nextUnit(units,null),null);
 });
+
+// The rules move units ten times a second. Drawn as they stood, a marching unit was still in five frames of six at 60
+// frames a second, and its step came and went (Seb, 25 December 2026).
+test('between two steps of the rules a marching unit glides: it moves in every frame, evenly, and is marching throughout',()=>{
+ for(const fps of [30,60,144]){
+  const b=Battle.createBattle({seed:7}),places=View.createPlaces();places.sync(b);
+  const id=b.state.units.find(u=>u.kind==='militia').id,at=()=>places.at(b.state.units.find(u=>u.id===id));
+  const moves=[];let last=null;
+  for(let i=0;i<fps*2;i++){
+   for(let span=1/fps;span>1e-9;){const s=Math.min(Battle.TICK,span);View.standingPlan(b);b.step(s);places.sync(b);span-=s;}
+   const p=at();if(i>fps/2){assert.equal(p.marching,true,fps+' frames a second, frame '+i);moves.push(Math.hypot(p.x-last.x,p.z-last.z));}last=p;
+  }
+  assert.ok(Math.min(...moves)>0,String(fps));assert.ok(Math.max(...moves)<Math.min(...moves)*1.6,fps+': '+Math.min(...moves)+' to '+Math.max(...moves));
+ }
+});
+
+test('a unit is drawn between its last two places, turning the short way, and after a jump in time where it is',()=>{
+ const u=unit('militia',{facing:3.1}),b={state:{time:0,left:0,units:[u]}},places=View.createPlaces();places.sync(b);
+ assert.equal(places.at(u).marching,false);
+ Object.assign(u,{x:1,facing:-3.1});b.state.time=.1;b.state.left=.05;places.sync(b);
+ const p=places.at(u);assert.ok(near(p.x,.5)&&p.marching&&Math.abs(Math.abs(p.facing)-Math.PI)<1e-6);assert.equal(p.men,u.men);
+ // Synced again with no step taken, it only moves on with time; standing still, it isn't marching.
+ b.state.left=.1;places.sync(b);assert.ok(near(places.at(u).x,1));
+ b.state.time=.2;b.state.left=0;places.sync(b);assert.equal(places.at(u).marching,false);
+ u.x=40;b.state.time=9;places.sync(b);assert.equal(places.at(u).x,40);assert.equal(places.at(u).marching,false);
+ assert.equal(View.createPlaces().at(u).x,40);
+});

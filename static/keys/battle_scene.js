@@ -98,21 +98,19 @@ export function createBattleScene(canvas,{still=false}={}){
 
  const m4=new THREE.Matrix4(),pos=new THREE.Vector3(),quat=new THREE.Quaternion(),size=new THREE.Vector3(1,1,1),UP=new THREE.Vector3(0,1,0),tint=new THREE.Color(),white=new THREE.Color("#ffffff");
  let drawn={soldiers:0,units:0,banners:0,shots:0,byKind:{}};
- // Where each unit was at the last frame, so only a unit on the move steps.
- const before=new Map();
  const range=u=>KINDS[u.kind].range;
- function draw(battle,cam,{time=0,selected=null,mark=false}={}){
+ // `places` (View.createPlaces) says where each unit is drawn between two steps of the rules.
+ function draw(battle,cam,{places,time=0,selected=null,mark=false}){
   if(battle.state.ground!==ground)buildGround(battle);
-  const units=battle.state.units,counts={};for(const k of Object.keys(sets))counts[k]=0;
+  const units=battle.state.units.map(places.at),counts={};for(const k of Object.keys(sets))counts[k]=0;
   let banners=0,soldiers=0,shown=0,nShots=0;
   for(const u of units){
    if(u.state==="gone")continue;shown++;
    const set=sets[u.kind],state=STATE_TINT[u.state]||null;
-   const was=before.get(u.id),moving=!!was&&Math.hypot(u.x-was.x,u.z-was.z)>1e-3;before.set(u.id,{x:u.x,z:u.z});
    for(const [i,s] of View.soldiers(u,heightAt).entries()){
     if(counts[u.kind]>=MOST[u.kind])break;
     // A step in time with the march: a small bob, each soldier a little out of step with the next.
-    const bob=still||!moving?0:Math.abs(Math.sin(time*7+i*1.7))*.22;
+    const bob=still||!u.marching?0:Math.abs(Math.sin(time*7+i*1.7))*.22;
     set.setMatrixAt(counts[u.kind],m4.compose(pos.set(s.x,s.y+bob,s.z),quat.setFromAxisAngle(UP,u.facing),size.set(1,1,1)));
     set.setColorAt(counts[u.kind],state?tint.set(state):white);counts[u.kind]++;soldiers++;
    }
@@ -153,7 +151,8 @@ export function createBattleScene(canvas,{still=false}={}){
   if(mark){const k=cam.state.dist*.022;markRing.position.set(cam.state.x,heightAt(cam.state.x,cam.state.z)+1.1,cam.state.z);markRing.scale.set(k,1,k);}
   const e=cam.eye(heightAt);camera.position.set(e.x,e.y,e.z);camera.lookAt(e.target.x,e.target.y,e.target.z);
   renderer.info.reset();renderer.render(scene,camera);
-  drawn={soldiers,units:shown,banners,shots:nShots,byKind:{...counts},order:orderLine.visible,mark:markRing.visible,chosen:chosen.visible};
+  drawn={soldiers,units:shown,marching:units.filter(u=>u.state!=="gone"&&u.marching).length,banners,shots:nShots,byKind:{...counts},at:units.filter(u=>u.state!=="gone").map(u=>({id:u.id,x:u.x,z:u.z})),
+   order:orderLine.visible,mark:markRing.visible,chosen:chosen.visible};
  }
  function resize(){
   const w=canvas.clientWidth||1,h=canvas.clientHeight||1;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();

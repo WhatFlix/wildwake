@@ -23,15 +23,17 @@
    <button id="battle-auto" type="button" aria-pressed="false">Auto: off</button>
    <a class="battle-link" href="index.html">Back to the game</a>
   </div>
-  <!-- What's said has a line of its own under the buttons, so it can't lie over them however they wrap. -->
-  <p id="battle-say" class="battle-say" role="status" aria-live="polite"></p>
+  <div class="battle-say-line"><p id="battle-say" class="battle-say" role="status" aria-live="polite"></p></div>
  </div>
  <section id="battle-unit" class="battle-card" aria-label="The unit you're looking at" hidden>
   <h2 id="battle-unit-name"></h2><p id="battle-unit-state"></p><p id="battle-unit-doing"></p>
-  <div id="battle-orders" class="battle-orders" role="group" aria-label="Orders" hidden>
-   <button id="battle-hold" type="button">Hold</button><button id="battle-retreat" type="button">Fall back</button><button id="battle-rally" type="button" hidden>Rally</button>
+  <!-- The orders and Close share a row, so the card stays short enough to clear the view's buttons on a phone held sideways. -->
+  <div class="battle-card-row">
+   <div id="battle-orders" class="battle-orders" role="group" aria-label="Orders" hidden>
+    <button id="battle-hold" type="button">Hold</button><button id="battle-retreat" type="button">Fall back</button><button id="battle-rally" type="button" hidden>Rally</button>
+   </div>
+   <button id="battle-unit-close" type="button" class="quiet">Close</button>
   </div>
-  <button id="battle-unit-close" type="button" class="quiet">Close</button>
  </section>
  <div class="battle-camera" role="group" aria-label="The view">
   <button id="battle-turn-left" type="button" aria-label="Turn the view left">⟲</button>
