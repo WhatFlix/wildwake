@@ -61,10 +61,12 @@ export function createStory({kept,keep,still=false,flying=()=>false,home=()=>nul
  // What a run did, counted: the chapters it unlocks are said, one after another.
  // Most frames have nothing the story counts, so those cost nothing.
  const COUNTED=new Set(["note","shoaldone","battled","started","defended","done","haul","freed","built"]);
- function hear(events){
+ // With later set, what they say is left for announce: a battle's result is counted while the battle still covers the game.
+ const announce=ids=>ids.forEach((id,i)=>setTimeout(()=>say(id),i*(still?0:2500)));
+ function hear(events,later=false){
   if(!Array.isArray(events)||!events.some(e=>e&&COUNTED.has(e.kind)))return [];
   latest();const out=S.advance(story,events);
-  story=out.story;save();out.unlocked.forEach((id,i)=>setTimeout(()=>say(id),i*(still?0:2500)));badge();return out.unlocked;
+  story=out.story;save();if(!later)announce(out.unlocked);badge();return out.unlocked;
  }
  // The run paused or ended: what waited is said now, one after another.
  function settle(){
@@ -216,6 +218,6 @@ export function createStory({kept,keep,still=false,flying=()=>false,home=()=>nul
  }
  const jobs=()=>{latest();return S.JOBS.map(j=>S.job(story,j.id));};
  return {jobs,acceptJob:(id,owner)=>changeJob(S.acceptJob,id,owner),turnInJob:(id,owner)=>changeJob(S.turnInJob,id,owner),trackJob:id=>changeJob(S.trackJob,id),
-  talked,talk,unlocked:()=>{latest();return [...story.unlocked];},catchUp:()=>{latest();badge();},hear,settle,resume,open:openBook,close,isOpen:()=>!book.hidden,heartDue,openHeart,heartOpen:()=>!!heartBox&&!heartBox.hidden,
+  talked,talk,unlocked:()=>{latest();return [...story.unlocked];},catchUp:()=>{latest();badge();},hear,announce,settle,resume,open:openBook,close,isOpen:()=>!book.hidden,heartDue,openHeart,heartOpen:()=>!!heartBox&&!heartBox.hidden,
   view:()=>({said:[...said],held:[...held],open:!book.hidden,reading:open,unlocked:[...story.unlocked],read:[...story.read],unread:S.unread(story),comms:comms.hidden?null:comms.querySelector(".keys-comms-text").textContent,counts:{...story},pilot:story.pilot,choice:story.choice})};
 }

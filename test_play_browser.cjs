@@ -410,6 +410,41 @@ test('the battle for a valley opens over the game while the run waits; turned ba
  expect(errors).toEqual([]);
 });
 
+// What the game does with a battle it opened: the result is kept as the battle ends, whichever way the pilot leaves and
+// whatever another tab has kept; Tab goes from the top button into the battle; and nothing of the game is drawn behind it.
+test("a battle's result is kept the moment it ends, beside another tab's worlds; Tab reaches the battle, and the game behind isn't drawn",async({page})=>{
+ allow(240000);
+ await page.route(url=>url.origin==='http://seb.test'&&url.pathname==='/battle.html',route=>route.fulfill({contentType:'text/html',body:fs.readFileSync('battle.html','utf8')}));
+ // Every draw the game's own page makes is counted. The battle's frame has a page, and so a count, of its own.
+ await page.addInitScript(()=>{window.drawn=0;for(const C of [window.WebGLRenderingContext,window.WebGL2RenderingContext])for(const k of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced']){
+  const was=C&&C.prototype[k];if(was)C.prototype[k]=function(...a){window.drawn++;return was.apply(this,a);};}});
+ const {errors}=await open(page,()=>snapshot(),'?quality=phone');await begin(page);
+ await goTo(page,6);
+ await page.evaluate(()=>{const r=window.SebKeysView.run.state;r.note=true;r.done['shoal:brindle']=true;r.offers=['battle'];});await page.clock.runFor(100);
+ const drawn=()=>page.evaluate(()=>window.drawn),flying=await drawn();await page.clock.runFor(100);expect(await drawn()).toBeGreaterThan(flying);
+ await page.keyboard.press('1');await expect(page.locator('#keys-battle')).toBeVisible();
+ let f=null;for(let i=0;i<100&&!f;i++){f=page.frames().find(x=>/battle\.html/.test(x.url()))||null;if(!f)await page.waitForTimeout(100);}
+ await f.waitForFunction(()=>window.SebBattleView);await page.clock.runFor(100);
+ const before=await drawn();await page.clock.runFor(300);expect(await drawn()).toBe(before);
+ // From the top button, Tab goes into the battle, and a key there is the battle's.
+ const back=page.locator('#keys-battle-back');await expect(back).toHaveText('Turn back for now');await back.focus();await page.keyboard.press('Tab');
+ expect(await page.evaluate(()=>document.activeElement.id)).toBe('keys-battle-frame');
+ await page.keyboard.press('p');expect(await f.evaluate(()=>window.SebBattleView.state().paused)).toBe(true);
+ await page.keyboard.press('p');
+ // Another tab loses a world meanwhile. Then the battle ends: what it came to is kept before anyone goes back.
+ await page.evaluate(()=>localStorage.setItem('seb-keys-worlds',JSON.stringify({elthera:'lost'})));
+ const score=(await view(page)).score,worlds=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('seb-keys-worlds')));
+ await f.evaluate(()=>{const b=window.SebBattleView.battle;for(const u of b.state.units)if(u.side==='hush')u.state='gone';for(let i=0;i<50&&!b.state.ended;i++)b.step(.1);});await page.clock.runFor(300);
+ await expect(f.locator('#battle-over-title')).toHaveText('The Starherd hold the valley');
+ await expect.poll(worlds).toEqual({elthera:'lost',brindle:'held'});expect((await view(page)).battle.open).toBe(true);
+ // The top button is a way back like the card's now, and throws nothing away.
+ await expect(back).toHaveText('Back to the Taurus');await back.click();await page.clock.runFor(200);
+ const now=await view(page);expect(now.battle.open).toBe(false);expect(now.paused).toBe(false);expect(now.worlds.brindle).toBe('held');expect(now.score).toBe(score+800);
+ await expect(page.locator('#keys-say')).toHaveText('The valley is held, and Brindle stays loud. 800 points.');expect(await worlds()).toEqual({elthera:'lost',brindle:'held'});
+ const after=await drawn();await page.clock.runFor(100);expect(await drawn()).toBeGreaterThan(after);
+ expect(errors).toEqual([]);
+});
+
 // The campaign (docs/WILDWAKE.md, "The campaign"): the worlds kept on the device as held and lost are marked on the
 // galaxy map and named under it, with the valleys being fought over; once the Hush have arrived they come down on one
 // more world a run; and a world the Starherd hold mends a shield on arrival.

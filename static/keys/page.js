@@ -370,13 +370,15 @@ function take(kind){
  const fought=said.find(e=>e.mission==="battle");if(fought)atBattle(fought);
 }
 // A world won or lost (docs/BATTLES.md): the battle (battle.html) opens over the game in a frame of its own, and the run
-// waits. When it's over the frame says who won, and nothing else is taken from it: the rules decide what that's worth.
+// waits. When it's over the frame says who won, and nothing else is taken from it: the rules decide what that's worth. It's
+// counted and kept there and then, so no way out of the battle, and no reload, can lose a win or dodge a loss; what it
+// came to is said once the pilot is back.
 // Turning back ends nothing, and the world offers the battle again. Which worlds are held or lost is kept on the device.
-const battleBox=el("keys-battle");let battleFrame=null,battleOpen=false,battleBehind=[];
-const worldsKept=()=>{try{const w=JSON.parse(kept("worlds","{}"));return w&&typeof w==="object"?w:{};}catch(_){return {};}};
+const battleBox=el("keys-battle");let battleFrame=null,battleOpen=false,battleBehind=[],battleSaid=null;
+const worldsKept=()=>{try{const w=JSON.parse(kept("worlds","{}"));return w&&typeof w==="object"&&!Array.isArray(w)?w:{};}catch(_){return {};}};
 function atBattle(e){
  if(!run||!battleBox||battleOpen)return;
- const sys=galaxy.systems[e.system];battleOpen=true;pause(true);
+ const sys=galaxy.systems[e.system];battleOpen=true;battleSaid=null;pause(true);el("keys-battle-back").textContent="Turn back for now";
  el("keys-battle-title").textContent="The battle for "+sys.coin.name;
  // The frame exists only while a battle is open: a second frame on the page at other times would have a clock of its
  // own for no reason (and the browser tests' clock, which drives every frame, fell out of step with it).
@@ -385,21 +387,32 @@ function atBattle(e){
  battleBehind=[...battleBox.parentElement.children].filter(n=>n!==battleBox&&!n.inert);for(const n of battleBehind)n.inert=true;
  battleBox.hidden=false;pauseCard();battleFrame.focus({preventScroll:true});
 }
-function battleOver(ended){
+// Who won, counted once. Another tab may have won or lost a world since this run began, so only this world is changed in
+// what's kept.
+function battleWon(winner){
+ if(!battleOpen||battleSaid||!run.battleDone(winner))return;
+ const e=run.state.events.filter(x=>x.kind==="battled");
+ for(const x of e)keep("worlds",JSON.stringify({...worldsKept(),[x.world]:run.state.worlds[x.world]}));
+ beat();battleSaid={events:e,chapters:story?story.hear(e,true):[]};
+ el("keys-battle-back").textContent="Back to the Taurus";
+}
+// Back to the ship: from a battle that's over, or turned back from one that isn't.
+function battleOver(){
  if(!battleOpen)return;
  for(const n of battleBehind)n.inert=false;battleBehind=[];battleBox.hidden=true;battleFrame?.remove();battleFrame=null;battleOpen=false;
  // The run's ending happens outside a step, so its words are said here, as the heart's are.
- const e=ended?run.state.events.filter(x=>x.kind==="battled"||x.kind==="left"&&x.mission==="battle"):[];
- if(e.some(x=>x.kind==="battled"))keep("worlds",JSON.stringify(run.state.worlds));
- pause(false);tell(e);sound.hear(e.map(x=>x.kind==="battled"?{...x,kind:x.winner==="starherd"?"done":"failed"}:x));story?.hear(e);hud();canvas.focus({preventScroll:true});
+ const over=battleSaid;battleSaid=null;
+ const e=over?over.events:run.battleLeave()?run.state.events.filter(x=>x.kind==="left"&&x.mission==="battle"):[];
+ pause(false);tell(e);sound.hear(e.map(x=>x.kind==="battled"?{...x,kind:x.winner==="starherd"?"done":"failed"}:x));if(over)story?.announce(over.chapters);hud();canvas.focus({preventScroll:true});
 }
-// Only this page's own frame is listened to, and only for who won.
+// Only this page's own frame is listened to, and only for who won and for the way back once it's over.
 addEventListener("message",ev=>{
  if(!battleOpen||!run||!battleFrame||ev.source!==battleFrame.contentWindow||ev.origin!==location.origin)return;
- const d=ev.data;if(!d||d.type!=="wildwake-battle"||(d.winner!=="starherd"&&d.winner!=="hush"))return;
- battleOver(run.battleDone(d.winner));
+ const d=ev.data;if(!d)return;
+ if(d.type==="wildwake-battle"&&(d.winner==="starherd"||d.winner==="hush"))battleWon(d.winner);
+ else if(d.type==="wildwake-battle-back"&&battleSaid)battleOver();
 });
-el("keys-battle-back")?.addEventListener("click",()=>battleOver(run.battleLeave()));
+el("keys-battle-back")?.addEventListener("click",()=>battleOver());
 function hud(){
  const g=run.flight.state,sys=galaxy.systems[g.system],sector=galaxy.sectors[sys.sector];
  el("keys-sector").textContent=(sys.core?"The core · ":"")+(sector?sector.name:"");
@@ -1038,8 +1051,9 @@ function tick(time){
  }
  sound.drive(run.state.flight.ship,!held&&!document.hidden&&!run.state.over);
  conversation?.update();
- scene.render(run.state,time/1000,held?0:Math.min(.05,dt));placeLabels();placePops();placeMarks();placeSights();
- if(!el("keys-next").hidden)radarSeen=radar.draw(run,sights.locked);
+ // Behind a battle nothing of the game can be seen, so none of it is drawn: the battle has the whole of the device.
+ if(!battleOpen){scene.render(run.state,time/1000,held?0:Math.min(.05,dt));placeLabels();placePops();placeMarks();placeSights();}
+ if(!battleOpen&&!el("keys-next").hidden)radarSeen=radar.draw(run,sights.locked);
  // From the cockpit, a hit on the ship shows as a rim of light round the screen, as the ship's shield does outside.
  const rim=view==="cockpit"&&run.state.safe>0?Math.min(.85,run.state.safe*.45).toFixed(2):"0";if(rim!==glassShown){glassShown=rim;glass.style.opacity=rim;}
  if(!held&&!document.hidden&&Date.now()-lastRead>SHIFT_MS&&!reading)shiftWeather();
@@ -1156,7 +1170,9 @@ document.addEventListener("keydown",e=>{
  // F: full screen, from anywhere but a box being typed in.
  if((e.key==="f"||e.key==="F")&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!(e.target.closest&&e.target.closest("input,textarea,select"))){e.preventDefault();full();return;}
  // The hangar and the logbook keep their keys while open: Tab stays inside them. The hangar holds the run still.
- const modal=battleOpen?"keys-battle":conversation?.isOpen()?"keys-conversation":hangar?.isOpen()?"keys-hangar":homes?.isOpen()?"keys-home":story?.isOpen()?"keys-logbook":story?.heartOpen()?"keys-heart":carrierSheet?.isOpen()?"keys-carrier":null;
+ const modal=conversation?.isOpen()?"keys-conversation":hangar?.isOpen()?"keys-hangar":homes?.isOpen()?"keys-home":story?.isOpen()?"keys-logbook":story?.heartOpen()?"keys-heart":carrierSheet?.isOpen()?"keys-carrier":null;
+ // The battle is a page of its own in a frame, which only the browser can Tab into and out of. The game behind it is inert.
+ if(battleOpen)return;
  if(modal){
   if(e.key==="Tab"){const stops=[...el(modal).querySelectorAll("button:not([disabled]),input,select,summary,[tabindex='0']")].filter(n=>n.offsetParent!==null&&!n.disabled),i=stops.indexOf(document.activeElement);
    e.preventDefault();if(stops.length)stops[e.shiftKey?(i<=0?stops.length-1:i-1):(i<0||i===stops.length-1?0:i+1)].focus({preventScroll:true});}
