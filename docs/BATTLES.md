@@ -98,6 +98,10 @@ Measured on these rules, on five valleys:
 So the Hush want weakening, or the Starherd strengthening, before a battle decides anything. That's tuned once battles
 can be seen and played (parts 2 and 3), not from numbers alone.
 
+Part 2's standing plan points the other way: with it the Starherd won on all 12 valleys tried (seeds 1 to 12). So how
+the Starherd are ordered matters more than the numbers suggest. Measure again with a player's orders before tuning
+either side.
+
 ## Seeing the battle (part 2)
 
 Seb asked for the battles' next part on 25 December 2026. `battle.html` is a battle to watch, linked from the start
@@ -114,6 +118,8 @@ card ("Watch a battle on a world"). The Starherd fight to a standing plan for no
   unit's state shows by height and shape as well as colour, and the card says it in words.
 - A line of light from each unit that's shooting to its target.
 - A whole battle is about fifteen draw calls. With reduced motion nothing bobs, sways or flickers.
+- The rules move units ten times a second. Each is drawn between its last two places, so a march glides at any frame
+  rate, a tenth of a second behind the rules.
 
 **The commander's camera** (`static/keys/battle_view.js`, pure and tested in Node). It looks at a point on the field
 from a distance, round a bearing. Close in it looks along the line; far out it looks down as on a map. It never leaves
@@ -129,7 +135,7 @@ the field or goes under the ground. It opens on the Starherd's whole line where 
 
 A unit looked at has a card: what it is, how many are left, its morale in a word (steady, wavering, routed and
 running), and what it's doing. Speed is 1, 2 or 4 times. At the end a card says who holds the valley and offers another
-battle. `?seed=7` plays the same battle again.
+battle. `?seed=7` opens on that battle, the same each time; another battle after it is a new one.
 
 **The standing plan.** Each Starherd unit goes for the nearest enemy still on the field. The bulls close, then charge
 from 90 away. A routed unit rallies as soon as it may. It's a stand-in so a battle can be watched, not a commander.

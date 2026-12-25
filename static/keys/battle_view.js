@@ -7,6 +7,7 @@
 //   field, turns about what it looks at and comes closer or goes further, and never leaves the field or goes
 //   underground;
 // - which unit is under a point on the ground, for looking at one;
+// - where each unit is drawn between two steps of the rules, so a march glides at any frame rate;
 // - a standing plan for the Starherd, so a battle can be watched before orders are on the controls (part 3).
 // static/keys/battle_scene.js draws from these, and static/keys/battle_page.js runs the page.
 const Battle=typeof module!=="undefined"?require("./battle.js"):root.SebKeysBattle;
@@ -57,6 +58,27 @@ function unitAt(units,x,z){
   const d=Math.hypot(dx,dz);if(d<bd){bd=d;best=u;}
  }
  return best;
+}
+
+// Where units are drawn. The rules move them ten times a second and a screen draws more often than that, so each is drawn
+// between its last two places, by how far time has run towards the next step: a tenth of a second behind the rules, and
+// gliding. `marching` is whether its last step moved it, which holds from one step to the next. sync() is called after
+// every step; when more than one has passed since the last call, units are drawn where they are.
+function createPlaces(){
+ const was=new Map(),now=new Map();let time=null,part=0;
+ return {
+  sync(battle){
+   const s=battle.state;part=clamp(s.left/Battle.TICK,0,1);if(s.time===time)return;
+   const next=time!==null&&Math.abs(s.time-time-Battle.TICK)<1e-6;time=s.time;
+   for(const u of s.units){const p={x:u.x,z:u.z,facing:u.facing};was.set(u.id,next&&now.get(u.id)||p);now.set(u.id,p);}
+  },
+  // The unit as it's drawn: everything the rules say of it, at its drawn place.
+  at(u){
+   const a=was.get(u.id),b=now.get(u.id);if(!a||!b)return {...u,marching:false};
+   const turn=Math.atan2(Math.sin(b.facing-a.facing),Math.cos(b.facing-a.facing));
+   return {...u,x:a.x+(b.x-a.x)*part,z:a.z+(b.z-a.z)*part,facing:a.facing+turn*part,marching:Math.hypot(b.x-a.x,b.z-a.z)>1e-3};
+  }
+ };
 }
 
 // The commander's camera. It looks at a point on the ground (x, z) from `dist` away, round a bearing (`yaw`: 0 looks up
@@ -120,7 +142,7 @@ function standingPlan(battle){
  return given;
 }
 
-const api={SPACING,CAMERA,PLAN,ranks,soldiers,footprint,unitAt,createCamera,standingPlan};
+const api={SPACING,CAMERA,PLAN,ranks,soldiers,footprint,unitAt,createPlaces,createCamera,standingPlan};
 if(typeof module!=="undefined")module.exports=api;
 root.SebKeysBattleView=api;
 })(typeof window!=="undefined"?window:globalThis);
