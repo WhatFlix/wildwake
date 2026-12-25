@@ -105,6 +105,11 @@ function grizzlyAt(b,t){
  const G=TYPES.grizzly,c=G.calm+G.rear+G.dash,k=((t-b.t0)%c+c)%c;
  return k<G.calm?"calm":k<G.calm+G.rear?"rear":"dash";
 }
+// Where a Hush shard is in its round at a moment: keeping with its shoal, gathering itself, or darting at the ship.
+function shardAt(b,t){
+ const H=M.shoal.round,c=H.calm+H.gather+H.dart,k=((t-b.t0)%c+c)%c;
+ return k<H.calm?"calm":k<H.calm+H.gather?"gather":"dart";
+}
 // Whether a Polar is out of phase at a moment, when lasers pass through it.
 function phasedAt(b,t){
  if(b.type!=="polar")return false;
@@ -202,7 +207,7 @@ function tidyKit(sidearm,found){
 // static/keys/home.js keeps it). Till then no world has one. carrier: the home world's exact coin id, where the pilot's
 // carrier waits (docs/WILDWAKE.md, "Your carrier"); none without a home. heart: true once the story has reached the
 // argument over URSA and no choice is made yet, so the core offers the flight to URSA's heart.
-function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,outposts,tiers,visits,places,sidearm,found:frames,fitted,whales,carrier,heart,roverKit}={}){
+function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,outposts,tiers,visits,places,sidearm,found:frames,fitted,whales,carrier,heart,roverKit,note}={}){
  // The rover's fittings built at the fabricator (static/keys/rover.js, KIT): a list, or a function giving it, read at
  // each landing, so one made mid-run (the hangar opens from the pause card and the fabricator) is on the next rover.
  const kit=()=>Rover.kitOf(typeof roverKit==="function"?roverKit():roverKit);
@@ -222,6 +227,10 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
   // The world a Whale visits this run, from its seed alone; the people brought out from under one, and the worlds left
   // standing because the pilot showed up.
   whale:whales===true?Missions.whaleWorld(galaxy,seed):null,rescued:0,standing:0,heart:heart===true,
+  // The system the Hush have quietened this run (missions.js, hushWorld); whether the pilot knows the note their glass
+  // rings at (note: the story keeps it), so a ringing shard struck again shatters; and how long the crystal a shard
+  // grew over the ship still slows it.
+  hush:Missions.hushWorld(galaxy,seed,tidyHaul(haul)?.id||null),note:note===true,frost:0,
   carrier:typeof carrier==="string"&&/^[a-z0-9][a-z0-9._-]{0,79}$/i.test(carrier)?carrier:null,dock:null,docked:false,
   // Out on the carrier's hangar deck (static/keys/deck.js), the pilot walking about it; and whether Fire was held at the
   // last step, so it takes a fresh press to use a station (getting out and back in is the hatch's own button).
@@ -283,7 +292,7 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
   r.events.push({kind:"launched"});offerHere();return true;
  }
  function offerHere(){
-  r.offers=r.fight||r.docked?[]:Missions.offers(systems()[r.flight.system],{decided:r.decided,done:r.done,bonus:r.bonus,haul:r.haul&&!r.haul.done?r.haul.id:null,stormLanding:r.stormLanding,whale:r.whale,heart:r.heart});
+  r.offers=r.fight||r.docked?[]:Missions.offers(systems()[r.flight.system],{decided:r.decided,done:r.done,bonus:r.bonus,haul:r.haul&&!r.haul.done?r.haul.id:null,stormLanding:r.stormLanding,whale:r.whale,heart:r.heart,hush:r.hush});
  }
  // A mission's own seeded source: the same run, system, mission and try always play out the same.
  function missionAt(kind,index){
@@ -305,6 +314,19 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
    Object.assign(f,{wreck:w,hull:w.hull,seams:w.seams.map(seam=>({...seam,left:seam.hits,cracked:false})),pods:[],got:0,lost:0,total:w.pods,
     cracked:0,chain:1,lastPod:null,clear});
    for(let i=0;i<M.salvage.bears[level];i++){const a=f.rand()*TAU;hunter(f,{x:f.world.x+Math.cos(a)*HUNT.ring,y:f.world.y,z:f.world.z+Math.sin(a)*HUNT.ring},speedOf(Math.max(1,level),1)*HUNT.pace);}
+  }
+  if(kind==="shoal"){
+   // The shoal hangs out from the world, away from the ship, each shard with its note and its school (which way it
+   // goes when the shoal splits) from the mission's own seed.
+   const H=M.shoal,R=f.rand,ship=r.flight.ship,w=f.world,first=!r.note,n=H.shards[first?"first":"fight"];
+   const away=sub(w,ship),al=len(away)||1,d=H.out[0]+R()*(H.out[1]-H.out[0]);
+   const centre={x:ship.x+away.x/al*d,y:ship.y+away.y/al*d*.3+8,z:ship.z+away.z/al*d};
+   Object.assign(f,{shoal:true,first,total:n,shattered:0,heard:[],notes:H.notes});
+   for(let i=0;i<n;i++){
+    const u=R()*2-1,a=R()*TAU,k=Math.sqrt(1-u*u),q=6+R()*10;
+    const b=bearAt(f,{x:centre.x+k*Math.cos(a)*q,y:centre.y+u*q*.6,z:centre.z+k*Math.sin(a)*q},H.speed*(.9+R()*.2),"shard");
+    Object.assign(b,{r:H.r,hunter:true,note:i%H.notes,school:i%3,ringUntil:-Infinity,t0:r.time-R()*(H.round.calm+H.round.gather+H.round.dart)});
+   }
   }
   if(kind==="haul"){
    // A salvage of home's freighter: the seams cracked before are open, with nothing left behind them.
@@ -388,7 +410,7 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
   if(r.over||r.fight||r.docked||r.flight.jump||!r.offers.includes(kind))return false;
   const f=missionAt(kind,r.flight.system);r.fight=f;r.offers=[];
   // The Long Haul says the seams still sealed, how many are open already, and the pods behind them.
-  const brief=f.haul?{seams:f.seams.length-f.cracked,open:f.cracked,pods:f.total}:kind==="recon"?{anomalies:f.total,seconds:f.seconds}:Missions.brief(kind,f.level);
+  const brief=f.haul?{seams:f.seams.length-f.cracked,open:f.cracked,pods:f.total}:kind==="shoal"?{shards:f.total,notes:f.notes,first:f.first}:kind==="recon"?{anomalies:f.total,seconds:f.seconds}:Missions.brief(kind,f.level);
   r.events.push({kind:"mission",mission:kind,system:f.system,level:f.level,flavour:f.flavour,...brief,
    waves:f.waves,bears:kind==="bonus"?f.size:kind==="escort"?brief.bears:undefined});
   return true;
@@ -918,6 +940,17 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
    const t=nearestShip(f,b);want={x:0,y:0,z:0};
    if(t){const to=sub(t,b),d=len(to)||1;want={x:to.x/d*b.speed,y:to.y/d*b.speed,z:to.z/d*b.speed};}
    if(nd<BEAR.chase&&nd>1e-6&&!r.safe&&!r.flight.jump){want.x+=near.x/nd*b.speed*.6;want.y+=near.y/nd*b.speed*.6;want.z+=near.z/nd*b.speed*.6;}
+  }else if(b.type==="shard"){
+   // A shard keeps with its shoal, which circles the ship; every so often the shoal splits into its three schools, each
+   // out to its own side, then closes again. Each shard in its own round gathers itself, all but still, then darts at
+   // the ship. One that's ringing hangs where it is.
+   const H=M.shoal,age=r.time-f.started,turn=age*.35,splitting=Math.floor(age/H.split.every)%2===1,now=shardAt(b,r.time-dt/2);
+   const side=splitting?(b.school-1)*H.split.apart:0,a=turn+b.school*.4+(b.id%7)*.35;
+   const spot={x:ship.x+Math.cos(a)*(H.orbit+side*.3)-Math.sin(a)*side,y:ship.y+Math.sin(a*1.7+b.id)*6+(b.school-1)*5,z:ship.z+Math.sin(a)*(H.orbit+side*.3)+Math.cos(a)*side};
+   const to=now==="dart"&&nd>1e-6&&!r.flight.jump?near:sub(spot,b),d=len(to)||1;
+   b.rearing=shardAt(b,r.time)==="gather";b.ringing=b.ringUntil>r.time;
+   pace=b.ringing?H.stun:now==="gather"?H.stun:now==="dart"?H.round.fast:1;
+   want={x:to.x/d*b.speed,y:to.y/d*b.speed,z:to.z/d*b.speed};
   }else if(b.hunter){
    const chase=f.kind==="storm"||f.kind==="raid"||f.kind==="heart"||nd<HUNT.near;
    if(chase&&nd>1e-6&&!r.flight.jump)want={x:near.x/nd*b.speed,y:near.y/nd*b.speed,z:near.z/nd*b.speed};
@@ -1085,6 +1118,28 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
    b.hp--;r.score+=BOSS.hit;spark(b,8,"laser");r.pops.push({x:b.x,y:b.y+b.r,z:b.z,points:BOSS.hit,long:false,life:SCORE.pop});
    r.events.push({kind:"bosshit",left:b.hp,hits:BOSS.hits,score:r.score,at});return;
   }
+  // A Hush shard rings at its note when the light strikes it. Struck again while it rings, by a pilot who knows the
+  // note, it shatters, and sets the shards near it ringing. Till the note is known, each new note heard is kept, and the
+  // last of them is the frequency learned.
+  if(b.type==="shard"){
+   const H=M.shoal;
+   if(!(r.note&&b.ringUntil>at)){
+    b.ringUntil=at+H.ring;spark(b,6,"shield");r.events.push({kind:"ring",shard:b.id,note:b.note,at});
+    if(f.first&&!f.heard.includes(b.note)){
+     f.heard.push(b.note);r.score+=H.heard;r.pops.push({x:b.x,y:b.y+b.r,z:b.z,points:H.heard,long:false,life:SCORE.pop});
+     r.events.push({kind:"heard",note:b.note,heard:f.heard.length,notes:f.notes,score:r.score});
+     if(f.heard.length>=f.notes){r.note=true;r.events.push({kind:"note",system:f.system,reward:H.reward.first});end(f,"done",H.reward.first);}
+    }
+    return;
+   }
+   f.bears.splice(f.bears.indexOf(b),1);f.shattered++;
+   r.combo=r.lastHit!==null&&at-r.lastHit<=SCORE.window?Math.min(SCORE.most,r.combo+1):1;r.lastHit=at;
+   const points=H.points*r.combo;r.score+=points;r.pops.push({x:b.x,y:b.y+b.r,z:b.z,points,long:false,life:SCORE.pop});
+   for(const o of f.bears)if(o.type==="shard"&&len(sub(o,b))<=H.chain)o.ringUntil=Math.max(o.ringUntil,at+H.ring);
+   spark(b,18,"shield");r.events.push({kind:"shatter",shard:b.id,note:b.note,left:f.bears.length,total:f.total,points,combo:r.combo,score:r.score,at});
+   if(!f.bears.length){r.events.push({kind:"shoaldone",system:f.system,reward:H.reward.fight,shards:f.total});end(f,"done",H.reward.fight);}
+   return;
+  }
   f.bears.splice(f.bears.indexOf(b),1);
   if(b.type==="ursa"){b.hp=0;f.boss.down=true;r.score+=BOSS.points;r.events.push({kind:"bossdown",points:BOSS.points,score:r.score,at});}
   // A Panda turned splits into its cubs, either side of where it was, for no points itself: the cubs are the points.
@@ -1149,7 +1204,11 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
   if(r.shields<=0){r.over=true;r.events.push({kind:"over",score:r.score,turned:r.turned,defended:defended()});}
  }
  function struckBy(b,v){
-  const d=len(v);hurt();
+  // A Hush shard grows crystal over the ship, which slows it, and takes no shield, unless it was darting. Either way
+  // it's thrown back, and the ship is safe for a moment as after any hit.
+  const d=len(v),darting=b.type==="shard"&&shardAt(b,r.time)==="dart";
+  if(b.type==="shard"&&!darting){r.frost=M.shoal.frost.seconds;r.safe=r.safeFor;spark(r.flight.ship,10,"shield");r.events.push({kind:"frost",seconds:r.frost});}
+  else hurt(darting?"lance":undefined);
   if(d<1e-6){b.vx=0;b.vy=-24;b.vz=0;}else{b.vx=-v.x/d*24;b.vy=-v.y/d*24;b.vz=-v.z/d*24;}
  }
  // A shot on one of a raid's targets. The core shrugs it off while any generator stands. A few and a target is down,
@@ -1467,6 +1526,12 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
    // While a mission is under way the ship stays in its system: flying close to another star doesn't arrive there, so a
    // course or a pod that passes another system never cuts the mission short. Only a jump lets a mission go.
    flight.step(dt,input,{stay:!!r.fight});
+   // Crystal over the ship holds it to under half its speed till it has flaked away.
+   if(r.frost>0){
+    r.frost=Math.max(0,r.frost-dt);const s=r.flight.ship,most=Rules.FLY.top*M.shoal.frost.slow,v=Math.hypot(s.vx,s.vy,s.vz);
+    if(v>most){const k=most/v;s.vx*=k;s.vy*=k;s.vz*=k;s.speed=most;}
+    if(!r.frost)r.events.push({kind:"thawed"});
+   }
    for(const e of r.flight.events){r.events.push(e);if(e.kind==="arrive")arrive(e.system);}
    // The carrier's bay, flown through either way outside a mission, docks the ship. During a mission it won't take the
    // ship in, and says so each time the ship goes through.

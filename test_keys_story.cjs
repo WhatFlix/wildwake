@@ -206,3 +206,18 @@ test('the choice is made once, only once the argument is heard, and the last cha
  assert.equal(S.read(JSON.stringify({choice:'repair',unlocked:['cold']})).choice,'');
  assert.equal(S.fresh().choice,'');
 });
+
+// The Hush (docs/PLAN.md, "The aliens: the Hush"): first contact, then the first shoal broken, where the story turns.
+test('the Hush: hearing every note unlocks The quiet, and the first shoal broken after it unlocks Glass gardens, each once',()=>{
+ let s=S.fresh(),out=S.advance(s,[{kind:'shoaldone'}]);
+ // A shoal broken before first contact is counted, but its chapter waits for the quiet.
+ assert.deepEqual(out.unlocked,[]);assert.equal(out.story.shoal,1);assert.equal(out.story.missions,1);
+ out=S.advance(out.story,[{kind:'note'}]);assert.deepEqual(out.unlocked,['quiet','glass']);assert.equal(out.story.quiet,1);
+ out=S.advance(out.story,[{kind:'note'},{kind:'shoaldone'}]);assert.deepEqual(out.unlocked,[]);
+ const text=id=>S.CHAPTERS.find(c=>c.id===id).lines.map(l=>l[1]).join(' ');
+ // The quiet gives the pilot the note; Glass gardens is the turn: URSA saw them coming, and the bears were its own.
+ assert.match(text('quiet'),/Strike a shard while it's still ringing/);assert.match(text('glass'),/URSA saw them coming/);
+ assert.match(text('glass'),/the bears were never an enemy's army/);
+ // Kept on the device like the rest.
+ const kept=S.read(JSON.stringify(out.story));assert.equal(kept.quiet,2);assert.equal(kept.shoal,2);assert.ok(kept.unlocked.includes('glass'));
+});

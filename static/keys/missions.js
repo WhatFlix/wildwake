@@ -52,6 +52,14 @@ const MISSIONS={
  // take them, and before the Whale moves on, taking everyone left. It's never destroyed. The reward is shared out by the
  // people brought out, for each storm level, as a salvage's is.
  whale:{name:"The Whale",harvesters:5,hits:6,pods:2,bears:{1:3,2:4,3:5,4:6},seconds:75,reward:400,perLevel:150},
+ // The quiet (docs/PLAN.md, "The aliens: the Hush"): a shoal of the Hush's glass shards, at one uncharted system a run,
+ // picked from the run's seed. Their glass rings when the Taurus's light strikes it, each shard at one of three notes.
+ // First contact: ring a shard of every note and the frequency is learned (the story keeps it). From then on a shard
+ // struck again while it rings shatters, and sets those near it ringing; the shoal broken pays the reward.
+ // A shard that touches the ship grows crystal over it, which slows it for a few seconds; one that darts takes a shield.
+ shoal:{name:"The quiet",shards:{first:9,fight:14},notes:3,ring:3.2,stun:.2,chain:16,points:150,heard:100,
+  reward:{first:300,fight:600},speed:17,r:1.5,out:[70,95],frost:{seconds:4,slow:.45},
+  round:{calm:5,gather:.9,dart:.8,fast:3.2},split:{every:9,apart:36},orbit:26},
  land:{name:"Land and explore",caches:{0:3,1:4,2:5,3:6,4:7},perCache:50,reward:150,perLevel:100,down:5,out:1.5,climb:1.5,up:4.5},
  // Beyond the core (the story's ending, docs/WILDWAKE.md "The story"): offered at the core once the Starherd has
  // argued over what to do with URSA. A line of lights leads out beyond the core to URSA's heart, with its drones after
@@ -93,11 +101,13 @@ const along=(p,d,k)=>({x:p.x+d.x*k,y:p.y+d.y*k,z:p.z+d.z*k});
 // A ship whose launch fitting allows storm landings (static/keys/parts.js: the heat shield) is offered a landing on
 // severe and tempest worlds too.
 // heart: whether the story has reached the argument with no choice made yet, so the core offers the flight to URSA.
-function offers(sys,{decided={},done={},bonus={},haul=null,stormLanding=false,whale=null,heart=false}={}){
+function offers(sys,{decided={},done={},bonus={},haul=null,stormLanding=false,whale=null,heart=false,hush=null}={}){
  if(!sys)return [];
  const out=heart===true&&sys.core&&!done["heart:"+sys.id]?["heart"]:[];
  if(typeof whale==="string"&&sys.id===whale&&sys.storm&&!sys.port&&!sys.uncharted&&!done["whale:"+sys.id])out.push("whale");
  if(typeof haul==="string"&&sys.id===haul&&sys.storm&&!sys.uncharted&&!done["haul:"+sys.id])out.push("haul");
+ // The quietened system offers the shoal, uncharted as it is, till it's done (hush: that system's exact id).
+ if(typeof hush==="string"&&sys.id===hush&&sys.uncharted&&!sys.port&&!done["shoal:"+sys.id])out.push("shoal");
  if(sys.port||sys.uncharted||!sys.storm)return out;
  const level=sys.storm.level;
  for(const kind of ORDER){
@@ -124,6 +134,7 @@ function brief(kind,level){
  if(kind==="land")return {caches:m.caches[level]};
  if(kind==="escort")return {ships:m.ships[level],raids:m.raids[level],bears:m.raids[level]*m.raiders[level]};
  if(kind==="recon")return {anomalies:m.anomalies[level],seconds:m.seconds[level]};
+ if(kind==="shoal")return {notes:m.notes};
  return {};
 }
 
@@ -233,6 +244,13 @@ function whale(sys,seed,others=[]){
 // The Whale's world for a run: from the run's seed alone, among every world but the core, a quiet port or an uncharted
 // one, so which world it visits never comes from which way any coin moved, or how far (Codex on #430): a calm world can
 // have it too. Null with none.
+// The system the Hush have quietened this run: an uncharted one, from the run's seed alone, and never the pilot's home
+// (home: its exact id), which waits for its weather as it always has. A galaxy with none uncharted has none.
+function hushWorld(galaxy,seed,home=null){
+ const list=(galaxy&&Array.isArray(galaxy.systems)?galaxy.systems:[]).filter(s=>s.index!==0&&s.uncharted&&!s.port&&s.id!==home);
+ if(!list.length)return null;
+ return list[Math.floor(World.random(World.hash("hush:"+(seed>>>0)))()*list.length)].id;
+}
 function whaleWorld(galaxy,seed){
  const list=(galaxy&&Array.isArray(galaxy.systems)?galaxy.systems:[]).filter(s=>s.index!==0&&s.storm&&!s.port&&!s.uncharted);
  if(!list.length)return null;
@@ -308,7 +326,7 @@ function heart(core){
  const end=along(start,dir,M.spacing*(M.gates-1)+M.depth);
  return {gates,heart:{x:end.x,y:end.y,z:end.z,r:M.heart}};
 }
-const api={MISSIONS,ORDER,heart,convoy,convoyAt,anomalies,WRECK,WHALE,MOTHER,BEACON,CARRIER,carrier,offers,brief,course,wreck,longHaul,whale,whaleWorld,mothership,beacon};
+const api={MISSIONS,ORDER,heart,convoy,convoyAt,anomalies,WRECK,WHALE,MOTHER,BEACON,CARRIER,carrier,offers,brief,course,wreck,longHaul,whale,whaleWorld,hushWorld,mothership,beacon};
 if(typeof module!=="undefined")module.exports=api;
 root.SebKeysMissions=api;
 })(typeof window!=="undefined"?window:globalThis);

@@ -131,7 +131,7 @@ Steps, not PR numbers: GitHub numbers PRs as they're opened. This plan is #1, an
 | 3 | Its own galaxy; no SEB, market or account calls |
 | 4 | Worlds look real: atmosphere, night side, oceans, cloud shadows |
 | 5 | Stars and ships look real |
-| 6 | The Hush in space: first contact, a shoal to fight, and the story's turn |
+| 6 | The Hush in space: first contact, a shoal to fight, and the story's turn (first part built: docs/WILDWAKE.md, "The Hush in space") |
 | 7 | Battles, part 1: `battle.js` rules and tests |
 | 8 | Battles, part 2: drawing an army, and the commander's camera |
 | 9 | Battles, part 3: orders on every control, and winning or losing a world |

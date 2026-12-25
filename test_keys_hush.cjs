@@ -1,0 +1,101 @@
+// The Hush in space (docs/PLAN.md, "The aliens: the Hush"; static/keys/fight.js and missions.js): one uncharted system a
+// run is quietened and offers the shoal. Their glass rings at one of three notes when the Taurus's light strikes it.
+// First contact is hearing every note; from then on a ringing shard struck again shatters and sets those near it
+// ringing. A shard's touch grows crystal that slows the ship; a darting one takes a shield. Pure and seeded.
+const test=require('node:test');const assert=require('node:assert/strict');
+const World=require('./static/keys/world.js'),Rules=require('./static/keys/rules.js'),Fight=require('./static/keys/fight.js'),Missions=require('./static/keys/missions.js');
+
+const coin=(id,rank,change,home)=>({id,name:id,rank,price:1,market_cap:1e12/Math.pow(rank,1.7),change_24h:change,labels:[],home});
+// A made-up snapshot: the core stormy, Elthera breezy, and Veil with no reading at all, so uncharted.
+const snapshot=(veil=null)=>({fetched_at:'2026-10-24T12:00:00Z',constellations:[{id:'glass-verge',name:'Glass Verge',supported:true}],
+ coins:[coin('corvane',1,7,null),coin('elthera',2,-3,'glass-verge'),coin('veil',3,veil,'glass-verge'),coin('dellin',6,.5,'glass-verge')]});
+const galaxy=(veil=null)=>World.build(snapshot(veil),5);
+const quiet=g=>g.systems.findIndex(s=>s.id==='veil');
+const steps=(run,seconds,input={},dt=.016)=>{const events=[];for(let t=0;t<seconds-1e-9;t+=dt){run.step(dt,input);events.push(...run.state.events);}return events;};
+const shoalRun=(opts={})=>{const g=galaxy(),run=Fight.createRun({galaxy:g,seed:77,at:quiet(g),...opts});assert.equal(run.take('shoal'),true);clock=()=>run.state.time;return run;};
+// Hold the shoal off, and put one shard of a note dead ahead of the ship, still.
+// Still, and at the start of its round, so it keeps with its shoal for the next five seconds.
+let clock=()=>0;
+const calm=b=>Object.assign(b,{speed:0,vx:0,vy:0,vz:0,t0:clock()});
+function ahead(run,note,dist=40,side=0){
+ const f=run.state.fight,s=run.state.flight.ship,d=Rules.forward(s.yaw,s.pitch),right={x:Math.cos(s.yaw),y:0,z:Math.sin(s.yaw)};
+ const b=f.bears.find(o=>o.note===note&&!o.placed);
+ Object.assign(calm(b),{placed:true,x:s.x+d.x*dist+right.x*side,y:s.y+d.y*dist,z:s.z+d.z*dist+right.z*side});b.fx=b.x;b.fy=b.y;b.fz=b.z;return b;
+}
+const away=run=>{const s=run.state.flight.ship;for(const b of run.state.fight.bears)if(!b.placed){Object.assign(calm(b),{x:s.x+400+b.id*9,y:s.y+300,z:s.z-400});b.fx=b.x;b.fy=b.y;b.fz=b.z;}};
+const shot=(run,seconds=1.2)=>{const e=steps(run,.05,{fire:true});return e.concat(steps(run,seconds));};
+
+test('one uncharted system a run is quietened, the same for the same seed, and only it offers the shoal',()=>{
+ const g=galaxy();assert.equal(Missions.hushWorld(g,77),'veil');assert.equal(Missions.hushWorld(g,77),Missions.hushWorld(g,77));
+ // With every system read, nothing is uncharted and the Hush are nowhere.
+ assert.equal(Missions.hushWorld(galaxy(2),77),null);
+ // Never the pilot's home, even uncharted: it waits for its weather as before.
+ assert.equal(Missions.hushWorld(g,77,'veil'),null);
+ assert.deepEqual(Fight.createRun({galaxy:g,seed:77,at:quiet(g),haul:{id:'veil',open:[]}}).state.offers,[]);
+ const sys=g.systems[quiet(g)];assert.equal(sys.uncharted,true);
+ assert.deepEqual(Missions.offers(sys,{hush:'veil'}),['shoal']);assert.deepEqual(Missions.offers(sys,{}),[]);
+ assert.deepEqual(Missions.offers(sys,{hush:'veil',done:{'shoal:veil':true}}),[]);
+ assert.deepEqual(Missions.offers(g.systems[0],{hush:'veil'}).includes('shoal'),false);
+ const run=Fight.createRun({galaxy:g,seed:77,at:quiet(g)});assert.deepEqual(run.state.offers,['shoal']);
+});
+
+test('first contact: every shard rings at its note and none shatters; hearing all three notes learns the frequency',()=>{
+ const run=shoalRun(),f=run.state.fight,H=Missions.MISSIONS.shoal;
+ assert.equal(f.bears.length,H.shards.first);assert.equal(f.first,true);
+ assert.deepEqual([...new Set(f.bears.map(b=>b.note))].sort(),[0,1,2]);assert.ok(f.bears.every(b=>b.type==='shard'));
+ away(run);const a=ahead(run,0);
+ let e=shot(run);assert.equal(e.filter(x=>x.kind==='ring').length,1);
+ assert.deepEqual(e.find(x=>x.kind==='heard'),{kind:'heard',note:0,heard:1,notes:3,score:H.heard});
+ // Struck again while it rings, it only rings: the note isn't known yet. The same note heard twice counts once.
+ e=shot(run,.3);assert.equal(e.some(x=>x.kind==='shatter'),false);assert.equal(e.some(x=>x.kind==='heard'),false);
+ assert.equal(run.state.fight.bears.includes(a),true);
+ Object.assign(a,{x:a.x+500});a.fx=a.x;ahead(run,1);e=shot(run);assert.equal(e.find(x=>x.kind==='heard').heard,2);
+ for(const b of run.state.fight.bears)if(b.note===1&&b.placed){b.x+=500;b.fx=b.x;}
+ ahead(run,2);e=shot(run);
+ assert.deepEqual(e.find(x=>x.kind==='note'),{kind:'note',system:quiet(run.state.flight.galaxy),reward:H.reward.first});
+ assert.equal(run.state.note,true);assert.equal(run.state.fight,null);assert.equal(run.state.done['shoal:veil'],true);
+ assert.equal(run.state.score,H.heard*3+H.reward.first);assert.deepEqual(run.state.offers,[]);
+});
+
+test('with the note known, a ringing shard struck again shatters, sets those near it ringing, and the shoal broken pays',()=>{
+ const run=shoalRun({note:true}),f=run.state.fight,H=Missions.MISSIONS.shoal;
+ assert.equal(f.bears.length,H.shards.fight);assert.equal(f.first,false);
+ away(run);const a=ahead(run,0),near=ahead(run,1,40,8),far=ahead(run,2,40,H.chain+30);
+ let e=shot(run,.3);assert.equal(e.filter(x=>x.kind==='ring').length,1);assert.equal(e.some(x=>x.kind==='heard'),false);
+ e=shot(run,.3);const s=e.find(x=>x.kind==='shatter');
+ assert.equal(s.points,H.points);assert.equal(s.left,H.shards.fight-1);assert.equal(run.state.fight.bears.includes(a),false);
+ // The one within reach rings now; the one beyond it doesn't.
+ assert.ok(near.ringUntil>run.state.time);assert.ok(!(far.ringUntil>run.state.time));
+ // Left alone, a shard stops ringing, and must be rung again.
+ steps(run,H.ring+.2);assert.ok(!(near.ringUntil>run.state.time));
+ // The last shard broken ends it, for the reward.
+ run.state.fight.bears.splice(0,run.state.fight.bears.length,far);Object.assign(far,{placed:false});ahead(run,2);
+ const before=run.state.score;shot(run,.3);e=shot(run,.3);
+ assert.deepEqual(e.find(x=>x.kind==='shoaldone'),{kind:'shoaldone',system:quiet(run.state.flight.galaxy),reward:H.reward.fight,shards:H.shards.fight});
+ assert.equal(run.state.fight,null);assert.ok(run.state.score>=before+H.points+H.reward.fight);
+});
+
+test("a shard's touch grows crystal that slows the ship and takes no shield; a darting shard takes one",()=>{
+ const run=shoalRun(),H=Missions.MISSIONS.shoal,s=run.state.flight.ship;away(run);
+ const b=ahead(run,0,1);let e=steps(run,.05);
+ assert.deepEqual(e.find(x=>x.kind==='frost'),{kind:'frost',seconds:H.frost.seconds});assert.equal(run.state.shields,Fight.SHIP.shields);
+ // Under crystal the ship can't pass under half its speed, however hard it thrusts; then it flakes away.
+ for(const o of run.state.fight.bears){o.x=s.x+900;o.fx=o.x;}
+ steps(run,2,{thrust:true,boost:true});assert.ok(Math.hypot(s.vx,s.vy,s.vz)<=Rules.FLY.top*H.frost.slow+1e-6);
+ e=steps(run,H.frost.seconds);assert.equal(e.filter(x=>x.kind==='thawed').length,1);
+ steps(run,3,{thrust:true});assert.ok(Math.hypot(s.vx,s.vy,s.vz)>Rules.FLY.top*H.frost.slow);
+ // A shard in the dart of its round, reaching the ship, takes a shield.
+ Object.assign(s,{vx:0,vy:0,vz:0});steps(run,.05);
+ const d=run.state.fight.bears[0],R=H.round;Object.assign(d,{placed:false});ahead(run,d.note,1);d.t0=run.state.time-(R.calm+R.gather+.1);
+ e=steps(run,.05);assert.equal(e.find(x=>x.kind==='hit').by,'lance');assert.equal(run.state.shields,Fight.SHIP.shields-1);
+});
+
+test('the shoal plays out the same for the same run, and splits into its schools and closes again',()=>{
+ const play=()=>{const run=shoalRun();steps(run,12,{thrust:true});return run.state.fight.bears.map(b=>[b.x,b.y,b.z].map(v=>+v.toFixed(6)));};
+ assert.deepEqual(play(),play());
+ const run=shoalRun(),H=Missions.MISSIONS.shoal,spread=()=>{const f=run.state.fight.bears,s=run.state.flight.ship;
+  const mean=k=>{const g=f.filter(b=>b.school===k);return {x:g.reduce((t,b)=>t+b.x,0)/g.length-s.x,z:g.reduce((t,b)=>t+b.z,0)/g.length-s.z};};
+  const a=mean(0),c=mean(2);return Math.hypot(a.x-c.x,a.z-c.z);};
+ steps(run,H.split.every-1);const together=spread();steps(run,H.split.every-1);const apart=spread();
+ assert.ok(apart>together+10,`apart ${apart.toFixed(1)} against together ${together.toFixed(1)}`);
+});

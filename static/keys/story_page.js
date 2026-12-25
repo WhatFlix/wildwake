@@ -60,7 +60,7 @@ export function createStory({kept,keep,still=false,flying=()=>false,home=()=>nul
  }
  // What a run did, counted: the chapters it unlocks are said, one after another.
  // Most frames have nothing the story counts, so those cost nothing.
- const COUNTED=new Set(["started","defended","done","haul","freed","built"]);
+ const COUNTED=new Set(["note","shoaldone","started","defended","done","haul","freed","built"]);
  function hear(events){
   if(!Array.isArray(events)||!events.some(e=>e&&COUNTED.has(e.kind)))return [];
   latest();const out=S.advance(story,events);

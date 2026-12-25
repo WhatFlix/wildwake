@@ -731,11 +731,39 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
   turn.lookAt(pos,aim,UP);q.setFromRotationMatrix(turn);if(wobble)q.multiply(roll.setFromAxisAngle(Z,wobble));
   return new THREE.Matrix4().compose(pos,q,size.setScalar(scale));
  };
+ // The Hush's shards (docs/PLAN.md, "The aliens: the Hush"): long splinters of pale glass, grown not built, each turning
+ // slowly on its own axis. One that's ringing glows in its note's colour (sea-teal, violet or magenta), and one
+ // gathering itself to dart burns white. With reduced motion they don't turn.
+ const MAX_SHARDS=24,NOTE_COLOURS=[new THREE.Color("#5fe3f0"),new THREE.Color("#b08cff"),new THREE.Color("#ff6fc8")],DART_COLOUR=new THREE.Color("#f4fbff");
+ const shardGeo=new THREE.OctahedronGeometry(1,0).scale(.5,1.7,.5);
+ const shardSet=new THREE.InstancedMesh(shardGeo,new THREE.MeshStandardMaterial({color:"#cfeaf2",metalness:.25,roughness:.06,emissive:"#16404c",emissiveIntensity:.7,flatShading:true,envMapIntensity:2.4}),MAX_SHARDS);
+ const shardGlow=new THREE.InstancedMesh(shardGeo,new THREE.MeshBasicMaterial({transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending}),MAX_SHARDS);
+ for(const m of [shardSet,shardGlow]){m.count=0;m.frustumCulled=false;scene.add(m);}
+ const shardAt=new THREE.Matrix4(),shardPos=new THREE.Vector3(),shardTurn=new THREE.Quaternion(),shardAxis=new THREE.Vector3(),shardSize=new THREE.Vector3(),shardTint=new THREE.Color();
+ let shardsShown={shards:0,ringing:0,gathering:0};
+ function shards(game,list,t){
+  let n=0,g=0,ringing=0,gathering=0;
+  for(const b of list.slice(0,MAX_SHARDS)){
+   shardAxis.set(b.axis.x,b.axis.y,b.axis.z).normalize();shardTurn.setFromAxisAngle(shardAxis,still?b.id:t*.6+b.id);
+   shardAt.compose(shardPos.set(b.x,b.y,b.z),shardTurn,shardSize.setScalar(b.r));shardSet.setMatrixAt(n++,shardAt);
+   const rings=b.ringUntil>game.time,glows=rings||b.rearing;if(rings)ringing++;else if(b.rearing)gathering++;
+   if(glows){
+    // The glow swells and settles as the note dies away.
+    const left=rings?Math.min(1,(b.ringUntil-game.time)/1.2):1;
+    shardAt.compose(shardPos,shardTurn,shardSize.setScalar(b.r*(1.25+.25*left)));shardGlow.setMatrixAt(g,shardAt);
+    shardGlow.setColorAt(g++,shardTint.copy(rings?NOTE_COLOURS[b.note%3]:DART_COLOUR).multiplyScalar(.5+.9*left));
+   }
+  }
+  shardSet.count=n;shardGlow.count=g;shardSet.instanceMatrix.needsUpdate=shardGlow.instanceMatrix.needsUpdate=true;
+  if(shardGlow.instanceColor)shardGlow.instanceColor.needsUpdate=true;
+  shardsShown={shards:n,ringing,gathering};
+ }
  let bearKinds={grizzly:0,panda:0,polar:0,ursa:0,rings:0},worldHit=0,lastShield=null,counts={bears:0,bulls:0,herd:0,lasers:0,sparks:0,bursts:0,gates:0,eye:false,rocks:0,pods:0};
  function fight(game,t){
   const f=game.fight,ship=game.flight.ship;
   // Each bear in its type's coat; a Grizzly rearing up looms a little larger. A Polar out of phase wears its ring.
-  const shown=f?f.bears.slice(0,MAX_BEARS):[],placed={bear:[],grizzly:[],panda:[],polar:[],ursa:[]},ringed=[];
+  const all=f?f.bears:[],glass=all.filter(b=>b.type==="shard");shards(game,glass,t);
+  const shown=all.filter(b=>b.type!=="shard").slice(0,MAX_BEARS),placed={bear:[],grizzly:[],panda:[],polar:[],ursa:[]},ringed=[];
   for(const b of shown){const m=facing(b,ship,b.r*(b.rearing?1.2:1),still?0:Math.sin(b.wobble)*.25);placed[setOf(b)].push(m);if(b.phased)ringed.push(m);}
   bearSet.place(placed.bear);for(const k of Object.keys(typeSets))typeSets[k].place(placed[k]);ringSet.place(ringed);
   bearKinds={grizzly:placed.grizzly.length,panda:placed.panda.length,polar:placed.polar.length,ursa:placed.ursa.length,rings:ringed.length};
@@ -1103,6 +1131,7 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
  function info(){return {quality,bloom:!!post,heart:heart.visible,sky:!!sky,milkyWay:!!milky,reflects:!!scene.environment,ground:onGround?surface.info():null,look:{yaw:+lookAt.yaw.toFixed(3),pitch:+lookAt.pitch.toFixed(3)},deck:onDeck?deckView.info():null,berth:onBerth,carrierPaint:carrierMade?carrierMade.paint:"starherd",carrierHull:"#"+carrierHull.color.getHexString(),air:veil.visible?+veil.material.opacity.toFixed(2):0,trail:trails[0].size,trailLit:trails[0].lit,motes:motesShown,spikes:spikeCount,
   systems:galaxy?galaxy.systems.length:0,lanes:galaxy?galaxy.lanes.length:0,local:localIndex,streaks:streaking,
   halos:haloCount,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,fov:Math.round(camera.fov),...counts,worldShield:worldShield.visible,shipShield:shipShield.visible,
+  shards:shardsShown,
   dust:!!(local&&local.userData.dust),rings:!!(local&&local.userData.rings),moons:local?local.userData.moons.length:0,world:local?local.userData.worldInfo:null,
   star:local?{boiling:!!local.userData.starMat,colour:"#"+starColour.getHexString()}:null,damage:damageShown,
   view,cockpit:view==="cockpit"?{...cockpit.info(),mask:cockpit.maskOnce(camera)}:null,ship:ship.visible,design:body.userData.design,fitted:[...(body.userData.fitted||[])],engines:body.userData.nozzles.length,
