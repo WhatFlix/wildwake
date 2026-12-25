@@ -24,10 +24,12 @@ body.battle-page{margin:0;background:#05060a;color:var(--text);font:15px/1.5 var
 .battle-camera{position:absolute;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:8px}
 .battle-camera button{font-size:1.3rem;width:52px;height:52px;padding:0}
 .battle-hint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 64px);color:var(--text-2);white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
+.battle-orders{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 [hidden]{display:none!important}
 @media (max-width:600px){
  .battle-actions{margin-left:0;width:100%}
- .battle-say{top:calc(max(10px,env(safe-area-inset-top)) + 150px)}
+ /* Below the clock, the tally and two rows of buttons. */
+ .battle-say{top:calc(max(10px,env(safe-area-inset-top)) + 206px)}
  .battle-card:not(.battle-over){top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 112px);right:12px}
  .battle-hint{white-space:normal;text-align:center;border-radius:14px;width:max-content}
 }

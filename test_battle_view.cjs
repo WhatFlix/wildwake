@@ -87,3 +87,28 @@ test("the Starherd's standing plan sends each unit at the nearest enemy, rallies
  const one=play();assert.equal(one.ended,true);assert.ok(['starherd','hush'].includes(one.winner));assert.equal(one.charged,true);
  assert.deepEqual(play(),one);
 });
+
+test('a point gives an order: an enemy under it is attacked (charged by those who only fight hand to hand), open ground or a friend is a march',()=>{
+ const militia=unit('militia',{id:'m',x:0,z:100}),bulls=unit('bulls',{id:'b',x:60,z:100}),walkers=unit('walkers',{id:'w',x:0,z:-50,facing:0}),gone=unit('lancers',{id:'g',x:80,z:-50,state:'gone'});
+ const units=[militia,bulls,walkers,gone];
+ assert.deepEqual(View.orderAt(units,militia,0,-52),{kind:'attack',target:'w'});
+ assert.deepEqual(View.orderAt(units,bulls,0,-52),{kind:'charge',target:'w'});
+ assert.deepEqual(View.orderAt(units,militia,-90,20),{kind:'move',x:-90,z:20});
+ // A friend isn't a target, and an enemy that has left the field isn't there.
+ assert.deepEqual(View.orderAt(units,militia,60,101),{kind:'move',x:60,z:101});
+ assert.deepEqual(View.orderAt(units,militia,80,-52),{kind:'move',x:80,z:-52});
+ // The rules take each of them.
+ const battle=Battle.createBattle({seed:7}),mine=View.commanded(battle.state.units),foe=battle.state.units.find(u=>u.side==='hush'&&u.kind==='walkers');
+ for(const u of mine){const o=View.orderAt(battle.state.units,u,foe.x,foe.z-2);
+  assert.equal(o.target,foe.id);assert.equal(battle.order(u.id,o),true);assert.equal(u.order.kind,Battle.KINDS[u.kind].range?'attack':'charge');}
+ assert.equal(battle.order(mine[0].id,View.orderAt(battle.state.units,mine[0],10,150)),true);assert.equal(mine[0].order.kind,'move');
+});
+
+test("the Starherd's units are numbered as deployed, and the next and the one before go round and round, skipping any that have left",()=>{
+ const battle=Battle.createBattle({seed:7}),units=battle.state.units,mine=View.commanded(units);
+ assert.deepEqual(mine.map(u=>u.kind),['militia','militia','heavy','bulls','rover']);
+ assert.equal(View.nextUnit(units,null),mine[0]);assert.equal(View.nextUnit(units,null,-1),mine[4]);
+ assert.equal(View.nextUnit(units,mine[0].id),mine[1]);assert.equal(View.nextUnit(units,mine[4].id),mine[0]);assert.equal(View.nextUnit(units,mine[0].id,-1),mine[4]);
+ mine[1].state='gone';assert.equal(View.nextUnit(units,mine[0].id),mine[2]);
+ for(const u of mine)u.state='gone';assert.equal(View.nextUnit(units,null),null);
+});

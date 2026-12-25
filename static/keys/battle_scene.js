@@ -88,13 +88,20 @@ export function createBattleScene(canvas,{still=false}={}){
  // The unit looked at: a ring on the ground round it.
  const chosen=new THREE.Mesh(new THREE.RingGeometry(.92,1,48).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:"#fff3c8",transparent:true,opacity:.9}));
  chosen.visible=false;scene.add(chosen);
+ // The chosen unit's order: a line from it to where it's going, or to whom it's going for.
+ const orderGeo=new THREE.BufferGeometry();orderGeo.setAttribute("position",new THREE.BufferAttribute(new Float32Array(6),3));
+ const orderLine=new THREE.Line(orderGeo,new THREE.LineBasicMaterial({color:"#fff3c8",transparent:true,opacity:.85}));orderLine.frustumCulled=false;orderLine.visible=false;scene.add(orderLine);
+ const orderEnd=new THREE.Mesh(new THREE.RingGeometry(2.2,3.2,24).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:"#fff3c8",transparent:true,opacity:.85}));orderEnd.visible=false;scene.add(orderEnd);
+ // The mark at the middle of the view, for the keyboard and a controller: where Enter or × points.
+ const markRing=new THREE.Mesh(new THREE.RingGeometry(.82,1,32).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:"#5fe3f0",transparent:true,opacity:.95}));
+ const markDot=new THREE.Mesh(new THREE.CircleGeometry(.16,16).rotateX(-Math.PI/2),markRing.material);markRing.add(markDot);markRing.visible=false;scene.add(markRing);
 
  const m4=new THREE.Matrix4(),pos=new THREE.Vector3(),quat=new THREE.Quaternion(),size=new THREE.Vector3(1,1,1),UP=new THREE.Vector3(0,1,0),tint=new THREE.Color(),white=new THREE.Color("#ffffff");
  let drawn={soldiers:0,units:0,banners:0,shots:0,byKind:{}};
  // Where each unit was at the last frame, so only a unit on the move steps.
  const before=new Map();
  const range=u=>KINDS[u.kind].range;
- function draw(battle,cam,{time=0,selected=null}={}){
+ function draw(battle,cam,{time=0,selected=null,mark=false}={}){
   if(battle.state.ground!==ground)buildGround(battle);
   const units=battle.state.units,counts={};for(const k of Object.keys(sets))counts[k]=0;
   let banners=0,soldiers=0,shown=0,nShots=0;
@@ -134,9 +141,19 @@ export function createBattleScene(canvas,{still=false}={}){
   shotGeo.setDrawRange(0,nShots*2);shotGeo.attributes.position.needsUpdate=shotGeo.attributes.color.needsUpdate=true;shots.visible=nShots>0;
   const sel=selected&&units.find(u=>u.id===selected&&u.state!=="gone");chosen.visible=!!sel;
   if(sel){const f=View.footprint(sel),r=Math.max(f.half,f.depth*.6)+3;chosen.position.set(sel.x-Math.sin(sel.facing)*f.depth*.35,heightAt(sel.x,sel.z)+.9,sel.z-Math.cos(sel.facing)*f.depth*.35);chosen.scale.set(r,1,r);}
+  // Where the chosen unit is bound: its march's end, or its target.
+  const o=sel&&sel.order,goal=!o?null:o.kind==="move"?o:(o.kind==="attack"||o.kind==="charge")?units.find(u=>u.id===o.target&&u.state!=="gone"):null;
+  orderLine.visible=orderEnd.visible=!!goal&&sel.side==="starherd";
+  if(orderLine.visible){
+   const p=orderGeo.attributes.position;p.setXYZ(0,sel.x,heightAt(sel.x,sel.z)+1.2,sel.z);p.setXYZ(1,goal.x,heightAt(goal.x,goal.z)+1.2,goal.z);p.needsUpdate=true;
+   orderEnd.position.set(goal.x,heightAt(goal.x,goal.z)+1,goal.z);
+  }
+  // The mark is sized to the view, so it reads the same near and far.
+  markRing.visible=!!mark;
+  if(mark){const k=cam.state.dist*.022;markRing.position.set(cam.state.x,heightAt(cam.state.x,cam.state.z)+1.1,cam.state.z);markRing.scale.set(k,1,k);}
   const e=cam.eye(heightAt);camera.position.set(e.x,e.y,e.z);camera.lookAt(e.target.x,e.target.y,e.target.z);
   renderer.info.reset();renderer.render(scene,camera);
-  drawn={soldiers,units:shown,banners,shots:nShots,byKind:{...counts}};
+  drawn={soldiers,units:shown,banners,shots:nShots,byKind:{...counts},order:orderLine.visible,mark:markRing.visible,chosen:chosen.visible};
  }
  function resize(){
   const w=canvas.clientWidth||1,h=canvas.clientHeight||1;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();

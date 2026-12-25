@@ -59,6 +59,22 @@ function unitAt(units,x,z){
  return best;
 }
 
+// The order a point on the field gives a unit (part 3): on an enemy still on the field, go for it, as a charge for a unit
+// that only fights hand to hand and an attack for one that shoots; on open ground, march there. Friends in the way are
+// not a target: a point on one of your own units is ground.
+function orderAt(units,u,x,z){
+ const e=unitAt(units.filter(o=>o.side!==u.side),x,z);
+ if(e)return {kind:KINDS[u.kind].range===0?"charge":"attack",target:e.id};
+ return {kind:"move",x,z};
+}
+// The Starherd's units in the order they're numbered for the keys: as deployed, left to right, those still on the field.
+const commanded=units=>units.filter(u=>u.side==="starherd"&&u.state!=="gone");
+// The next of them after one (or before it), round and round; the first when none is chosen.
+function nextUnit(units,id,step=1){
+ const list=commanded(units);if(!list.length)return null;
+ const i=list.findIndex(u=>u.id===id);return list[i<0?(step>0?0:list.length-1):(i+step+list.length)%list.length];
+}
+
 // The commander's camera. It looks at a point on the ground (x, z) from `dist` away, round a bearing (`yaw`: 0 looks up
 // the field from the Starherd's edge towards the Hush's), tilted down by `tilt`. Nearer, it tilts flatter, as a
 // commander stooping to look along the line; further, it looks down as on a map.
@@ -120,7 +136,7 @@ function standingPlan(battle){
  return given;
 }
 
-const api={SPACING,CAMERA,PLAN,ranks,soldiers,footprint,unitAt,createCamera,standingPlan};
+const api={SPACING,CAMERA,PLAN,ranks,soldiers,footprint,unitAt,orderAt,commanded,nextUnit,createCamera,standingPlan};
 if(typeof module!=="undefined")module.exports=api;
 root.SebKeysBattleView=api;
 })(typeof window!=="undefined"?window:globalThis);
