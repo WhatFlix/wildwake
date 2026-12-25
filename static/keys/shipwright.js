@@ -31,7 +31,7 @@ function hullTextures(pattern,base,over){
  if(pattern==="split")x.fillRect(0,0,256,N);
  if(pattern==="checker")for(let i=0;i<8;i++)for(let j=0;j<8;j++)if((i+j)%2)x.fillRect(i*64,j*64,64,64);
  if(pattern==="flame")for(let i=0;i<8;i++){x.beginPath();x.moveTo(i*64,N);x.quadraticCurveTo(i*64+8,300,i*64+32,180+(i%3)*60);x.quadraticCurveTo(i*64+56,300,i*64+64,N);x.fill();}
- if(pattern==="dots")for(let i=0;i<8;i++){x.beginPath();x.arc(i*64+32,j*64+32,14,0,Math.PI*2);x.fill();}
+ if(pattern==="dots")for(let i=0;i<8;i++)for(let j=0;j<8;j++){x.beginPath();x.arc(i*64+32,j*64+32,14,0,Math.PI*2);x.fill();}
 
  // Neutral height and smooth panel roughness baselines.
  bx.fillStyle="#808080";bx.fillRect(0,0,N,N);
