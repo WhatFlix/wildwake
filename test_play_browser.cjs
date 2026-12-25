@@ -40,15 +40,6 @@ async function open(page,reply=()=>snapshot(),query=''){
  return {errors,asked};
 }
 const view=page=>page.evaluate(()=>window.SebKeysView.state());
-// Pause the page's clock a moment from now, so that only the test moves it from then on. The moment is read from the
-// page and then asked for, and on a busy machine it can have passed by the time it's asked for (CI's runners took more
-// than five seconds over it once): then it's read and asked for again.
-async function pauseSoon(page,ahead){
- for(let tries=0;;tries++){
-  try{await page.clock.pauseAt(await page.evaluate(ahead=>Date.now()+ahead,ahead));return;}
-  catch(e){if(tries>=5||!/fast-forward to the past/.test(String(e&&e.message)))throw e;}
- }
-}
 // A landing's moments, in seconds: the pilot is out this long after going through the beacon, and the ship is back up
 // this long after the pilot climbs aboard.
 const LAND_OUT=6.6,LAND_UP=6.1;
@@ -144,7 +135,7 @@ test('when the sky\'s picture never comes, the nebula stands in after eight seco
  // The wait is counted on the page's clock from the moment the scene is made, and that clock runs on with real time
  // unless paused. Starting a run takes a couple of seconds here and three times that on CI's runners, which used up the
  // eight seconds before the first look. So the clock is paused as soon as the page is up, and only this test moves it.
- await pauseSoon(page,100);
+ await page.clock.pauseAt(await page.evaluate(()=>Date.now()+100));
  await begin(page);await page.clock.fastForward(2000);await page.clock.runFor(100);
  expect((await view(page)).scene).toMatchObject({milkyWay:false,sky:false});
  // Skipped ahead, not drawn frame by frame: only the wait's own timer matters here.
@@ -362,6 +353,8 @@ test('the battle for a valley opens over the game while the run waits; turned ba
  allow(300000);
  await page.route(url=>url.origin==='http://seb.test'&&url.pathname==='/battle.html',route=>route.fulfill({contentType:'text/html',body:fs.readFileSync('battle.html','utf8')}));
  const {errors}=await open(page,()=>snapshot(),'?quality=phone');await begin(page);
+ // The page has no second frame till a battle opens: the rover's glide test fell over when it had one all the time.
+ expect(page.frames().length).toBe(1);
  let now=await goTo(page,6);expect(now.system.id).toBe('brindle');expect(now.worlds).toEqual({});
  // The shoal is dealt with (its own test plays it): the Hush are found to have landed.
  await page.evaluate(()=>{const r=window.SebKeysView.run.state;r.note=true;r.done['shoal:brindle']=true;r.offers=['battle'];});await page.clock.runFor(100);
@@ -386,6 +379,7 @@ test('the battle for a valley opens over the game while the run waits; turned ba
  // Turned back: nothing is won or lost, and the battle is still on offer.
  await page.locator('#keys-battle-back').click();await page.clock.runFor(100);
  now=await view(page);expect(now.fight).toBe(null);expect(now.battle.open).toBe(false);expect(now.paused).toBe(false);expect(now.worlds).toEqual({});
+ expect(page.frames().length).toBe(1);await expect(page.locator('#keys-battle-frame')).toHaveCount(0);
  await expect(page.locator('#keys-battle')).toBeHidden();await expect(page.locator('#keys-say')).toHaveText("You've turned back. The valley is still being fought over, and the battle waits.");
  await expect(page.locator('#keys-board')).toContainText('Battle for the valley');
  // Lost: the Hush hold the valley, it scores nothing, and the world offers the battle again.
@@ -978,7 +972,7 @@ test('with motion on, the view at the rover\'s wheel glides from behind it to it
  await page.locator('#keys-rover').click();let now=await until(page,s=>s.fight.rover.phase==='out'&&!!s.scene.ground.rover);await page.clock.runFor(500);
  // The page's clock runs on with real time unless paused, and on a busy machine the glide would finish while the test
  // clicks and reads; paused, only runFor moves it.
- await pauseSoon(page,5000);await page.clock.runFor(100);
+ await page.clock.pauseAt(await page.evaluate(()=>Date.now()+5000));await page.clock.runFor(100);
  now=await view(page);expect(now.scene.ground.rover.shows).toBe('behind');
  const flat=(e,r)=>Math.hypot(e.x-r.x,e.z-r.z);const behind=flat(now.scene.ground.eye,now.fight.rover);expect(behind).toBeGreaterThan(4);
  // A frame after the view changes, the camera is on its way: closer than it was, but not yet in the seat.
@@ -1669,7 +1663,7 @@ test('on a stormy world lightning lights a ring where it will strike, and a pilo
  // A ring lights on the ground where lightning will strike, on the radar too. Walked out of it, the pilot is clear when
  // the bolt comes down, the sky flashes, and the ground is left scorched. The bolt shows for a quarter of a second, so the
  // clock is paused till it's seen: running on in real time, a slow read could miss it whole.
- await pauseSoon(page,5000);
+ await page.clock.pauseAt(await page.evaluate(()=>Date.now()+5000));
  await strikeIn(page,2);now=await until(page,s=>s.fight.rings>0);
  expect(now.fight.rings).toBe(1);expect(now.scene.ground.strikes).toBe(1);expect(now.radar.rings).toBe(1);
  await expect(page.locator('#keys-say')).toHaveText('A ring on the ground: lightning will strike there. Get out of it.');

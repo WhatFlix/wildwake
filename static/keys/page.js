@@ -372,19 +372,22 @@ function take(kind){
 // A world won or lost (docs/BATTLES.md): the battle (battle.html) opens over the game in a frame of its own, and the run
 // waits. When it's over the frame says who won, and nothing else is taken from it: the rules decide what that's worth.
 // Turning back ends nothing, and the world offers the battle again. Which worlds are held or lost is kept on the device.
-const battleBox=el("keys-battle"),battleFrame=el("keys-battle-frame");let battleOpen=false,battleBehind=[];
+const battleBox=el("keys-battle");let battleFrame=null,battleOpen=false,battleBehind=[];
 const worldsKept=()=>{try{const w=JSON.parse(kept("worlds","{}"));return w&&typeof w==="object"?w:{};}catch(_){return {};}};
 function atBattle(e){
  if(!run||!battleBox||battleOpen)return;
  const sys=galaxy.systems[e.system];battleOpen=true;pause(true);
  el("keys-battle-title").textContent="The battle for "+sys.coin.name;
- battleFrame.src="battle.html?embed&seed="+encodeURIComponent(e.seed)+"&world="+encodeURIComponent(sys.coin.name);
+ // The frame exists only while a battle is open: a second frame on the page at other times would have a clock of its
+ // own for no reason (and the browser tests' clock, which drives every frame, fell out of step with it).
+ battleFrame=document.createElement("iframe");battleFrame.id="keys-battle-frame";battleFrame.title="The battle: command the Starherd on the ground";battleFrame.allow="gamepad";
+ battleFrame.src="battle.html?embed&seed="+encodeURIComponent(e.seed)+"&world="+encodeURIComponent(sys.coin.name);battleBox.append(battleFrame);
  battleBehind=[...battleBox.parentElement.children].filter(n=>n!==battleBox&&!n.inert);for(const n of battleBehind)n.inert=true;
  battleBox.hidden=false;pauseCard();battleFrame.focus({preventScroll:true});
 }
 function battleOver(ended){
  if(!battleOpen)return;
- for(const n of battleBehind)n.inert=false;battleBehind=[];battleBox.hidden=true;battleFrame.src="about:blank";battleOpen=false;
+ for(const n of battleBehind)n.inert=false;battleBehind=[];battleBox.hidden=true;battleFrame?.remove();battleFrame=null;battleOpen=false;
  // The run's ending happens outside a step, so its words are said here, as the heart's are.
  const e=ended?run.state.events.filter(x=>x.kind==="battled"||x.kind==="left"&&x.mission==="battle"):[];
  if(e.some(x=>x.kind==="battled"))keep("worlds",JSON.stringify(run.state.worlds));
@@ -392,7 +395,7 @@ function battleOver(ended){
 }
 // Only this page's own frame is listened to, and only for who won.
 addEventListener("message",ev=>{
- if(!battleOpen||!run||ev.source!==battleFrame.contentWindow||ev.origin!==location.origin)return;
+ if(!battleOpen||!run||!battleFrame||ev.source!==battleFrame.contentWindow||ev.origin!==location.origin)return;
  const d=ev.data;if(!d||d.type!=="wildwake-battle"||(d.winner!=="starherd"&&d.winner!=="hush"))return;
  battleOver(run.battleDone(d.winner));
 });
