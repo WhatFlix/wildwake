@@ -368,3 +368,5 @@ button.keys-tab::before{content:"";position:absolute;left:50%;top:50%;width:max(
 /* A controller's pick on the board of missions (static/keys/pad.js): □ takes it. */
 .keys-offer.is-picked{outline:2px solid rgba(125,235,232,.85);outline-offset:2px}
 
+/* The way to the battle preview (battle.html), under the start card's buttons. */
+.keys-battle-link{margin:10px 0 0;color:var(--text-2);font-size:.92rem}

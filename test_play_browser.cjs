@@ -186,7 +186,8 @@ test('a damaged ship vents sparks and vapour with motion on, and stays still at 
 });
 
 test('facing the star from the cockpit lights a solar glare across the canopy glass, turning away clears it, and reduced motion suppresses hull sparks',async({page})=>{
- allow(60000);
+ // On CI this takes 1.8 minutes of the 3 it had on a good run, and a slow runner went past them: it has 6 now.
+ allow(120000);
  const {errors}=await open(page,()=>snapshot(),'?quality=high');await begin(page);
  // Playwright runs with reduced motion by default: a damaged hull spawns no sparks or vapour.
  await page.evaluate(()=>{const r=window.SebKeysView.run.state;r.shields=1;r.safe=r.time+1.5;});
@@ -239,25 +240,28 @@ test('the hangar paints and draws all seven hull patterns without error: stripe,
 test('a world seen before is remembered: back in its system it is sharp at once, with nothing to bake',async({page})=>{
  // Two jumps drawn in the rich look are slow where there's no graphics card, so this has four minutes.
  allow(240000);
- const {errors}=await open(page,()=>snapshot(),'?quality=high');await begin(page);
+ // Drawn in the phone's look, whose maps are 256 across: the high look's two jumps took most of this test's time on
+ // CI's software renderer, and starved the tests running beside it.
+ const {errors}=await open(page,()=>snapshot(),'?quality=phone');await begin(page);
  // The first sight of the home world: a quick small bake, then the full one a few rows a frame.
  let now=await view(page);const home=now.system.index;
- expect(now.scene.world).toMatchObject({texSize:64,remembered:false});
- await until(page,s=>s.scene.world.texSize===512);
+ // (Its quick small bake first is the worlds test's to check: at this size the full one can be done before a first look.)
+ expect(now.scene.world).toMatchObject({remembered:false});
+ await until(page,s=>s.scene.world.texSize===256);
  // Out along a lane to the next system, whose world is new, and back again.
  const next=now.lanes.map(([a,b])=>a===home?b:b===home?a:null).find(n=>n!==null);
  now=await goTo(page,next);expect(now.scene.world).toMatchObject({remembered:false});
- await until(page,s=>s.scene.world.texSize===512);
+ await until(page,s=>s.scene.world.texSize===256);
  now=await goTo(page,home);
- expect(now.scene.world).toMatchObject({rich:true,texSize:512,remembered:true});
+ expect(now.scene.world).toMatchObject({rich:true,texSize:256,remembered:true});
  // A world left before it's sharp is finished afterwards. Put straight into a third system and straight back, its
  // world has had a frame or two; a second of frames at home later, it's remembered.
  const third=now.lanes.flat().find(n=>n!==home&&n!==next);
  const put=async i=>{await page.evaluate(i=>{window.SebKeysView.run.state.flight.system=i;},i);await page.clock.runFor(50);return view(page);};
  now=await put(third);expect(now.scene.world).toMatchObject({texSize:64,remembered:false});
- now=await put(home);expect(now.scene.world).toMatchObject({texSize:512,remembered:true});
+ now=await put(home);expect(now.scene.world).toMatchObject({texSize:256,remembered:true});
  await page.clock.runFor(1500);
- now=await put(third);expect(now.scene.world).toMatchObject({texSize:512,remembered:true});
+ now=await put(third);expect(now.scene.world).toMatchObject({texSize:256,remembered:true});
  expect(errors).toEqual([]);
 });
 
@@ -266,7 +270,9 @@ test('a world seen before is remembered: back in its system it is sharp at once,
 // its note's colour and is heard; all three notes heard is first contact made, which the story keeps.
 test('the uncharted system is quiet: its shoal of glass rings when struck, and hearing every note is first contact',async({page})=>{
  allow(300000);
- const {errors}=await open(page,()=>snapshot(),'?quality=high');await begin(page);
+ // The phone's look: the flight out to Brindle is three jumps, and drawn in the high look it was this file's slowest
+ // test on CI.
+ const {errors}=await open(page,()=>snapshot(),'?quality=phone');await begin(page);
  let now=await goTo(page,6);expect(now.system).toMatchObject({index:6,uncharted:true});expect(now.hush).toMatchObject({system:'brindle',note:false});
  await expect(page.locator('#keys-storm')).toHaveText('Uncharted: no one has read its weather. The radio is quiet here.');
  await expect(page.locator('#keys-board')).toContainText('The quiet');await expect(page.locator('#keys-board')).toContainText('ring 3 notes out of it');
