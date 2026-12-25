@@ -302,6 +302,49 @@ test('the uncharted system is quiet: its shoal of glass rings when struck, and h
  expect(errors).toEqual([]);
 });
 
+// The review of PR 12: the quiet system's weather comes back within a quarter-hour, and its shoal used to go with it.
+test('the quiet system is named as a run starts and marked on the map, and still offers its shoal when its weather comes back',async({page})=>{
+ allow(120000);
+ const {errors}=await open(page,n=>n?{...snapshot({brindle:{change_24h:2}}),fetched_at:new Date(2026,9,21,16,7).toISOString()}:snapshot());await begin(page);
+ await expect(page.locator('#keys-say')).toHaveText(/ The radio has gone quiet at Brindle: it's marked on the map\.$/);
+ const map=async()=>{await page.keyboard.press('m');await expect(page.locator('#keys-map')).toBeVisible();const shown=await page.evaluate(()=>window.SebKeysView.mapShown());
+  if(process.env.SHOTS)await page.screenshot({path:`${process.env.SHOTS}/${test.info().project.name}-hush-map.png`});await page.locator('#keys-map-close').click();return shown;};
+ // The line a screen reader is given is clipped, so the panel shows the name to everyone, and the map says it in words.
+ // On a wide screen it waits for the captain's message to go, as that sits right under the panel.
+ // On a phone it waits for the first steer, as the hint to drag sits right under the panel till then.
+ const line=page.locator('#keys-quiet'),comms=page.locator('#keys-comms');
+ if(page.viewportSize().width<=600){await expect(page.locator('#keys-drag')).toBeVisible();await expect(line).toBeHidden();}
+ await page.keyboard.press('ArrowLeft');await expect(page.locator('#keys-drag')).toBeHidden();
+ for(let i=0;i<60&&page.viewportSize().width>600&&await comms.isVisible();i++){await expect(line).toBeHidden();await page.clock.runFor(1000);}
+ expect(await smallTargets(page)).toEqual([]);await expect(line).toBeVisible();await expect(line).toHaveText('Radio quiet at Brindle: see the map.');
+ const box=await line.boundingBox();expect(box.height).toBeGreaterThan(10);expect(box.x+box.width).toBeLessThanOrEqual(page.viewportSize().width);
+ if(process.env.SHOTS)await page.screenshot({path:`${process.env.SHOTS}/${test.info().project.name}-hush-start.png`});
+ let shown=await map();expect(shown.quiet).toBe(6);await expect(page.locator('#keys-map .keys-map-foot p')).toContainText('where the radio has gone quiet: Brindle.');expect(shown.names.some(n=>n.i===6&&n.clear>0)).toBe(true);
+ let now=await goTo(page,6);expect(now.system.uncharted).toBe(true);expect(now.offers).toEqual(['shoal']);await expect(line).toBeHidden();
+ // Five minutes on, the weather is read again and Brindle's has come back. The radio is as quiet as it was.
+ await page.evaluate(()=>{const r=window.SebKeysView.run.state;r.safe=1e6;});await page.clock.fastForward(6*60*1000);
+ now=await until(page,s=>!s.system.uncharted);expect(now.system).toMatchObject({index:6,storm:'Breezy'});expect(now.offers[0]).toBe('shoal');expect(now.offers.length).toBeGreaterThan(1);
+ await expect(page.locator('#keys-storm')).toHaveText(/^Breezy · Stampede · wind force 2\.0\. The radio is quiet here\.$/);
+ await expect(page.locator('#keys-board')).toContainText('The quiet');expect((await map()).quiet).toBe(6);
+ await page.keyboard.press('1');now=await view(page);expect(now.fight).toMatchObject({kind:'shoal',first:true,bears:9});
+ expect(errors).toEqual([]);
+});
+
+// The second review of PR 14: on the smallest phone, the line made the panel push the compass over the crosshair on foot.
+test('the quiet system\'s line makes way for a mission, so on the smallest phone the compass stays clear of the crosshair on foot, and it comes back after',async({page})=>{
+ allow(60000);if(page.viewportSize().width<600)await page.setViewportSize({width:320,height:568});
+ const {errors}=await open(page);await begin(page);const line=page.locator('#keys-quiet');
+ await page.evaluate(()=>{document.getElementById('keys-comms').hidden=true;});await page.keyboard.press('ArrowLeft');await expect(line).toBeVisible();
+ await pressLand(page);await page.clock.runFor(100);await expect(line).toBeHidden();
+ await landOut(page);await page.clock.runFor(200);await expect(line).toBeHidden();
+ const compass=await page.locator('#keys-compass').boundingBox(),aim=await page.locator('#keys-aim').boundingBox();
+ expect(compass.y+compass.height).toBeLessThanOrEqual(aim.y);
+ // Back aboard and up: the mission is over, so the line is back.
+ await page.evaluate(()=>{const r=window.SebKeysView.run.state;r.fight.phase='up';r.fight.since=r.time;});
+ await landingAt(page,LAND_UP);await until(page,s=>!s.fight);await expect(line).toBeVisible();
+ expect(errors).toEqual([]);
+});
+
 test('arrow keys turn and W thrusts; T chooses the next system along a lane and J jumps there',async({page})=>{
  allow(60000);
  const {errors}=await open(page);await begin(page);
@@ -623,7 +666,7 @@ test('each system lists its missions: a salvage cracks open a wreck for pods for
  allow(90000);
  const {errors,asked}=await open(page);await begin(page);
  // The core is calm, so it offers a salvage, a recon or a landing. A tap or click on a button takes it.
- await expect(page.locator('#keys-say')).toHaveText(/^Arrived at the core: Corvane\. 3 missions here: Salvage, scan the anomalies or land and explore\. (Press 1, 2 or 3 to take one|Tap one below to take it)\.$/);
+ await expect(page.locator('#keys-say')).toHaveText(/^Arrived at the core: Corvane\. 3 missions here: Salvage, scan the anomalies or land and explore\. (Press 1, 2 or 3 to take one|Tap one below to take it)\. The radio has gone quiet at Brindle: it's marked on the map\.$/);
  await expect(page.locator('#keys-offers .keys-offer-name')).toHaveText(['Salvage','Scan the anomalies','Land and explore']);
  await expect(page.locator('#keys-offers .keys-offer-detail')).toHaveText(['3 seams to crack · 6 pods for the hangar','3 anomalies to scan in 75 seconds · 150 for all of them','3 caches to find · 150 for finding them all']);
  await page.locator('#keys-offers .keys-offer').first().click();

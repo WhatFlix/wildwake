@@ -1,5 +1,6 @@
-// The Hush in space (docs/PLAN.md, "The aliens: the Hush"; static/keys/fight.js and missions.js): one uncharted system a
-// run is quietened and offers the shoal. Their glass rings at one of three notes when the Taurus's light strikes it.
+// The Hush in space (docs/PLAN.md, "The aliens: the Hush"; static/keys/fight.js and missions.js): one system a run,
+// uncharted if there is one, is quietened and offers the shoal. Their glass rings at one of three notes when the
+// Taurus's light strikes it.
 // First contact is hearing every note; from then on a ringing shard struck again shatters and sets those near it
 // ringing. A shard's touch grows crystal that slows the ship; a darting one takes a shield. Pure and seeded.
 const test=require('node:test');const assert=require('node:assert/strict');
@@ -25,12 +26,13 @@ function ahead(run,note,dist=40,side=0){
 const away=run=>{const s=run.state.flight.ship;for(const b of run.state.fight.bears)if(!b.placed){Object.assign(calm(b),{x:s.x+400+b.id*9,y:s.y+300,z:s.z-400});b.fx=b.x;b.fy=b.y;b.fz=b.z;}};
 const shot=(run,seconds=1.2)=>{const e=steps(run,.05,{fire:true});return e.concat(steps(run,seconds));};
 
-test('one uncharted system a run is quietened, the same for the same seed, and only it offers the shoal',()=>{
+test('one system a run is quietened, an uncharted one first, the same for the same seed, and only it offers the shoal',()=>{
  const g=galaxy();assert.equal(Missions.hushWorld(g,77),'veil');assert.equal(Missions.hushWorld(g,77),Missions.hushWorld(g,77));
- // With every system read, nothing is uncharted and the Hush are nowhere.
- assert.equal(Missions.hushWorld(galaxy(2),77),null);
- // Never the pilot's home, even uncharted: it waits for its weather as before.
- assert.equal(Missions.hushWorld(g,77,'veil'),null);
+ // With every system read, one of those is quietened instead, but never the core. A galaxy of the core alone has none.
+ assert.equal(Missions.hushWorld(galaxy(2),77),'elthera');
+ assert.equal(Missions.hushWorld({systems:[g.systems[0]]},77),null);
+ // Never the pilot's home, even uncharted: another is picked.
+ assert.equal(Missions.hushWorld(g,77,'veil'),'elthera');
  assert.deepEqual(Fight.createRun({galaxy:g,seed:77,at:quiet(g),haul:{id:'veil',open:[]}}).state.offers,[]);
  const sys=g.systems[quiet(g)];assert.equal(sys.uncharted,true);
  assert.deepEqual(Missions.offers(sys,{hush:'veil'}),['shoal']);assert.deepEqual(Missions.offers(sys,{}),[]);
@@ -98,4 +100,34 @@ test('the shoal plays out the same for the same run, and splits into its schools
   const a=mean(0),c=mean(2);return Math.hypot(a.x-c.x,a.z-c.z);};
  steps(run,H.split.every-1);const together=spread();steps(run,H.split.every-1);const apart=spread();
  assert.ok(apart>together+10,`apart ${apart.toFixed(1)} against together ${together.toFixed(1)}`);
+});
+
+// The review of PR 12: World.own leaves a star uncharted for one quarter-hour, so the shoal used to vanish at the next
+// change in the weather. Played here on Wildwake's own galaxy, with the weather changing as the page changes it.
+const QUARTER=World.WEATHER_MS,NOON=Date.parse('2026-12-25T12:00:00Z');
+test('once a system is quietened it stays so for the whole run, whatever its weather does, till its shoal is done',()=>{
+ let charted=0;
+ for(let seed=1;seed<=60;seed++){
+  const at=NOON+seed*QUARTER;let g=World.build(World.own(at),seed);const id=Missions.hushWorld(g,seed);assert.ok(id,'seed '+seed);
+  const index=g.systems.findIndex(s=>s.id===id),run=Fight.createRun({galaxy:g,seed,at:index});assert.ok(run.state.offers.includes('shoal'));
+  for(let n=1;n<=4;n++){
+   g=World.shift(g,World.own(at+n*QUARTER)).galaxy;run.setGalaxy(g);if(!g.systems[index].uncharted)charted++;
+   assert.equal(run.state.hush,id);assert.ok(run.state.offers.includes('shoal'),`seed ${seed}, change ${n}`);
+   assert.deepEqual(g.systems.filter(s=>Missions.offers(s,{hush:run.state.hush}).includes('shoal')).map(s=>s.id),[id]);
+  }
+  assert.equal(run.take('shoal'),true);assert.equal(run.state.fight.kind,'shoal');
+ }
+ assert.ok(charted>200,'the weather did come back over most of them: '+charted);
+});
+
+test('every run has a quietened system: an uncharted one if there is any, and never the core, a quiet port or home',()=>{
+ let none=0;
+ for(let seed=1;seed<=300;seed++){
+  const g=World.build(World.own(NOON+seed*QUARTER),seed),open=g.systems.filter(s=>s.index!==0&&s.uncharted&&!s.port),id=Missions.hushWorld(g,seed),sys=g.systems.find(s=>s.id===id);
+  assert.ok(sys&&sys.index!==0&&!sys.port,'seed '+seed);if(open.length)assert.ok(sys.uncharted);else none++;
+  const other=Missions.hushWorld(g,seed,id);assert.ok(other&&other!==id);
+  // Home is where the carrier waits, too, once its freighter is done and there's no Long Haul to say so.
+  assert.notEqual(Fight.createRun({galaxy:g,seed,at:0,carrier:id}).state.hush,id);
+ }
+ assert.ok(none>0,'some of these runs start with nothing uncharted');
 });

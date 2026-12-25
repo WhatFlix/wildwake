@@ -94,7 +94,7 @@ const NOUN={heart:"flight to URSA's heart",whale:"evacuation",shoal:"shoal",stor
 // What a mission asks and pays, for its button on the board.
 function detail(kind,sys){
  if(kind==="heart")return Missions.MISSIONS.heart.gates+" lights out to URSA's heart · where the story ends";
- // The Hush's shoal, at a system with no weather to read: first contact till the note is known, then a shoal to break.
+ // The Hush's shoal, at the run's quietened system: first contact till the note is known, then a shoal to break.
  if(kind==="shoal"){const H=Missions.MISSIONS.shoal;return run&&run.state.note?count(H.shards.fight,"shard","shards")+" to shatter · "+figure(H.reward.fight)+" for the shoal":
   "Something is here · ring "+H.notes+" notes out of it · "+figure(H.reward.first);}
  if(kind==="whale"){const b=Missions.brief("whale",sys.storm.level);return b.people+" people to bring out · "+b.seconds+" seconds before it moves on";}
@@ -140,9 +140,10 @@ function seed(){return World.fromCode(new URLSearchParams(location.search).get("
 function read(){lastRead=Date.now();return World.own(Date.now());}
 
 // What the bar at the top says about the system you're in.
-function storyOf(sys){
+function storyOf(sys){return weatherOf(sys)+(run&&run.quiet()===sys.index?(/\.$/.test(weatherOf(sys))?"":".")+" The radio is quiet here.":"");}
+function weatherOf(sys){
  if(sys.port)return "Quiet port: a harbour the space weather never reaches.";
- if(sys.uncharted)return run&&run.state.hush===sys.id&&!run.state.done["shoal:"+sys.id]?"Uncharted: no one has read its weather. The radio is quiet here.":"Uncharted: no one has read its weather.";
+ if(sys.uncharted)return "Uncharted: no one has read its weather.";
  const size=Math.abs(sys.coin.change).toFixed(1),story=sys.flavour==="siege"?" · Bear siege":sys.flavour==="stampede"?" · Stampede":"";
  return sys.storm.name+story+" · wind force "+size;
 }
@@ -370,6 +371,13 @@ function hud(){
  // When the space weather was read is always on screen. The run's code is behind More.
  el("keys-source").textContent="Space weather, read "+when(galaxy.at)+".";
  el("keys-run").textContent="Run "+galaxy.code+".";
+ // Where the radio has gone quiet is on screen between missions, till the ship is there or its shoal is done. A mission
+ // under way needs the room: its line sits under this panel on a phone, and on foot the compass does. The map's words
+ // name it always.
+ const f=run.state.fight;
+ const hush=run.quiet(),hushName=hush===null?"":galaxy.systems[hush].coin.name,hushLine=el("keys-quiet");
+ hushLine.hidden=hush===null||hush===g.system||!!f;hushLine.textContent=hushLine.hidden?"":"Radio quiet at "+hushName+": see the map.";
+ el("keys-map-quiet").textContent=hushName&&": "+hushName;
  const t=g.jump?g.jump.to:g.target,jump=el("keys-jump");
  if(t===null||t===undefined){el("keys-target").textContent=phone?"Next system: tap Next, or a star a lane leads to.":"Next system: press T, or click a star a lane leads to.";jump.disabled=true;}
  else{const o=galaxy.systems[t];el("keys-target").textContent="Next: "+o.coin.name+" · "+(o.port?"Quiet port":o.uncharted?"Uncharted":o.storm.name);jump.disabled=!!g.jump;}
@@ -383,7 +391,7 @@ function hud(){
  if(docked){const word=run.state.deck?"Board":"Climb out";if(hatchButton.textContent!==word)hatchButton.textContent=word;
   const strong=!run.state.deck||run.atHatch();if(hatchButton.classList.contains("quiet")===strong)hatchButton.classList.toggle("quiet",!strong);}
  // While the ship is down the next system and the jump wait, so they make way for the valley; the radar stays.
- const f=run.state.fight,down=!!f&&f.kind==="land"&&f.phase!=="beacon",target=el("keys-target");
+ const down=!!f&&f.kind==="land"&&f.phase!=="beacon",target=el("keys-target");
  // On the ground, the rover's button has Next and Jump's place (static/keys/rover.js): Rover by the ship, Get out at its
  // wheel, Get in beside it.
  const word=roverWord(),roverButton=el("keys-rover"),showRover=down&&!!word,actions=el("keys-next").querySelector(".keys-next-actions");
@@ -1028,7 +1036,9 @@ function launch(s,same){
  story?.resume();story?.hear([{kind:"started"}]);
  const where=home.home&&!home.missing?"Home: "+galaxy.systems[home.index].coin.name+".":
   (home.missing?"Your home, "+home.home.name+", isn't in this galaxy, so you start at the core: ":"Arrived at the core: ")+galaxy.systems[0].coin.name+".";
- boardKey=null;say(where+(run.state.offers.length?" "+offersLine(run.state.offers):""));sound.play("arrive");
+ // Where the radio has gone quiet (the Hush, static/keys/missions.js), so the pilot knows to look: the map marks it too.
+ const quiet=run.quiet(),hushed=quiet===null?"":" The radio has gone quiet at "+galaxy.systems[quiet].coin.name+": it's marked on the map.";
+ boardKey=null;say(where+(run.state.offers.length?" "+offersLine(run.state.offers):"")+hushed);sound.play("arrive");
  hud();canvas.focus({preventScroll:true});last=0;if(!frame)frame=requestAnimationFrame(tick);
  setTimeout(()=>{if(sound.waiting()){const now=el("keys-say").textContent;if(!now.includes(SOUND_WAITS))say((now?now+" ":"")+SOUND_WAITS);}},600);
 }
@@ -1478,7 +1488,7 @@ window.SebKeysView={conversation:()=>conversation?.view()||null,home:()=>homes?h
    offers:[...r.offers],missions:r.missions,hold:{...r.salvage},
    pops:pops.filter(n=>!n.hidden).map(n=>n.textContent),marks:marks.filter(n=>!n.hidden).length,
    galaxy:{systems:galaxy.systems.length,lanes:galaxy.lanes.length,sectors:galaxy.sectors.map(s=>s.name)},lanes:galaxy.lanes,
-   hush:{system:r.hush,note:r.note,frost:+r.frost.toFixed(2)},
+   hush:{system:r.hush,at:run.quiet(),note:r.note,frost:+r.frost.toFixed(2)},
    system:{index:g.system,id:sys.id,name:sys.coin.name,storm:sys.storm&&sys.storm.name,uncharted:sys.uncharted,port:sys.port,flavour:sys.flavour,core:sys.core},
    target:g.target,jumping:!!g.jump,visited:g.visited.length,neighbours:World.neighbours(galaxy,g.system),
    ship:{x:g.ship.x,y:g.ship.y,z:g.ship.z,speed:g.ship.speed,yaw:g.ship.yaw,pitch:g.ship.pitch},

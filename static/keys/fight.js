@@ -230,7 +230,7 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
   // The system the Hush have quietened this run (missions.js, hushWorld); whether the pilot knows the note their glass
   // rings at (note: the story keeps it), so a ringing shard struck again shatters; and how long the crystal a shard
   // grew over the ship still slows it.
-  hush:Missions.hushWorld(galaxy,seed,tidyHaul(haul)?.id||null),note:note===true,frost:0,
+  hush:Missions.hushWorld(galaxy,seed,tidyHaul(haul)?.id||(typeof carrier==="string"?carrier:null)),note:note===true,frost:0,
   carrier:typeof carrier==="string"&&/^[a-z0-9][a-z0-9._-]{0,79}$/i.test(carrier)?carrier:null,dock:null,docked:false,
   // Out on the carrier's hangar deck (static/keys/deck.js), the pilot walking about it; and whether Fire was held at the
   // last step, so it takes a fresh press to use a station (getting out and back in is the hatch's own button).
@@ -1594,7 +1594,9 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
   if(!r.fight&&!r.flight.jump)offerHere();
  }
  dockHere();offerHere();
- return {state:r,step,jump,take,setGalaxy,flight,target:flight.target,nextTarget:flight.nextTarget,lockOn,cutterOn,defended,outpostsFull,
+ // The system the Hush hold quiet now, by its place in the galaxy: null with none, or once its shoal is done.
+ const quiet=()=>{const i=r.hush===null||r.done["shoal:"+r.hush]?-1:systems().findIndex(s=>s.id===r.hush);return i<0?null:i;};
+ return {state:r,step,jump,take,setGalaxy,quiet,flight,target:flight.target,nextTarget:flight.nextTarget,lockOn,cutterOn,defended,outpostsFull,
   // How much of a world's own resource is banked, as the device keeps it now: after a landing collects its mine, or the
   // hangar spends some. It pays for the deeper drill.
   setStock:(id,n)=>{if(!Object.prototype.hasOwnProperty.call(r.tiers,id))return;r.tiers={...r.tiers,[id]:{...r.tiers[id],stock:tidyStock(n)}};

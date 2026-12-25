@@ -16,14 +16,15 @@
 // lane leads to chooses it.
 //
 // Both only read the run. Storms show as cyan rings whichever way a coin moved, and an uncharted system's ring is
-// grey-violet, as in the 3D galaxy, so nothing here wears the gain or loss colours.
+// grey-violet, as in the 3D galaxy, so nothing here wears the gain or loss colours. The system the Hush have quietened
+// has a pale pink diamond round it, and its name, till its shoal is done.
 const World=window.SebKeysWorld;
 const TAU=Math.PI*2;
 const INK={rim:"rgba(207,227,255,.22)",ring:"rgba(207,227,255,.08)",ship:"#f2f6ff",star:"#fff4e0",world:"rgba(170,200,235,.75)",
  bear:"#d9b28a",locked:"#5dff9a",part:"#7debe8",paint:"#b49cff",gate:"rgba(125,235,232,.45)",next:"#bff6ff",eye:"#e8f6ff",
  lane:"rgba(125,235,232,.16)",near:"rgba(125,235,232,.42)",chosen:"#bff6ff",storm:"#7debe8",lost:"#9a94b8",dot:"rgba(242,237,228,.85)",
  wreck:"rgba(217,207,184,.7)",seam:"#fff1d6",rare:"#f4f1e8",mother:"rgba(201,165,133,.72)",energy:"#ffc27a",core:"#ffd9a0",bolt:"#ffb35c",
- text:"rgba(242,237,228,.92)",muted:"rgba(207,200,187,.72)",buried:"#ffd76a",strike:"#ffb35c",cell:"#ff9ae0"};
+ text:"rgba(242,237,228,.92)",muted:"rgba(207,200,187,.72)",buried:"#ffd76a",strike:"#ffb35c",cell:"#ff9ae0",hush:"#ffd0f2"};
 // How far the radar sees, in the game's units: enough for a fight round a world and a salvage's pods; and on the
 // ground, in metres, most of the valley's floor.
 const RANGE=200,GROUND=160;
@@ -161,26 +162,27 @@ export function createGalaxyMap(canvas){
   for(const o of systems){minX=Math.min(minX,o.x);maxX=Math.max(maxX,o.x);minZ=Math.min(minZ,o.z);maxZ=Math.max(maxZ,o.z);}
   const k=Math.min((w-pad*2)/Math.max(1,maxX-minX),(h-pad*2)/Math.max(1,maxZ-minZ)),ox=(w-(maxX-minX)*k)/2,oz=(h-(maxZ-minZ)*k)/2;
   const at=p=>({x:ox+(p.x-minX)*k,y:oz+(p.z-minZ)*k});
-  const near=new Set(g.jump?[]:World.neighbours(g.galaxy,g.system)),chosen=g.jump?g.jump.to:g.target;
+  const near=new Set(g.jump?[]:World.neighbours(g.galaxy,g.system)),chosen=g.jump?g.jump.to:g.target,quiet=run.quiet();
   for(const [a,b] of g.galaxy.lanes){
    const p=at(systems[a]),q=at(systems[b]),from=a===g.system||b===g.system,to=from&&(a===chosen||b===chosen);
    x.strokeStyle=to?INK.chosen:from?INK.near:INK.lane;x.lineWidth=to?2:from?1.4:1;x.beginPath();x.moveTo(p.x,p.y);x.lineTo(q.x,q.y);x.stroke();
   }
-  shown={systems:systems.length,labels:0,names:[]};
+  shown={systems:systems.length,labels:0,names:[],quiet};
   placed=systems.map((o,i)=>{
    const p=at(o),r=1.6+o.star.size*.22;
    if(!o.port&&o.storm&&o.storm.level>0){x.globalAlpha=.25+.15*o.storm.level;ring(x,p.x,p.y,r+3+o.storm.level,INK.storm,1.2);x.globalAlpha=1;}
    else if(o.uncharted&&!o.port)ring(x,p.x,p.y,r+3.5,INK.lost,1.2);
    dot(x,p.x,p.y,r,i===g.system?INK.ship:INK.dot);
    if(i===chosen)ring(x,p.x,p.y,r+7,INK.chosen,1.6);
+   if(i===quiet){const d=r+9;x.strokeStyle=INK.hush;x.lineWidth=1.8;x.beginPath();x.moveTo(p.x,p.y-d);x.lineTo(p.x+d,p.y);x.lineTo(p.x,p.y+d);x.lineTo(p.x-d,p.y);x.closePath();x.stroke();}
    return {i,x:p.x,y:p.y,mark:r};
   });
   // Names for where the ship is, the systems the lanes lead to and the one chosen; the rest go unnamed so the map reads.
   // A name that would run off the right edge goes on the star's left.
   x.font="600 12px "+(getComputedStyle(canvas).fontFamily||"system-ui, sans-serif");x.textBaseline="middle";
   for(const {i,x:px,y:py,mark} of placed){
-   if(i!==g.system&&!near.has(i)&&i!==chosen)continue;
-   const name=systems[i].coin.name,gap=9,left=px+gap+x.measureText(name).width>w-4;
+   if(i!==g.system&&!near.has(i)&&i!==chosen&&i!==quiet)continue;
+   const name=systems[i].coin.name,gap=i===quiet?mark+12:9,left=px+gap+x.measureText(name).width>w-4;
    x.textAlign=left?"right":"left";x.fillStyle=i===chosen?INK.chosen:i===g.system?INK.text:INK.muted;x.fillText(name,left?px-gap:px+gap,py);shown.labels++;
    // For the page's tests: how far the name starts from the edge of its star's mark.
    shown.names.push({i,clear:gap-mark});

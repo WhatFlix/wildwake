@@ -40,6 +40,7 @@ button.keys-more{flex:none;min-height:30px;padding:3px 10px;border-radius:999px;
 .keys-details p{margin:0}
 .keys-age{font-size:12.5px;color:var(--text-2)}
 .keys-source{margin:2px 0 0;font-size:12px;color:var(--muted)}
+.keys-quiet{margin:2px 0 0;font-size:12px;color:#ffd0f2}
 .keys-run{font-size:12px;color:var(--muted)}
 .keys-side{display:flex;gap:8px;align-items:flex-start;flex:none}
 /* The points only show; a tap on a star behind them, or between the buttons, still reaches the star. */
@@ -244,6 +245,8 @@ button.keys-more::before,.keys-actions button::before,.keys-actions .keys-leave:
  .keys-drag{bottom:auto;top:calc(172px + env(safe-area-inset-top))}
  /* While the system's details or the mission line are showing, the hint makes way for them. */
  .keys-stage:has(#keys-details:not([hidden])) .keys-drag,.keys-stage:has(#keys-fight:not([hidden])) .keys-drag{display:none}
+ /* The quiet system's line makes way for the hint, which sits just under the panel, till the pilot first steers. */
+ .keys-stage:has(#keys-drag:not([hidden])) .keys-quiet{display:none}
 }
 /* The smallest phones: the system's name a size down, More a little slimmer, and the panel's left edge and the gap to
    the buttons a little narrower, so the name stays whole beside More with room to spare where a phone draws its letters
@@ -302,6 +305,10 @@ button.keys-more::before,.keys-actions button::before,.keys-actions .keys-leave:
 .keys-paused{z-index:3}
 /* On a phone held upright it's said only while the run is paused or over, so it sits at the foot of the screen. */
 @media(max-width:600px){.keys-comms{top:auto;bottom:calc(12px + env(safe-area-inset-bottom));right:max(12px,env(safe-area-inset-right));max-width:none}}
+/* The quiet system's line waits while a mission's line shows, as that's placed by how tall this panel is, its result just
+   after a mission too; and beside a wide screen's story message, so the panel's close above it stays clear. */
+.keys-hud:has(#keys-fight:not([hidden])) .keys-quiet{display:none}
+@media(min-width:601px){body:has(#keys-comms:not([hidden]):not(.is-tucked)) .keys-quiet{display:none}}
 .keys-comms-name{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .keys-comms-face svg,.keys-line svg,.keys-logbook-cast svg{flex:none;border-radius:50%}
 .keys-new{margin-left:4px;padding:1px 6px;border-radius:8px;background:var(--gold);color:var(--on-gold);font-size:11px}

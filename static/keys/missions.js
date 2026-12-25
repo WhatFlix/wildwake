@@ -13,7 +13,8 @@
 // - tempest ones offer a defence, a storm run and a raid;
 // - a system whose storm grew when the weather changed offers a bonus defence;
 // - home offers the Long Haul, its freighter, till its last seam is open, whatever its weather, a quiet port too.
-// Quiet ports and uncharted systems offer none: a move that couldn't be read is never treated as calm.
+// - the system the Hush have quietened offers their shoal till it's done, whatever its weather.
+// Otherwise quiet ports and uncharted systems offer none: a move that couldn't be read is never treated as calm.
 (function(root){
 "use strict";
 const World=typeof module!=="undefined"?require("./world.js"):root.SebKeysWorld;
@@ -52,8 +53,8 @@ const MISSIONS={
  // take them, and before the Whale moves on, taking everyone left. It's never destroyed. The reward is shared out by the
  // people brought out, for each storm level, as a salvage's is.
  whale:{name:"The Whale",harvesters:5,hits:6,pods:2,bears:{1:3,2:4,3:5,4:6},seconds:75,reward:400,perLevel:150},
- // The quiet (docs/PLAN.md, "The aliens: the Hush"): a shoal of the Hush's glass shards, at one uncharted system a run,
- // picked from the run's seed. Their glass rings when the Taurus's light strikes it, each shard at one of three notes.
+ // The quiet (docs/PLAN.md, "The aliens: the Hush"): a shoal of the Hush's glass shards, at one system a run, an uncharted
+ // one when there is one (hushWorld). Their glass rings when the Taurus's light strikes it, each shard at one of three notes.
  // First contact: ring a shard of every note and the frequency is learned (the story keeps it). From then on a shard
  // struck again while it rings shatters, and sets those near it ringing; the shoal broken pays the reward.
  // A shard that touches the ship grows crystal over it, which slows it for a few seconds; one that darts takes a shield.
@@ -106,8 +107,8 @@ function offers(sys,{decided={},done={},bonus={},haul=null,stormLanding=false,wh
  const out=heart===true&&sys.core&&!done["heart:"+sys.id]?["heart"]:[];
  if(typeof whale==="string"&&sys.id===whale&&sys.storm&&!sys.port&&!sys.uncharted&&!done["whale:"+sys.id])out.push("whale");
  if(typeof haul==="string"&&sys.id===haul&&sys.storm&&!sys.uncharted&&!done["haul:"+sys.id])out.push("haul");
- // The quietened system offers the shoal, uncharted as it is, till it's done (hush: that system's exact id).
- if(typeof hush==="string"&&sys.id===hush&&sys.uncharted&&!sys.port&&!done["shoal:"+sys.id])out.push("shoal");
+ // The quietened system offers the shoal, whatever its weather has done since, till it's done (hush: its exact id).
+ if(typeof hush==="string"&&sys.id===hush&&!sys.port&&!done["shoal:"+sys.id])out.push("shoal");
  if(sys.port||sys.uncharted||!sys.storm)return out;
  const level=sys.storm.level;
  for(const kind of ORDER){
@@ -244,11 +245,13 @@ function whale(sys,seed,others=[]){
 // The Whale's world for a run: from the run's seed alone, among every world but the core, a quiet port or an uncharted
 // one, so which world it visits never comes from which way any coin moved, or how far (Codex on #430): a calm world can
 // have it too. Null with none.
-// The system the Hush have quietened this run: an uncharted one, from the run's seed alone, and never the pilot's home
-// (home: its exact id), which waits for its weather as it always has. A galaxy with none uncharted has none.
+// The system the Hush have quietened this run, picked once, as it starts: by the run's seed among those uncharted
+// then, or with none uncharted among the rest. Never the core, a quiet port or the pilot's home (home: its exact id).
+// It stays quietened as the weather changes: a star is uncharted for only a quarter-hour at a time (world.js, own).
+// Null with nowhere to be.
 function hushWorld(galaxy,seed,home=null){
- const list=(galaxy&&Array.isArray(galaxy.systems)?galaxy.systems:[]).filter(s=>s.index!==0&&s.uncharted&&!s.port&&s.id!==home);
- if(!list.length)return null;
+ const all=(galaxy&&Array.isArray(galaxy.systems)?galaxy.systems:[]).filter(s=>s.index!==0&&!s.port&&s.id!==home),lost=all.filter(s=>s.uncharted);
+ const list=lost.length?lost:all;if(!list.length)return null;
  return list[Math.floor(World.random(World.hash("hush:"+(seed>>>0)))()*list.length)].id;
 }
 function whaleWorld(galaxy,seed){
