@@ -16,16 +16,17 @@ const SPEEDS=[1,2,4];
 // How much of the field the opening view takes in from side to side: the Starherd's line and a little to spare.
 const LINE=330;
 
+// The battle the address asks for, if it asks for one; and a new one, never the one just played.
+function askedSeed(){const asked=Number(new URLSearchParams(location.search).get("seed"));return Number.isInteger(asked)&&asked>0?asked>>>0:0;}
 function freshSeed(){
- const asked=Number(new URLSearchParams(location.search).get("seed"));if(Number.isInteger(asked)&&asked>0)return asked>>>0;
- try{const a=new Uint32Array(1);crypto.getRandomValues(a);if(a[0])return a[0];}catch(_){}
- return (Date.now()>>>0)||1;
+ let n=0;try{const a=new Uint32Array(1);crypto.getRandomValues(a);n=a[0];}catch(_){n=Date.now()>>>0;}
+ return n&&n!==seed?n:((seed||0)+1)>>>0||1;
 }
 let scene=null;
 try{scene=createBattleScene(canvas,{still});}catch(_){el("battle-failed").hidden=false;}
-let battle,camera,seed,paused=false,speed=0,selected=null,last=null,clock=0,said="",moved=false;
+let battle,camera,places,seed,paused=false,speed=0,selected=null,last=null,clock=0,said="",moved=false;
 function start(s){
- seed=s;battle=Battle.createBattle({seed});camera=View.createCamera();
+ seed=s;battle=Battle.createBattle({seed});camera=View.createCamera();places=View.createPlaces();places.sync(battle);
  // The opening view takes in the Starherd's whole line where the screen is wide enough to.
  camera.fit(LINE,(canvas.clientWidth||1)/(canvas.clientHeight||1));selected=null;clock=0;last=null;paused=false;
  el("battle-over").hidden=true;el("battle-unit").hidden=true;el("battle-pause").setAttribute("aria-pressed","false");el("battle-pause").textContent="Pause";
@@ -81,17 +82,17 @@ function frame(now){
  if(!paused&&!battle.state.ended){
   // The rules step in tenths of a second whatever the frame rate, so the same battle always plays out the same.
   let span=dt*SPEEDS[speed];clock+=span;
-  while(span>1e-9){const step=Math.min(Battle.TICK,span);View.standingPlan(battle);battle.step(step);tell(battle.state.events);span-=step;}
+  while(span>1e-9){const step=Math.min(Battle.TICK,span);View.standingPlan(battle);battle.step(step);places.sync(battle);tell(battle.state.events);span-=step;}
  }
- hud();
- if(scene)scene.draw(battle,camera,{time:still?0:clock,selected});
+ hud();places.sync(battle);
+ if(scene)scene.draw(battle,camera,{places,time:still?0:clock,selected});
 }
 function pause(on){
  paused=on;el("battle-pause").setAttribute("aria-pressed",String(on));el("battle-pause").textContent=on?"Resume":"Pause";
 }
 el("battle-pause").addEventListener("click",()=>pause(!paused));
 el("battle-speed").addEventListener("click",()=>{speed=(speed+1)%SPEEDS.length;el("battle-speed").textContent="Speed "+SPEEDS[speed]+"×";});
-el("battle-again").addEventListener("click",()=>{start(freshSeed()===seed?seed+1:freshSeed());canvas.focus({preventScroll:true});});
+el("battle-again").addEventListener("click",()=>{start(freshSeed());canvas.focus({preventScroll:true});});
 el("battle-unit-close").addEventListener("click",()=>{selected=null;hud();canvas.focus({preventScroll:true});});
 // The view's buttons work held down, by pointer or by keyboard.
 for(const [id,key] of [["battle-turn-left","turnLeft"],["battle-turn-right","turnRight"],["battle-closer","closer"],["battle-further","further"]]){
@@ -103,6 +104,8 @@ for(const [id,key] of [["battle-turn-left","turnLeft"],["battle-turn-right","tur
 }
 const KEYS={ArrowLeft:"left",a:"left",ArrowRight:"right",d:"right",ArrowUp:"up",w:"up",ArrowDown:"down",s:"down",q:"turnLeft",e:"turnRight","+":"closer","=":"closer","-":"further","_":"further"};
 addEventListener("keydown",e=>{
+ // With Ctrl, Cmd or Alt it's the browser's own shortcut (making the page bigger, saving it), not the game's.
+ if(e.ctrlKey||e.metaKey||e.altKey)return;
  if(e.target instanceof HTMLButtonElement&&(e.key===" "||e.key==="Enter"))return;
  const k=KEYS[e.key.length===1?e.key.toLowerCase():e.key];
  if(k){held.add(k);e.preventDefault();}
@@ -129,14 +132,14 @@ const lift=e=>{
  const f=fingers.get(e.pointerId);fingers.delete(e.pointerId);pinch=null;
  if(!f||!scene||travelled>8||e.type!=="pointerup")return;
  const r=canvas.getBoundingClientRect(),at=scene.groundAt((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height);
- const u=at?View.unitAt(battle.state.units,at.x,at.z):null;selected=u?u.id:null;hud();
+ const u=at?View.unitAt(battle.state.units.map(places.at),at.x,at.z):null;selected=u?u.id:null;hud();
 };
 canvas.addEventListener("pointerup",lift);canvas.addEventListener("pointercancel",lift);
 canvas.addEventListener("wheel",e=>{if(!camera)return;e.preventDefault();camera.zoom(Math.exp(Math.max(-1,Math.min(1,e.deltaY/400))));},{passive:false});
 addEventListener("resize",()=>scene&&scene.resize());
 document.addEventListener("visibilitychange",()=>{last=null;});
 
-start(freshSeed());
+start(askedSeed()||freshSeed());
 requestAnimationFrame(frame);
 // For the tests, and for looking: what the page is showing.
 window.SebBattleView={
