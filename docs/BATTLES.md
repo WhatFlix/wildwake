@@ -207,5 +207,5 @@ frame, from its own origin. What a win is worth is the rules' to say (`fight.js`
 **Tests.** `test_keys_battle_mission.cjs` (the offer, the wait, held and lost, the next run) and a browser test in
 `test_play_browser.cjs` that turns back, loses and then wins Brindle's valley.
 
-**What waits** (step 10, the campaign): held and contested worlds on the galaxy map, what holding a world gives, and
-the Hush taking worlds of their own accord.
+**What came next** (step 10): the campaign, in `docs/WILDWAKE.md`: the worlds on the galaxy map, what holding one
+gives, and the Hush coming down on a world of their own accord.

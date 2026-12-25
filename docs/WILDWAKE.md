@@ -2600,6 +2600,39 @@ Nothing is read or sent. The shards are drawn only where they are; with reduced 
 about URSA that the turn leads to.
 
 
+### The campaign (docs/PLAN.md, step 10, first part)
+
+Seb asked for the campaign on 25 December 2026. This first part puts the war on the galaxy map and gives the worlds
+won and lost (docs/BATTLES.md, "A world won or lost") something to mean. The acts in the logbook are the second part.
+
+**The Hush come down of their own accord.** Once they've arrived (the pilot knows their note, from the chapter *The
+quiet*), each run the Hush come down on one more world, from the run's seed. They spread from what they have: a world a
+lane away from one they hold, or from the system they've quietened, comes first. Never the core, a quiet port, the
+pilot's home, the quietened system itself, or a world already held or lost. That world offers **Battle for the valley**
+from the start of the run. Left unfought, nothing is lost: the Hush come down somewhere again next run.
+
+**What holding a world gives.** A world the Starherd hold is friendly ground: its crews mend one shield each time the
+ship arrives there. (A quiet port still mends them all.)
+
+**On the galaxy map.** Each is a different shape as well as a different colour, each is named on the map, and the
+words under the map list them:
+
+| Mark | Means |
+|---|---|
+| A sea-teal pennant above the star | The Starherd hold its valley |
+| A violet splinter above the star | The Hush hold its valley |
+| Two crossed strokes in sand beside the star | A valley is being fought over: a battle is on offer there now |
+
+A valley is being fought over where the Hush hold a world, where they've come down this run, and at the quietened
+system once its shoal is done.
+
+**Rules it keeps.** Seeded like everything else: the same run has the Hush come down on the same world. Nothing is
+read or sent; what's held and lost is kept on this device only.
+
+**What waits.** The acts in the logbook (acts 1 and 2); the Hush taking a world that's left unfought; bigger battles
+for worlds that matter more; and the campaign's end.
+
+
 ## Who does what
 
 See `AGENTS.md`.

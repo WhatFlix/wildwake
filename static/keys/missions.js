@@ -106,7 +106,7 @@ const along=(p,d,k)=>({x:p.x+d.x*k,y:p.y+d.y*k,z:p.z+d.z*k});
 // A ship whose launch fitting allows storm landings (static/keys/parts.js: the heat shield) is offered a landing on
 // severe and tempest worlds too.
 // heart: whether the story has reached the argument with no choice made yet, so the core offers the flight to URSA.
-function offers(sys,{decided={},done={},bonus={},haul=null,stormLanding=false,whale=null,heart=false,hush=null,worlds={}}={}){
+function offers(sys,{decided={},done={},bonus={},haul=null,stormLanding=false,whale=null,heart=false,hush=null,worlds={},contested=null}={}){
  if(!sys)return [];
  const out=heart===true&&sys.core&&!done["heart:"+sys.id]?["heart"]:[];
  if(typeof whale==="string"&&sys.id===whale&&sys.storm&&!sys.port&&!sys.uncharted&&!done["whale:"+sys.id])out.push("whale");
@@ -116,7 +116,10 @@ function offers(sys,{decided={},done={},bonus={},haul=null,stormLanding=false,wh
  // The battle for its valley: where the Hush have landed (the quietened system, its shoal done), and on any world they
  // hold from a battle lost before (worlds: each world's id, "held" or "lost"). Never on a world already held.
  const fought=worlds&&Object.prototype.hasOwnProperty.call(worlds,sys.id)?worlds[sys.id]:null;
- if(!sys.port&&!done["battle:"+sys.id]&&fought!=="held"&&(fought==="lost"||typeof hush==="string"&&sys.id===hush&&done["shoal:"+sys.id]===true))out.push("battle");
+ // And on the world they've come down on of their own accord this run (contested: its exact id; the campaign,
+ // docs/WILDWAKE.md).
+ if(!sys.port&&!done["battle:"+sys.id]&&fought!=="held"&&(fought==="lost"||typeof contested==="string"&&sys.id===contested||
+  typeof hush==="string"&&sys.id===hush&&done["shoal:"+sys.id]===true))out.push("battle");
  if(sys.port||sys.uncharted||!sys.storm)return out;
  const level=sys.storm.level;
  for(const kind of ORDER){
@@ -262,6 +265,18 @@ function hushWorld(galaxy,seed,home=null){
  const list=lost.length?lost:all;if(!list.length)return null;
  return list[Math.floor(World.random(World.hash("hush:"+(seed>>>0)))()*list.length)].id;
 }
+// The campaign (docs/WILDWAKE.md, "The campaign"): once the Hush have arrived, each run they come down on one more
+// world of their own accord, from the run's seed. They spread from what they have: a world a lane away from one they
+// hold, or from the system they've quietened, comes first; with none of those, any world will do. Never the core, a
+// quiet port, the pilot's home, the quietened system itself, or a world already held or lost.
+function contestedWorld(galaxy,seed,{home=null,hush=null,worlds={}}={}){
+ const systems=galaxy&&Array.isArray(galaxy.systems)?galaxy.systems:[],has=id=>Object.prototype.hasOwnProperty.call(worlds||{},id);
+ const open=systems.filter(s=>s.index!==0&&!s.port&&s.id!==home&&s.id!==hush&&!has(s.id));
+ if(!open.length)return null;
+ const theirs=new Set(systems.filter(s=>s.id===hush||has(s.id)&&worlds[s.id]==="lost").map(s=>s.index));
+ const beside=open.filter(s=>World.neighbours(galaxy,s.index).some(i=>theirs.has(i))),list=beside.length?beside:open;
+ return list[Math.floor(World.random(World.hash("contested:"+(seed>>>0)))()*list.length)].id;
+}
 function whaleWorld(galaxy,seed){
  const list=(galaxy&&Array.isArray(galaxy.systems)?galaxy.systems:[]).filter(s=>s.index!==0&&s.storm&&!s.port&&!s.uncharted);
  if(!list.length)return null;
@@ -337,7 +352,7 @@ function heart(core){
  const end=along(start,dir,M.spacing*(M.gates-1)+M.depth);
  return {gates,heart:{x:end.x,y:end.y,z:end.z,r:M.heart}};
 }
-const api={MISSIONS,ORDER,heart,convoy,convoyAt,anomalies,WRECK,WHALE,MOTHER,BEACON,CARRIER,carrier,offers,brief,course,wreck,longHaul,whale,whaleWorld,hushWorld,mothership,beacon};
+const api={MISSIONS,ORDER,heart,convoy,convoyAt,anomalies,WRECK,WHALE,MOTHER,BEACON,CARRIER,carrier,offers,brief,course,wreck,longHaul,whale,whaleWorld,hushWorld,contestedWorld,mothership,beacon};
 if(typeof module!=="undefined")module.exports=api;
 root.SebKeysMissions=api;
 })(typeof window!=="undefined"?window:globalThis);

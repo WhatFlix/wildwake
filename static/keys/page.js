@@ -417,6 +417,12 @@ function hud(){
  const hush=run.quiet(),hushName=hush===null?"":galaxy.systems[hush].coin.name,hushLine=el("keys-quiet");
  hushLine.hidden=hush===null||hush===g.system||!!f;hushLine.textContent=hushLine.hidden?"":"Radio quiet at "+hushName+": see the map.";
  el("keys-map-quiet").textContent=hushName&&": "+hushName;
+ // The campaign, in words under the map: who holds which valleys, and where a battle is being fought.
+ {const c=run.campaign(),names=list=>list.map(i=>galaxy.systems[i].coin.name).join(", "),parts=[];
+  if(c.held.length)parts.push("A teal pennant is a world the Starherd hold: "+names(c.held)+".");
+  if(c.lost.length)parts.push("A violet splinter is one the Hush hold: "+names(c.lost)+".");
+  if(c.contested.length)parts.push("Crossed strokes are where a valley is being fought over: "+names(c.contested)+".");
+  el("keys-map-campaign").textContent=parts.length?" "+parts.join(" "):"";}
  const t=g.jump?g.jump.to:g.target,jump=el("keys-jump");
  if(t===null||t===undefined){el("keys-target").textContent=phone?"Next system: tap Next, or a star a lane leads to.":"Next system: press T, or click a star a lane leads to.";jump.disabled=true;}
  else{const o=galaxy.systems[t];el("keys-target").textContent="Next: "+o.coin.name+" · "+(o.port?"Quiet port":o.uncharted?"Uncharted":o.storm.name);jump.disabled=!!g.jump;}
@@ -997,6 +1003,7 @@ function tell(events){
   else if(e.kind==="overrun")out.push(e.mission==="bonus"?"The bears overran this world. The bonus defence is lost.":"The bears overran this world. They hold it for the rest of this run.");
   else if(e.kind==="defended")out.push((e.mission==="bonus"?"Bonus defence won: ":"World defended: ")+points(e.bonus)+(e.shield?", and a shield back.":"."));
   else if(e.kind==="hit"&&e.shields>0)out.push((e.by==="bolt"?"A bolt hit the ship.":e.by==="blast"?"The blast caught the ship.":e.by==="lightning"?"Lightning struck you.":e.by==="lance"?"A shard went through the shields like light.":e.by==="bear"?"A bear caught you.":"A bear hit the ship.")+" Shields "+e.shields+" of 3.");
+  else if(e.kind==="repaired"&&e.by==="held")out.push("The Starherd hold "+galaxy.systems[e.system].coin.name+", and its ground crews have mended a shield: "+e.shields+" of 3.");
   else if(e.kind==="repaired")out.push(e.by==="bay"?"Your outpost's repair bay mended a shield: "+e.shields+" of 3.":"The quiet port repaired your shields: 3 of 3.");
  }
  if(out.length)say(out.join(" ").replace(/\.\./g,"."));
@@ -1530,7 +1537,7 @@ window.SebKeysView={conversation:()=>conversation?.view()||null,home:()=>homes?h
    offers:[...r.offers],missions:r.missions,hold:{...r.salvage},
    pops:pops.filter(n=>!n.hidden).map(n=>n.textContent),marks:marks.filter(n=>!n.hidden).length,
    galaxy:{systems:galaxy.systems.length,lanes:galaxy.lanes.length,sectors:galaxy.sectors.map(s=>s.name)},lanes:galaxy.lanes,
-   worlds:{...r.worlds},battle:{open:battleOpen},
+   worlds:{...r.worlds},battle:{open:battleOpen},campaign:run.campaign(),contested:r.contested,
    hush:{system:r.hush,at:run.quiet(),note:r.note,frost:+r.frost.toFixed(2)},
    system:{index:g.system,id:sys.id,name:sys.coin.name,storm:sys.storm&&sys.storm.name,uncharted:sys.uncharted,port:sys.port,flavour:sys.flavour,core:sys.core},
    target:g.target,jumping:!!g.jump,visited:g.visited.length,neighbours:World.neighbours(galaxy,g.system),
