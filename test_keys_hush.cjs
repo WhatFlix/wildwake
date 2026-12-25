@@ -1,5 +1,6 @@
 // The Hush in space (docs/PLAN.md, "The aliens: the Hush"; static/keys/fight.js and missions.js): one system a run,
-// uncharted if there is one, is quietened and offers the shoal. Their glass rings at one of three notes when the Taurus's light strikes it.
+// uncharted if there is one, is quietened and offers the shoal. Their glass rings at one of three notes when the
+// Taurus's light strikes it.
 // First contact is hearing every note; from then on a ringing shard struck again shatters and sets those near it
 // ringing. A shard's touch grows crystal that slows the ship; a darting one takes a shield. Pure and seeded.
 const test=require('node:test');const assert=require('node:assert/strict');

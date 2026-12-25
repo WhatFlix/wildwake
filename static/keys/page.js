@@ -371,9 +371,12 @@ function hud(){
  // When the space weather was read is always on screen. The run's code is behind More.
  el("keys-source").textContent="Space weather, read "+when(galaxy.at)+".";
  el("keys-run").textContent="Run "+galaxy.code+".";
- // Where the radio has gone quiet stays on screen till the ship is there or its shoal is done; the map's words name it too.
+ // While the ship is down the next system and the jump wait, so they make way for the valley; the radar stays.
+ const f=run.state.fight,down=!!f&&f.kind==="land"&&f.phase!=="beacon";
+ // Where the radio has gone quiet stays on screen till the ship is there or its shoal is done, but not while the ship is
+ // down, as there's no jumping to it then. The map's words name it too.
  const hush=run.quiet(),hushName=hush===null?"":galaxy.systems[hush].coin.name,hushLine=el("keys-quiet");
- hushLine.hidden=hush===null||hush===g.system;hushLine.textContent=hushLine.hidden?"":"Radio quiet at "+hushName+": see the map.";
+ hushLine.hidden=hush===null||hush===g.system||down;hushLine.textContent=hushLine.hidden?"":"Radio quiet at "+hushName+": see the map.";
  el("keys-map-quiet").textContent=hushName&&": "+hushName;
  const t=g.jump?g.jump.to:g.target,jump=el("keys-jump");
  if(t===null||t===undefined){el("keys-target").textContent=phone?"Next system: tap Next, or a star a lane leads to.":"Next system: press T, or click a star a lane leads to.";jump.disabled=true;}
@@ -387,8 +390,7 @@ function hud(){
  if(hatchButton.hidden===docked){hatchButton.hidden=!docked;el("keys-choose").hidden=docked;}
  if(docked){const word=run.state.deck?"Board":"Climb out";if(hatchButton.textContent!==word)hatchButton.textContent=word;
   const strong=!run.state.deck||run.atHatch();if(hatchButton.classList.contains("quiet")===strong)hatchButton.classList.toggle("quiet",!strong);}
- // While the ship is down the next system and the jump wait, so they make way for the valley; the radar stays.
- const f=run.state.fight,down=!!f&&f.kind==="land"&&f.phase!=="beacon",target=el("keys-target");
+ const target=el("keys-target");
  // On the ground, the rover's button has Next and Jump's place (static/keys/rover.js): Rover by the ship, Get out at its
  // wheel, Get in beside it.
  const word=roverWord(),roverButton=el("keys-rover"),showRover=down&&!!word,actions=el("keys-next").querySelector(".keys-next-actions");

@@ -245,9 +245,10 @@ function whale(sys,seed,others=[]){
 // The Whale's world for a run: from the run's seed alone, among every world but the core, a quiet port or an uncharted
 // one, so which world it visits never comes from which way any coin moved, or how far (Codex on #430): a calm world can
 // have it too. Null with none.
-// The system the Hush have quietened this run, picked once, as it starts: by the run's seed among those uncharted as it
-// starts, or with none uncharted among the rest. Never the core, a quiet port or the pilot's home (home: its exact id). It stays quietened
-// as the weather changes: a star is uncharted for only a quarter-hour at a time (world.js, own). Null with nowhere to be.
+// The system the Hush have quietened this run, picked once, as it starts: by the run's seed among those uncharted
+// then, or with none uncharted among the rest. Never the core, a quiet port or the pilot's home (home: its exact id).
+// It stays quietened as the weather changes: a star is uncharted for only a quarter-hour at a time (world.js, own).
+// Null with nowhere to be.
 function hushWorld(galaxy,seed,home=null){
  const all=(galaxy&&Array.isArray(galaxy.systems)?galaxy.systems:[]).filter(s=>s.index!==0&&!s.port&&s.id!==home),lost=all.filter(s=>s.uncharted);
  const list=lost.length?lost:all;if(!list.length)return null;

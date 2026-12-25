@@ -2571,7 +2571,7 @@ till its shoal is done, whatever its weather does: a star of Wildwake's own gala
 a time, so before this the shoal was gone, on most runs, before a pilot could reach it. Its card says "The radio is quiet
 here", and it offers **The quiet**, beside its other missions if its weather can be read. The run's first line names it to a
 screen reader, the panel at the top left keeps "Radio quiet at" and its name on screen till the ship is there or the shoal
-is done, and the galaxy map marks it with a pale pink diamond, with its name beside it and in the words below.
+is done (not while the ship is down on a world), and the galaxy map marks it with a pale pink diamond, with its name beside it and in the words below.
 
 **The glass.** The Hush's shards are long splinters of pale glass. They keep together as a shoal that circles the
 ship; every nine seconds the shoal splits into three schools, each out to its own side, then closes again. Each shard,
