@@ -1,0 +1,33 @@
+/* A battle to watch (battle.html; docs/BATTLES.md, "Seeing the battle"). The valley has the whole screen. At the top:
+   the clock, each side's units, and Pause, Speed and the way back. At the bottom: the view's buttons, clear of the
+   phone's home bar. The unit looked at has a card at the side (above the buttons on a phone). States are written in
+   words, never by colour alone. */
+*{box-sizing:border-box}html,body{height:100%}
+body.battle-page{margin:0;background:#05060a;color:var(--text);font:15px/1.5 var(--font);-webkit-font-smoothing:antialiased;overflow:hidden}
+.battle-stage{position:relative;height:100%;overflow:hidden}
+#battle-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline-offset:-3px}
+.battle-top{position:absolute;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}
+.battle-top>*{pointer-events:auto}
+.battle-chip,.battle-say,.battle-hint{margin:0;padding:6px 12px;border-radius:999px;background:rgba(10,11,14,.82);border:1px solid var(--line)}
+.battle-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-left:auto}
+.battle-page button,.battle-link{font:inherit;min-height:44px;min-width:44px;padding:8px 14px;border-radius:12px;border:1px solid var(--line-strong);background:rgba(16,17,21,.9);color:var(--text);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.battle-page button:hover,.battle-link:hover{border-color:var(--gold-ink)}
+.battle-page button:focus-visible,.battle-link:focus-visible,#battle-canvas:focus-visible{outline:2px solid var(--gold-ink);outline-offset:2px}
+.battle-page button.quiet{background:transparent}
+.battle-page button[aria-pressed="true"]{border-color:var(--gold-ink);color:var(--gold-ink)}
+.battle-say{position:absolute;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 58px);max-width:min(92vw,640px);text-align:center;border-radius:14px}
+.battle-say:empty{display:none}
+.battle-card{position:absolute;right:max(12px,env(safe-area-inset-right));top:130px;width:min(300px,calc(100vw - 24px));margin:0;padding:14px 16px;border-radius:16px;background:rgba(12,13,17,.92);border:1px solid var(--line-strong)}
+.battle-card h2{margin:0 0 4px;font-size:1.05rem}.battle-card p{margin:0 0 6px;color:var(--text-2)}
+.battle-over{left:50%;right:auto;top:50%;transform:translate(-50%,-50%);width:min(420px,calc(100vw - 32px));text-align:center}
+.battle-over .battle-actions{margin:10px 0 0;justify-content:center}
+.battle-camera{position:absolute;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:8px}
+.battle-camera button{font-size:1.3rem;width:52px;height:52px;padding:0}
+.battle-hint{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 64px);color:var(--text-2);white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
+[hidden]{display:none!important}
+@media (max-width:600px){
+ .battle-actions{margin-left:0;width:100%}
+ .battle-say{top:calc(max(10px,env(safe-area-inset-top)) + 150px)}
+ .battle-card:not(.battle-over){top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 112px);right:12px}
+ .battle-hint{white-space:normal;text-align:center;border-radius:14px;width:max-content}
+}

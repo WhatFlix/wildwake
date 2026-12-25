@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en" data-theme-fixed="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wildwake: a battle</title>
+<meta name="theme-color" content="#05060a">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="static/app-icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="static/tokens.css">
+<link rel="stylesheet" href="static/keys/battle.css">
+<link rel="stylesheet" href="static/graphite_theme.css"></head>
+<body class="battle-page">
+<!-- Battles on a world, part 2 (docs/BATTLES.md, "Seeing the battle"): a battle to watch through the commander's camera.
+     The Starherd follow a standing plan here; giving them orders is part 3. It's only a game: nothing is read or sent. -->
+<main id="battle" class="battle-stage">
+ <canvas id="battle-canvas" tabindex="0" aria-label="A battle in a valley, seen from above: the Starherd at the near edge, the Hush at the far one. Drag to move across the field; the buttons turn the view and bring it closer."></canvas>
+ <div class="battle-top">
+  <p id="battle-clock" class="battle-chip" role="timer" aria-live="off"></p>
+  <p id="battle-tally" class="battle-chip"></p>
+  <div class="battle-actions">
+   <button id="battle-pause" type="button" aria-pressed="false">Pause</button>
+   <button id="battle-speed" type="button">Speed 1×</button>
+   <a class="battle-link" href="index.html">Back to the game</a>
+  </div>
+ </div>
+ <p id="battle-say" class="battle-say" role="status" aria-live="polite"></p>
+ <section id="battle-unit" class="battle-card" aria-label="The unit you're looking at" hidden>
+  <h2 id="battle-unit-name"></h2><p id="battle-unit-state"></p><p id="battle-unit-doing"></p>
+  <button id="battle-unit-close" type="button" class="quiet">Close</button>
+ </section>
+ <div class="battle-camera" role="group" aria-label="The view">
+  <button id="battle-turn-left" type="button" aria-label="Turn the view left">⟲</button>
+  <button id="battle-closer" type="button" aria-label="Closer">+</button>
+  <button id="battle-further" type="button" aria-label="Further">−</button>
+  <button id="battle-turn-right" type="button" aria-label="Turn the view right">⟳</button>
+ </div>
+ <p id="battle-hint" class="battle-hint">Drag to move across the field. Tap a unit to look at it.</p>
+ <section id="battle-over" class="battle-card battle-over" aria-label="The battle is over" hidden>
+  <h2 id="battle-over-title"></h2><p id="battle-over-text"></p>
+  <div class="battle-actions"><button id="battle-again" type="button">Another battle</button><a class="battle-link" href="index.html">Back to the game</a></div>
+ </section>
+ <p id="battle-failed" class="battle-card" hidden>This device couldn't draw the battle. The rest of the game is unaffected.</p>
+</main>
+<script src="static/keys/battle.js"></script>
+<script src="static/keys/battle_view.js"></script>
+<script type="module" src="static/keys/battle_page.js"></script>
+</body>
+</html>

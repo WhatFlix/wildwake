@@ -3,9 +3,9 @@
 Big real-time battles on a world's surface: the Starherd against the Hush (`docs/PLAN.md`). Seb chose (3 December
 2026) to start medium-sized, five units a side and about ten minutes a battle, and grow from there.
 
-This is part 1: the rules, in `static/keys/battle.js`, tested in Node by `test_battle.cjs`. Nothing draws them yet.
+Part 1 is the rules, in `static/keys/battle.js`, tested in Node by `test_battle.cjs`.
 
-- **Part 2** draws the army and the commander's camera.
+- **Part 2** draws the armies and gives the commander's camera: a battle to watch ("Seeing the battle", below).
 - **Part 3** brings the orders to touch, keyboard, mouse and controller, and wins or loses a world.
 
 ## The units
@@ -97,3 +97,45 @@ Measured on these rules, on five valleys:
 
 So the Hush want weakening, or the Starherd strengthening, before a battle decides anything. That's tuned once battles
 can be seen and played (parts 2 and 3), not from numbers alone.
+
+## Seeing the battle (part 2)
+
+Seb asked for the battles' next part on 25 December 2026. `battle.html` is a battle to watch, linked from the start
+card ("Watch a battle on a world"). The Starherd fight to a standing plan for now; giving them orders is part 3.
+
+**What's drawn** (`static/keys/battle_scene.js`):
+
+- The valley from the battle's own ground: its hills, the river and its ford, the woods and the beacon's ring.
+- Every soldier, in ranks across the unit's frontage: militia and the heavy weapons team as figures, the bulls larger,
+  the rover as a vehicle; the Hush's walkers and lancers as splinters of pale glass, and the tower as one tall crystal.
+  Figures are drawn larger than life, as on a commander's table, so a unit reads from high up.
+- A banner over each unit in its side's colour (sea-teal for the Starherd, violet for the Hush). Steady, it flies at
+  full height; wavering, it dips and turns sand; routed, it's down and red-violet, and the ranks are loose. So a
+  unit's state shows by height and shape as well as colour, and the card says it in words.
+- A line of light from each unit that's shooting to its target.
+- A whole battle is about fifteen draw calls. With reduced motion nothing bobs, sways or flickers.
+
+**The commander's camera** (`static/keys/battle_view.js`, pure and tested in Node). It looks at a point on the field
+from a distance, round a bearing. Close in it looks along the line; far out it looks down as on a map. It never leaves
+the field or goes under the ground. It opens on the Starherd's whole line where the screen is wide enough to show it.
+
+| To | Touch | Keyboard and mouse |
+|---|---|---|
+| Move across the field | Drag | Drag, the arrow keys, or W A S D |
+| Come closer or go further | Pinch, or the + and − buttons | The wheel, or + and − |
+| Turn the view | The ⟲ and ⟳ buttons | Q and E |
+| Look at a unit | Tap it | Click it |
+| Pause | The Pause button | P or Space |
+
+A unit looked at has a card: what it is, how many are left, its morale in a word (steady, wavering, routed and
+running), and what it's doing. Speed is 1, 2 or 4 times. At the end a card says who holds the valley and offers another
+battle. `?seed=7` plays the same battle again.
+
+**The standing plan.** Each Starherd unit goes for the nearest enemy still on the field. The bulls close, then charge
+from 90 away. A routed unit rallies as soon as it may. It's a stand-in so a battle can be watched, not a commander.
+
+**Tests.** `test_battle_view.cjs` (ranks, the camera, finding a unit, the plan) and `test_battle_browser.cjs` (the page
+on a phone-sized and a desktop-sized screen).
+
+**What waits** (part 3): orders on touch, keyboard, mouse and controller; a battle reached from a world in the game;
+and winning or losing that world.

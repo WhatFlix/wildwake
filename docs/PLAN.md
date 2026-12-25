@@ -133,7 +133,7 @@ Steps, not PR numbers: GitHub numbers PRs as they're opened. This plan is #1, an
 | 5 | Stars and ships look real |
 | 6 | The Hush in space: first contact, a shoal to fight, and the story's turn (first part built: docs/WILDWAKE.md, "The Hush in space") |
 | 7 | Battles, part 1: `battle.js` rules and tests |
-| 8 | Battles, part 2: drawing an army, and the commander's camera |
+| 8 | Battles, part 2: drawing an army, and the commander's camera (built: docs/BATTLES.md, "Seeing the battle") |
 | 9 | Battles, part 3: orders on every control, and winning or losing a world |
 | 10 | The campaign: held and contested worlds on the map, and acts 1 to 2 |
 | Then | Landings and space set pieces, acts 3 and 4, and more units |
