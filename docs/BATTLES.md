@@ -195,7 +195,8 @@ Hush hold from a battle lost before offers it too, in any run, till it's won bac
 
 **How it's fought.** Taking the mission opens the battle over the whole game, in a frame of its own (`battle.html`),
 with the world's name at the top and "Turn back for now" beside it. The run waits behind it: its clock doesn't move and
-its controls are out of reach. The battle is the same one for the same run and world.
+its controls are out of reach. The battle is the same one for the same run and world, and turned back
+from it's still the same one. After a loss the next is a new one. Nothing of the game is drawn behind it.
 
 **How it ends.**
 
@@ -203,12 +204,15 @@ its controls are out of reach. The battle is the same one for the same run and w
 |---|---|
 | Won | The Starherd hold the valley: 800 points, the mission is done, and the world's card says "The Starherd hold its valley." |
 | Lost | The Hush hold it: nothing is scored, the card says "The Hush hold its valley.", and the battle is offered again. |
-| Turned back | Nothing changes, and the battle waits. |
+| Turned back | Nothing changes, and the same battle waits, from its start. |
+
+The result is counted and kept as the battle ends, not when the pilot goes back, so turning back or reloading then
+neither loses a win nor dodges a loss. From then on the button at the top says "Back to the Taurus" too.
 
 **What's kept.** Which worlds are held or lost, by each world's id, on this device only (`seb-keys-worlds`). The next
-run reads it. Nothing is sent anywhere.
+run reads it. Only the world fought over is changed in what's kept, so two tabs don't undo each other. Nothing is sent anywhere.
 
-**How the two pages talk.** The battle's frame tells the game one thing, who won, and the game listens only to its own
+**How the two pages talk.** The battle's frame tells the game who won, as it ends, and then when the pilot goes back, and the game listens only to its own
 frame, from its own origin. What a win is worth is the rules' to say (`fight.js`, `battleDone`), not the frame's.
 
 **Tests.** `test_keys_battle_mission.cjs` (the offer, the wait, held and lost, the next run) and a browser test in

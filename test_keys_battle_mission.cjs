@@ -62,3 +62,11 @@ test('lost, the Hush hold the world and it offers the battle again, in this run 
  assert.equal(next.take('battle'),true);assert.equal(next.battleDone('starherd'),true);assert.equal(next.state.worlds.veil,'held');
  assert.equal(next.state.offers.includes('battle'),false);
 });
+
+test('the battle turned back from is the one that waits, over the same valley however often; after a loss the next is a new one',()=>{
+ const g=galaxy(),run=Fight.createRun({galaxy:g,seed:77,at:at(g,'veil'),note:true});run.state.done['shoal:veil']=true;run.state.offers=['battle'];
+ const seed=()=>{assert.equal(run.take('battle'),true);return run.state.events.filter(x=>x.kind==='mission').pop().seed;};
+ const first=seed();for(let i=0;i<3;i++){run.battleLeave();assert.equal(seed(),first);}
+ run.battleDone('hush');const next=seed();assert.notEqual(next,first);
+ run.battleLeave();assert.equal(seed(),next);
+});

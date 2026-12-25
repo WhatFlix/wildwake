@@ -27,6 +27,8 @@ const query=new URLSearchParams(location.search);
 const embed=query.has("embed")&&window.parent!==window,world=(query.get("world")||"").replace(/[^\p{L}\p{N} '’.-]/gu,"").slice(0,40);
 if(embed)for(const n of document.querySelectorAll(".battle-solo"))n.hidden=true;
 
+const tellGame=message=>window.parent.postMessage(message,location.origin==="null"?"*":location.origin);
+
 // The battle the address asks for, if it asks for one; and a new one, never the one just played.
 function askedSeed(){const asked=Number(query.get("seed"));return Number.isInteger(asked)&&asked>0?asked>>>0:0;}
 function freshSeed(){
@@ -125,6 +127,8 @@ function hud(){
   el("battle-over-title").textContent=s.winner==="starherd"?"The Starherd hold the valley":"The Hush hold the valley";
   el("battle-over-text").textContent=(s.winner==="starherd"?"The world stays loud. ":"Glass will grow here now. ")+
    count(steady(a),"Starherd unit","Starherd units")+" and "+count(steady(h),"Hush unit","Hush units")+" were still standing.";
+  // The game counts the result now, not when the pilot goes back, so it can't be lost on the way.
+  if(embed)tellGame({type:"wildwake-battle",winner:s.winner});
   el("battle-over").hidden=false;(embed?el("battle-return"):el("battle-again")).focus({preventScroll:true});
  }
 }
@@ -179,7 +183,7 @@ el("battle-auto").addEventListener("click",()=>{setAuto(!auto);if(!battle.state.
 el("battle-again").addEventListener("click",again);
 // Back to the game with who won. To this page's own origin only (a page opened from a file has none to name).
 el("battle-return").hidden=!embed;
-el("battle-return").addEventListener("click",()=>{if(embed&&battle.state.ended)window.parent.postMessage({type:"wildwake-battle",winner:battle.state.winner},location.origin==="null"?"*":location.origin);});
+el("battle-return").addEventListener("click",()=>{if(embed&&battle.state.ended)tellGame({type:"wildwake-battle-back"});});
 el("battle-unit-close").addEventListener("click",()=>{selected=null;hud();canvas.focus({preventScroll:true});});
 for(const [id,kind] of [["battle-hold","hold"],["battle-retreat","retreat"],["battle-rally","rally"]])el(id).addEventListener("click",()=>give({kind}));
 // The view's buttons work held down, by pointer or by keyboard.

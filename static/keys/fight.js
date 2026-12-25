@@ -905,6 +905,8 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
  }
  function battleLeave(){
   const f=r.fight;if(!f||f.kind!=="battle"||r.over)return false;
+  // The try is handed back, so the battle that waits is this one, over the same valley with the same line-up.
+  tries["battle:"+f.id]--;
   r.fight=null;r.events.push({kind:"left",mission:"battle"});offerHere();return true;
  }
  function heartLeave(){
