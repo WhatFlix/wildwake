@@ -134,7 +134,7 @@ export function createBattleScene(canvas,{still=false}={}){
   if(sel){const f=View.footprint(sel),r=Math.max(f.half,f.depth*.6)+3;chosen.position.set(sel.x-Math.sin(sel.facing)*f.depth*.35,heightAt(sel.x,sel.z)+.9,sel.z-Math.cos(sel.facing)*f.depth*.35);chosen.scale.set(r,1,r);}
   const e=cam.eye(heightAt);camera.position.set(e.x,e.y,e.z);camera.lookAt(e.target.x,e.target.y,e.target.z);
   renderer.info.reset();renderer.render(scene,camera);
-  drawn={soldiers,units:shown,marching:units.filter(u=>u.state!=="gone"&&u.marching).length,banners,shots:nShots,byKind:{...counts}};
+  drawn={soldiers,units:shown,marching:units.filter(u=>u.state!=="gone"&&u.marching).length,banners,shots:nShots,byKind:{...counts},at:units.filter(u=>u.state!=="gone").map(u=>({id:u.id,x:u.x,z:u.z}))};
  }
  function resize(){
   const w=canvas.clientWidth||1,h=canvas.clientHeight||1;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();

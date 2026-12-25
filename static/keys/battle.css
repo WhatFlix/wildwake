@@ -29,9 +29,12 @@ body.battle-page{margin:0;background:#05060a;color:var(--text);font:15px/1.5 var
 [hidden]{display:none!important}
 @media (max-width:600px){
  .battle-actions{margin-left:0;width:100%}
- .battle-card:not(.battle-over){top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 112px);right:12px}
  .battle-hint{white-space:normal;text-align:center;border-radius:14px;width:max-content}
+}
+/* Where the top bar takes two rows or more, the unit's card goes above the view's buttons, clear of what's happening. */
+@media (max-width:600px),(max-width:940px) and (min-height:521px){
+ .battle-card:not(.battle-over){top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 112px);right:12px}
 }
 /* The smallest phones haven't room for both what's happening and the unit looked at: the card has it, and what's
    happening is still said aloud. */
-@media (max-width:600px) and (max-height:700px),(max-height:450px){.battle-stage:has(#battle-unit:not([hidden])) .battle-say{opacity:0}}
+@media (max-width:600px) and (max-height:700px),(max-width:940px) and (max-height:520px){.battle-stage:has(#battle-unit:not([hidden])) .battle-say{opacity:0}}

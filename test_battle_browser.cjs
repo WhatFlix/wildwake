@@ -140,13 +140,16 @@ test("with motion on, a unit on the march is marching in every frame drawn, not 
  const page=await browser.newPage({reducedMotion:'no-preference',viewport:{width:640,height:400}});
  const {errors}=await open(page);await page.clock.runFor(1000);
  // Every unit of the Starherd is on its way to the Hush, so in each of these frames all five are.
- const seen=[];for(let i=0;i<8;i++){await page.clock.runFor(17);const now=await view(page);seen.push(now.scene.marching);expect(now.still).toBe(false);}
- expect(Math.min(...seen)).toBeGreaterThanOrEqual(5);expect(errors).toEqual([]);await page.close();
+ const militia=(await view(page)).units.find(u=>u.kind==='militia').id,seen=[],drawn=[];for(let i=0;i<8;i++){await page.clock.runFor(17);const now=await view(page);seen.push(now.scene.marching);drawn.push(now.scene.at.find(u=>u.id===militia));expect(now.still).toBe(false);}
+ expect(Math.min(...seen)).toBeGreaterThanOrEqual(5);
+ // And it's drawn a little further on in each of them.
+ for(let i=1;i<drawn.length;i++)expect(Math.hypot(drawn[i].x-drawn[i-1].x,drawn[i].z-drawn[i-1].z)).toBeGreaterThan(0);
+ expect(errors).toEqual([]);await page.close();
 });
 
-test('on the smallest phones and on a phone held sideways, what is happening never covers a button, the clock or the unit looked at',async({page})=>{
- allow(60000);
- for(const [width,height] of [[320,568],[390,844],[844,390],[667,375]]){
+test('on phones either way up and on tablets, what is happening never covers a button, the clock or the unit looked at',async({page})=>{
+ allow(120000);
+ for(const [width,height] of [[320,568],[390,844],[844,390],[667,375],[640,480],[700,500],[601,900],[768,1024],[820,1180],[960,540]]){
   await page.setViewportSize({width,height});await open(page);await page.keyboard.press('p');
   // With no unit looked at, what's happening is there to read, and every button can be pressed.
   await expect(page.locator('#battle-say')).toHaveCSS('opacity','1');
