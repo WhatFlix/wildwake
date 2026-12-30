@@ -74,7 +74,12 @@ function createSway({still=false}={}){
  return {step,pose};
 }
 
-const api={createSway,turned,SWAY};
+// How hard the view shakes: a hit's shake as it dies away, or the landing dive's by its heat, from 0 to 1, whichever is
+// more. The dive's heat holds while the run waits (a frame that takes no time), so its shake stops till the run goes on.
+const DIVE_SHAKE=.45;
+const shaking=(hit,heat,dt)=>Math.max(hit,dt>0?heat*DIVE_SHAKE:0);
+
+const api={createSway,turned,shaking,SWAY};
 if(typeof module!=="undefined")module.exports=api;
 root.SebKeysSway=api;
 })(typeof window!=="undefined"?window:globalThis);
