@@ -2750,22 +2750,32 @@ test('sound starts only with the first tap, plays what happens, and follows a sw
  expect(asked).toEqual([]);
 });
 
-// The orbital asteroid belt (static/keys/scene.js): on rich looks a world wears a seeded belt of rocks in one instanced
-// draw call that turns slowly on its own; the low look draws none.
-test('on rich looks a world wears an orbital asteroid belt that turns, and the low look has none',async({page})=>{
+// The orbital asteroid belt (static/keys/scene.js, World.beltOf): on rich looks a world with room for one wears a seeded
+// belt of rocks in one instanced draw call that turns slowly on its own, its plane holding still; a world whose rings and
+// moons leave no room has none, and the low look draws none. Corvane has no room with its rings and three moons, and
+// plenty with its founding, and so its age, unknown.
+test('on rich looks a world with room wears an orbital asteroid belt that turns without wobbling; one without room, and the low look, have none',async({page})=>{
  allow(120000);
  await page.emulateMedia({reducedMotion:'no-preference'});
- const {errors}=await open(page,()=>snapshot(),'?quality=high');await begin(page);
+ const {errors}=await open(page,()=>snapshot({corvane:{founded:null}}),'?quality=high');await begin(page);
  await page.clock.runFor(100);let now=await view(page);
  expect(now.scene.asteroids).not.toBeNull();expect(now.scene.asteroids.rocks).toBeGreaterThan(20);
- const spin=now.scene.asteroids.spin;
+ const {spin,axis}=now.scene.asteroids;
  await page.clock.runFor(1000);now=await view(page);
  expect(now.scene.asteroids.rocks).toBeGreaterThan(20);expect(now.scene.asteroids.spin).toBeGreaterThan(spin);
+ expect(now.scene.asteroids.axis).toEqual(axis);
  await page.goto('http://seb.test/play?quality=low');
  await page.waitForFunction(()=>window.SebKeysView);
  await page.clock.runFor(100);await begin(page);
  now=await view(page);
  expect(now.scene.local).toBe(0);expect(now.scene.asteroids).toBeNull();
+ expect(errors).toEqual([]);
+});
+test('a world whose rings and moons leave no room before its star has no asteroid belt',async({page})=>{
+ allow(120000);
+ const {errors}=await open(page,()=>snapshot(),'?quality=high');await begin(page);
+ const now=await view(page);
+ expect(now.scene).toMatchObject({local:0,rings:true,moons:3,asteroids:null});
  expect(errors).toEqual([]);
 });
 

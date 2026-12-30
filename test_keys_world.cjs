@@ -259,3 +259,53 @@ test('every two stars have room, every world is clear of the next system, and a 
  for(const g of galaxies){assert.deepEqual([g.systems[0].x,g.systems[0].z],[0,0]);
   for(const s of g.systems)assert.ok(Math.hypot(s.x,s.z)<=World.GALAXY.rim*1.35+.01);}
 });
+
+// A world's belt of rock (World.beltOf) used to reach out to 5.3 times the world's radius, through the star in most
+// systems. Here each belt is turned right round, tilted as the scene tilts it, and every rock is measured at its largest.
+const {tilt}=World.BELT,TURNS=72;
+function* turned(rocks){
+ const cx=Math.cos(tilt.x),sx=Math.sin(tilt.x),cz=Math.cos(tilt.z),sz=Math.sin(tilt.z);
+ for(let n=0;n<TURNS;n++){
+  const a=n/TURNS*Math.PI*2,c=Math.cos(a),s=Math.sin(a);
+  for(const k of rocks){
+   // The belt's own turn about y, then the tilt: about z, then about x.
+   const x=k.x*c+k.z*s,z=k.z*c-k.x*s,x1=x*cz-k.y*sz,y1=x*sz+k.y*cz;
+   yield {x:x1,y:y1*cx-z*sx,z:y1*sx+z*cx,r:Math.max(...k.size)*World.BELT.bump};
+  }
+ }
+}
+// What a system's rocks touch at any point of the turn: its star, its world, its rings (anywhere within their outer edge,
+// so whichever way they lean) or its moons (anywhere out to the furthest one's far side).
+function touches(sys,rocks){
+ const at=World.worldAt(sys),r=at.r,star={x:sys.x-at.x,y:sys.y-at.y,z:sys.z-at.z},out=new Set();
+ const moons=Math.max(0,...World.moonsOf(sys).map(m=>m.far+m.size));
+ for(const k of turned(rocks)){
+  const d=Math.hypot(k.x,k.y,k.z)-k.r;
+  if(Math.hypot(k.x-star.x,k.y-star.y,k.z-star.z)-k.r<=World.starRadius(sys))out.add('star');
+  if(d<=r*1.11)out.add('world');if(sys.world.rings&&d<=r*2.3)out.add('rings');if(d<=moons)out.add('moons');
+ }
+ return [...out];
+}
+const galaxies=()=>[...[1,5,42,2026,987654].map(seed=>World.build(World.own(Date.UTC(2026,11,30)),seed)),...[3,77,4096].map(seed=>madeUp(seed)),World.build(snapshot(),42)];
+test('no rock of a world\'s belt touches its star, world, rings or moons at any point of its turn, in any system',()=>{
+ for(const g of galaxies()){
+  let belts=0;
+  for(const sys of g.systems){
+   const belt=World.beltOf(sys,38);if(!belt)continue;belts++;
+   assert.equal(belt.rocks.length,38);assert.deepEqual(touches(sys,belt.rocks),[],sys.id);
+   for(const k of belt.rocks){const d=Math.hypot(k.x,k.y,k.z),r=Math.max(...k.size)*World.BELT.bump;
+    assert.ok(d-r>=belt.inner-1e-9&&d+r<=belt.outer+1e-9,sys.id+': inside the belt\'s own edges');}
+  }
+  assert.ok(belts>g.systems.length/2,'most worlds have room for a belt: '+belts+' of '+g.systems.length);
+ }
+});
+test('a belt is the same on every visit and in every run, fewer rocks being the first of more, and none is squeezed in where there\'s no room',()=>{
+ const [a,b]=[1,42].map(seed=>World.build(World.own(Date.UTC(2026,11,30)),seed));
+ for(const [i,sys] of a.systems.entries()){
+  const belt=World.beltOf(sys,38),again=World.beltOf(b.systems[i],38);
+  if(!belt){assert.equal(again,null);assert.ok(sys.world.moons>0,sys.id+': only moons fill the room');continue;}
+  assert.deepEqual(belt.rocks,World.beltOf(sys,38).rocks);assert.deepEqual(belt.rocks.slice(0,22),World.beltOf(sys,22).rocks);
+  // Another run puts the star somewhere else, so its sums can differ in the last place.
+  belt.rocks.forEach((k,j)=>assert.ok(Math.hypot(k.x-again.rocks[j].x,k.y-again.rocks[j].y,k.z-again.rocks[j].z)<1e-6,sys.id));
+ }
+});

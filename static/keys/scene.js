@@ -407,7 +407,7 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
  // oldest coins.
  function buildLocal(index){
   clearDamage();
-  if(local){scene.remove(local);local.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){
+  if(local){scene.remove(local);local.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)o.geometry.dispose();if(o.material){
    for(const t of [o.material.map,...Object.values(o.material.uniforms||{}).map(u=>u.value)])if(t&&t.isTexture)t.dispose();o.material.dispose();}});}
   const s=galaxy.systems[index],group=new THREE.Group();group.position.set(s.x,s.y,s.z);
   // The star's boiling photosphere (rich tiers) or plain glowing orb (low), plus prominence corona.
@@ -469,34 +469,28 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
   // rings. Each orbit is tilted towards the star, so no moon passes near it.
   const moons=[];
   if(s.world.moons){
-   const r=World.random(World.hash(s.id)+23),up=new THREE.Vector3(0,1,0),first=s.world.rings?2.6:1.9;
-   for(let i=0;i<s.world.moons;i++){
-    const size=.7+at.r*(.1+.07*r()),far=at.r*(first+.45*i+.15*r()),lean=.7+.28*r(),swing=(r()-.5)*1.2;
+   const up=new THREE.Vector3(0,1,0);
+   for(const [i,{size,far,lean,swing,angle}] of World.moonsOf(s).entries()){
     const normal=toStar.clone().multiplyScalar(Math.cos(lean)).addScaledVector(up.clone().multiplyScalar(Math.cos(swing)).addScaledVector(side,Math.sin(swing)),Math.sin(lean));
     const a=new THREE.Vector3().crossVectors(normal,side).normalize(),b=new THREE.Vector3().crossVectors(normal,a),face=Q.rich?moonTexture(World.random(World.hash(s.id)+31+i)):null;
     const mesh=new THREE.Mesh(new THREE.SphereGeometry(size,Q.rich?32:16,Q.rich?20:12),new THREE.MeshStandardMaterial({color:face?"#ffffff":"#8f897f",
      ...(face?{map:face,bumpMap:face,bumpScale:1.2,envMapIntensity:.4}:{}),roughness:.95,metalness:0,transparent:true}));
-    group.add(mesh);moons.push({mesh,a,b,far,size,angle:r()*Math.PI*2,speed:.5/Math.pow(far/at.r,1.5)});
+    group.add(mesh);moons.push({mesh,a,b,far,size,angle,speed:.5/Math.pow(far/at.r,1.5)});
    }
   }
   // A bear siege has a ring of dust round its world. A stampede's herd is drawn with the bulls.
   if(s.flavour==="siege"){const dust=new THREE.Mesh(new THREE.RingGeometry(at.r*2.3,at.r*3,72),
    new THREE.MeshBasicMaterial({color:"#8a6a4e",transparent:true,opacity:.2,side:THREE.DoubleSide,depthWrite:false}));
    dust.position.copy(pivot.position);dust.rotation.set(Math.PI/2-.35,0,.2);group.add(dust);group.userData.dust=dust;}
-  // An orbital belt of rock round every world on rich looks, in one instanced draw call: a scattering outside the rings
-  // or moons, seeded by the system so it's the same on every visit, and turning slowly round the world.
-  if(Q.rich){
-   const aRng=World.random(World.hash(s.id)^0x61c88647),aCount=quality==="high"?38:22;
-   const belt=new THREE.InstancedMesh(rockGeometry(),new THREE.MeshStandardMaterial({color:"#68635e",roughness:.92,metalness:.14,flatShading:true}),aCount);
+  // An orbital belt of rock on rich looks, in one instanced draw call, where the world has room for one between its moons
+  // and its star (World.beltOf). The tilt is the group's and the belt turns inside it, so its plane holds still.
+  const rocky=Q.rich?World.beltOf(s,quality==="high"?38:22):null;
+  if(rocky){
+   const belt=new THREE.InstancedMesh(rockGeometry(),new THREE.MeshStandardMaterial({color:"#68635e",roughness:.92,metalness:.14,flatShading:true}),rocky.rocks.length);
    const bm=new THREE.Matrix4(),bq=new THREE.Quaternion(),be=new THREE.Euler(),bv=new THREE.Vector3(),bs=new THREE.Vector3();
-   const minR=at.r*(s.world.rings?3.1:2.45),spanR=at.r*2.2;
-   for(let i=0;i<aCount;i++){
-    const ang=aRng()*Math.PI*2,rad=minR+aRng()*spanR,up=(aRng()-.5)*at.r*.55,sz=.45+Math.pow(aRng(),1.8)*2.1;
-    be.set(aRng()*6,aRng()*6,aRng()*6);
-    bm.compose(bv.set(Math.cos(ang)*rad,up,Math.sin(ang)*rad),bq.setFromEuler(be),bs.set(sz,sz*(.65+aRng()*.45),sz*(.7+aRng()*.5)));
-    belt.setMatrixAt(i,bm);
-   }
-   belt.position.copy(pivot.position);belt.rotation.set(.26,0,-.18);group.add(belt);group.userData.asteroids=belt;
+   rocky.rocks.forEach((k,i)=>belt.setMatrixAt(i,bm.compose(bv.set(k.x,k.y,k.z),bq.setFromEuler(be.set(...k.turn)),bs.set(...k.size))));
+   const tilted=new THREE.Group();tilted.position.copy(pivot.position);tilted.rotation.set(rocky.tilt.x,0,rocky.tilt.z);
+   tilted.add(belt);group.add(tilted);group.userData.asteroids=belt;
   }
   group.userData.world=world;group.userData.pivot=pivot;group.userData.moons=moons;group.userData.at=at;group.userData.flavour=s.flavour;
   sun.position.set(s.x,s.y,s.z);local=group;scene.add(group);localIndex=index;
@@ -1144,11 +1138,17 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
   for(const i of options){const p=project(i);if(!p||!p.visible)continue;const d=Math.hypot(p.x-x,p.y-y);if(d<most){most=d;best=i;}}
   return best;
  }
+ // The belt's rocks, how far it has turned, and which way its axis points, which never changes as it turns.
+ function beltInfo(){
+  const belt=local&&local.userData.asteroids;if(!belt)return null;
+  const axis=new THREE.Vector3(0,1,0).applyQuaternion(belt.getWorldQuaternion(new THREE.Quaternion()));
+  return {rocks:belt.count,spin:+belt.rotation.y.toFixed(3),axis:axis.toArray().map(v=>+v.toFixed(4))};
+ }
  function info(){return {quality,bloom:!!post,heart:heart.visible,sky:!!sky,milkyWay:!!milky,reflects:!!scene.environment,ground:onGround?surface.info():null,look:{yaw:+lookAt.yaw.toFixed(3),pitch:+lookAt.pitch.toFixed(3)},deck:onDeck?deckView.info():null,berth:onBerth,carrierPaint:carrierMade?carrierMade.paint:"starherd",carrierHull:"#"+carrierHull.color.getHexString(),air:veil.visible?+veil.material.opacity.toFixed(2):0,trail:trails[0].size,trailLit:trails[0].lit,motes:motesShown,spikes:spikeCount,
   systems:galaxy?galaxy.systems.length:0,lanes:galaxy?galaxy.lanes.length:0,local:localIndex,streaks:streaking,
   halos:haloCount,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,fov:Math.round(camera.fov),...counts,worldShield:worldShield.visible,shipShield:shipShield.visible,
   shards:shardsShown,
-  dust:!!(local&&local.userData.dust),asteroids:local&&local.userData.asteroids?{rocks:local.userData.asteroids.count,spin:+local.userData.asteroids.rotation.y.toFixed(3)}:null,
+  dust:!!(local&&local.userData.dust),asteroids:beltInfo(),
   rings:!!(local&&local.userData.rings),moons:local?local.userData.moons.length:0,world:local?local.userData.worldInfo:null,
   star:local?{boiling:!!local.userData.starMat,colour:"#"+starColour.getHexString()}:null,damage:damageShown,
   view,cockpit:view==="cockpit"?{...cockpit.info(),mask:cockpit.maskOnce(camera)}:null,ship:ship.visible,design:body.userData.design,fitted:[...(body.userData.fitted||[])],engines:body.userData.nozzles.length,
