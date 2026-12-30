@@ -2804,7 +2804,11 @@ test('slow time after a shatter',async({page})=>{
  const {errors}=await open(page,()=>snapshot(),'?quality=phone');await begin(page);
  // Fly to Brindle, the quietened system, and take its shoal. First contact is needed so a shard struck while ringing
  // shatters instead of just ringing.
- await goTo(page,6);await page.keyboard.press('1');await page.clock.runFor(100);
+ await goTo(page,6);
+ // The slow lasts under a quarter of a second, so from here time moves only when the test moves it: a busy machine can't
+ // let the moment go by between two looks.
+ await page.clock.pauseAt(await page.evaluate(()=>Date.now()+5000));
+ await page.keyboard.press('1');await page.clock.runFor(100);
  let now=await view(page);expect(now.fight.kind).toBe('shoal');expect(now.slow).toBe(0);
  // Learn the note by fiat, then strike one shard of note 0 dead ahead: it rings.
  await page.evaluate(()=>{const r=window.SebKeysView.run.state;r.note=true;});
