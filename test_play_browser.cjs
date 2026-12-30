@@ -280,6 +280,8 @@ test('the uncharted system is quiet: its shoal of glass rings when struck, and h
  expect(now.fight).toMatchObject({kind:'shoal',first:true,heard:0,notes:3,bears:9});
  await expect(page.locator('#keys-say')).toHaveText(/^The radio has gone quiet\./);
  await page.clock.runFor(100);now=await view(page);expect(now.scene.shards).toMatchObject({shards:9,ringing:0});
+ // Three of the nine are prisms, in the scene's glass and in the state, with no lances fired yet.
+ expect(now.fight).toMatchObject({prisms:3,lances:0,recombined:0,splitShards:0});
  await expect(page.locator('#keys-fight')).toHaveText(/^The quiet · 0 of 3 notes heard · 9 shards about$/);
  if(process.env.SHOTS)await page.screenshot({path:`${process.env.SHOTS}/${test.info().project.name}-hush-shoal.png`});
  // One shard of each note in turn is held dead ahead and struck; the rest are sent far off.

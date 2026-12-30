@@ -49,7 +49,7 @@ test('first contact: every shard rings at its note and none shatters; hearing al
  away(run);const a=ahead(run,0);
  let e=shot(run);assert.equal(e.filter(x=>x.kind==='ring').length,1);
  assert.deepEqual(e.find(x=>x.kind==='heard'),{kind:'heard',note:0,heard:1,notes:3,score:H.heard});
- // Struck again while it rings, it only rings: the note isn't known yet. The same note heard twice counts once.
+ // Struck again while it rings, a shard only rings: the note isn't known yet. The same note heard twice counts once.
  e=shot(run,.3);assert.equal(e.some(x=>x.kind==='shatter'),false);assert.equal(e.some(x=>x.kind==='heard'),false);
  assert.equal(run.state.fight.bears.includes(a),true);
  Object.assign(a,{x:a.x+500});a.fx=a.x;ahead(run,1);e=shot(run);assert.equal(e.find(x=>x.kind==='heard').heard,2);
@@ -76,6 +76,37 @@ test('with the note known, a ringing shard struck again shatters, sets those nea
  const before=run.state.score;shot(run,.3);e=shot(run,.3);
  assert.deepEqual(e.find(x=>x.kind==='shoaldone'),{kind:'shoaldone',system:quiet(run.state.flight.galaxy),reward:H.reward.fight,shards:H.shards.fight});
  assert.equal(run.state.fight,null);assert.ok(run.state.score>=before+H.points+H.reward.fight);
+});
+
+// A prism (the old gemini/hush-in-space branch): struck while it rings and the note isn't known, its glass wears
+// thin and it splits into two darting shards; scattered long enough and close together, they recombine into a
+// prism again. With the note known, a ringing prism struck again shatters clean, like a shard.
+test('a prism struck while it rings without the note known wears and splits into two shards that recombine',()=>{
+ const run=shoalRun(),f=run.state.fight,H=Missions.MISSIONS.shoal;
+ away(run);const a=ahead(run,0);assert.equal(a.type,'prism');assert.equal(a.hp,H.prism.hp);
+ // The first strike rings it; struck again while it rings, with the note still unknown, it wears and doesn't shatter.
+ let e=shot(run,.3);assert.equal(e.filter(x=>x.kind==='ring').length,1);assert.equal(f.splitShards,0);
+ for(let hp=a.hp-1;hp>0;hp--){e=shot(run,.3);assert.equal(a.hp,hp);assert.equal(e.some(x=>x.kind==='shatter'),false);}
+ // The last hit point splits it: two darting shards where one prism was, and no shatter.
+ e=shot(run,.3);assert.ok(e.find(x=>x.kind==='hushsplit'));assert.equal(f.splitShards,1);assert.equal(f.bears.includes(a),false);
+ const pair=f.bears.filter(b=>b.type==='shard'&&b.split===0);
+ assert.equal(pair.length,2);assert.equal(f.bears.length,H.shards.first+1);
+ assert.equal(pair.every(b=>b.note===a.note&&b.hp===1),true,'the shards take the note of their prism, and a shard hit points');
+ // Scattered long enough and close together, the pair drifts back into one prism again, once.
+ const s=run.state.flight.ship;for(const b of pair){calm(b);Object.assign(b,{x:s.x+30+(b===pair[0]?0:2),y:s.y,z:s.z});b.fx=b.x;b.fy=b.y;b.fz=b.z;b.born=run.state.time-H.recombine.after-1;}
+ const before=f.bears.length;steps(run,.05);
+ assert.equal(f.recombined,1);assert.equal(f.bears.length,before-1);
+ assert.equal(f.bears.filter(b=>b.type==='prism'&&b.split===1).length,1);
+});
+
+// Prisms fire refracting light lances at the ship: each charges up first, then fires.
+test('prisms charge and fire refracting light lances',()=>{
+ const run=shoalRun({note:true}),f=run.state.fight,H=Missions.MISSIONS.shoal;
+ assert.equal(f.bears.filter(b=>b.type==='prism').length,Math.ceil(H.shards.fight/3));
+ away(run);const e=steps(run,8);
+ assert.ok(e.some(x=>x.kind==='lance'&&x.phase==='charge'),'a prism charges its lance');
+ assert.ok(e.some(x=>x.kind==='lance'&&x.phase==='fire'),'and then fires it');
+ assert.ok(Array.isArray(f.lances));
 });
 
 test("a shard's touch grows crystal that slows the ship and takes no shield; a darting shard takes one",()=>{

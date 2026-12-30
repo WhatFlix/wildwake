@@ -1203,7 +1203,7 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
     if(!f.bears.length){r.events.push({kind:"shoaldone",system:f.system,reward:H.reward.fight,shards:f.total});end(f,"done",H.reward.fight);}
     return;
    }
-   if(!(r.note&&b.ringUntil>at)){
+   if(b.ringUntil<=at){
     b.ringUntil=at+H.ring;b.lastHit=at;spark(b,6,"shield");r.events.push({kind:"ring",shard:b.id,note:b.note,at});
     if(f.first&&!f.heard.includes(b.note)){
      f.heard.push(b.note);r.score+=H.heard;r.pops.push({x:b.x,y:b.y+b.r,z:b.z,points:H.heard,long:false,life:SCORE.pop});
@@ -1221,7 +1221,6 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
      const a=axis+k*Math.PI,off=3;
      const sh=bearAt(f,{x:b.x+Math.cos(a)*off,y:b.y+(k?1:-1),z:b.z+Math.sin(a)*off},H.speed*(1.2+f.rand()*.4),"shard");
      Object.assign(sh,{r:H.r,hunter:true,note:b.note,school:b.school,ringUntil:-Infinity,t0:at,split:0,born:at,hp:1,maxHp:1,lastHit:-99});
-     f.bears.push(sh);
     }
     r.events.push({kind:"hushsplit",shard:b.id,prism:b.id,left:f.bears.length,total:f.total,points:H.points*2,at});
     r.score+=H.points*2;r.pops.push({x:b.x,y:b.y+b.r,z:b.z,points:H.points*2,long:false,life:SCORE.pop});
@@ -1459,12 +1458,13 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
     const a=ready[i];
     for(let j=i+1;j<ready.length;j++){
      const b=ready[j];
+     if(!f.bears.includes(a)||!f.bears.includes(b))continue;
      if(len(sub(a,b))<=Rc.snap){
       const mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2,z:(a.z+b.z)/2};
       const p=bearAt(f,mid,H.speed*(.9+f.rand()*.2),"prism");
       Object.assign(p,{r:H.prism.r,hunter:true,note:a.note,school:a.school,ringUntil:-Infinity,t0:now,hp:H.prism.hp,maxHp:H.prism.hp,lastHit:-99,split:1,born:now,nextLance:now+H.lance.first});
       f.bears.splice(f.bears.indexOf(a),1);f.bears.splice(f.bears.indexOf(b),1);
-      f.bears.push(p);f.recombined++;
+      f.recombined++;
       r.events.push({kind:"recombined",prism:p.id,x:mid.x,y:mid.y,z:mid.z});
       break;
      }

@@ -762,8 +762,9 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
  function fight(game,t){
   const f=game.fight,ship=game.flight.ship;
   // Each bear in its type's coat; a Grizzly rearing up looms a little larger. A Polar out of phase wears its ring.
-  const all=f?f.bears:[],glass=all.filter(b=>b.type==="shard");shards(game,glass,t);
-  const shown=all.filter(b=>b.type!=="shard").slice(0,MAX_BEARS),placed={bear:[],grizzly:[],panda:[],polar:[],ursa:[]},ringed=[];
+  // The Hush glass is drawn as glass: shards and the tougher prisms alike, a prism scaled by its own greater radius.
+  const all=f?f.bears:[],glass=all.filter(b=>b.type==="shard"||b.type==="prism");shards(game,glass,t);
+  const shown=all.filter(b=>b.type!=="shard"&&b.type!=="prism").slice(0,MAX_BEARS),placed={bear:[],grizzly:[],panda:[],polar:[],ursa:[]},ringed=[];
   for(const b of shown){const m=facing(b,ship,b.r*(b.rearing?1.2:1),still?0:Math.sin(b.wobble)*.25);placed[setOf(b)].push(m);if(b.phased)ringed.push(m);}
   bearSet.place(placed.bear);for(const k of Object.keys(typeSets))typeSets[k].place(placed[k]);ringSet.place(ringed);
   bearKinds={grizzly:placed.grizzly.length,panda:placed.panda.length,polar:placed.polar.length,ursa:placed.ursa.length,rings:ringed.length};

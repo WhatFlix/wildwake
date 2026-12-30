@@ -1535,7 +1535,7 @@ window.SebKeysView={conversation:()=>conversation?.view()||null,home:()=>homes?h
    fight:f?{kind:f.kind,id:f.id,level:f.level,waves:f.waves,wave:f.wave,bears:f.bears.length,waiting:f.waiting,shield:f.shield,flavour:f.flavour,
     gate:f.gate,gates:f.gates?f.gates.length:undefined,got:f.got,total:f.total,seams:f.seams?f.seams.length:undefined,cracked:f.cracked,lost:f.lost,
     ...(f.convoy?{ships:f.ships.length,through:f.through,raid:f.raid,raids:f.raids,hulls:f.ships.map(s=>s.lost?0:s.hull)}:{}),
-    ...(f.shoal?{first:f.first,heard:f.heard.length,notes:f.notes,shattered:f.shattered,ringing:f.bears.filter(b=>b.ringUntil>r.time).length}:{}),
+    ...(f.shoal?{first:f.first,heard:f.heard.length,notes:f.notes,shattered:f.shattered,ringing:f.bears.filter(b=>b.ringUntil>r.time).length,prisms:f.bears.filter(b=>b.type==="prism").length,lances:f.lances.length,recombined:f.recombined,splitShards:f.splitShards}:{}),
     ...(f.anomalies?{scanned:f.scanned,scans:f.anomalies.map(a=>+(a.scan/Missions.MISSIONS.recon.scan).toFixed(2))}:{}),
     ...(f.targets?{generators:f.generators,down:f.down,turrets:f.turrets,silenced:f.silenced,bolts:f.bolts.length,escape:!!f.escape,
      bay:f.targets.find(t=>t.kind==="bay").down?"shut":"open",core:(t=>({left:t.left,hits:t.hits,down:t.down}))(f.targets.find(t=>t.kind==="core"))}:{}),
