@@ -16,7 +16,8 @@
 // lighting, a rising crackle, and its strike, a crack and a long rumble; the scanner finding the buried cache, two
 // pings, and cutting it free, a clank and three rising chimes; climbing aboard, a clunk,
 // and taking off, a rising roar; a mission won, a rising arpeggio, and one lost, two
-// falling notes; a jump, a rushing sweep, and one that can't be made, a low buzz; arriving,
+// falling notes; on foot, a shot is a sharp crack over a low thump, a sidearm bolt on a bear a short tick and thud
+// (with a clear note when it turns one); a jump, a rushing sweep, and one that can't be made, a low buzz; arriving,
 // a soft chime; the headlights coming on, a click and a rising hum, going off, a lower click, and flashing, a bright
 // ping and a hiss; the end of a run, a long fall. The engine hums lower or higher with the ship's speed, and
 // brighter under boost.
@@ -29,7 +30,7 @@ const FOR={fire:"fire",bull:"bull",ring:"ring",shatter:"shatter",frost:"frost",n
  over:"over",target:"target",refused:"refused",bump:"rock",seam:"clank",cracked:"crack",taken:"taken",dropped:"pod",
  lost:"lost",runs:"runs",bolt:"bolt",shielded:"shielded",struck:"clank",generator:"down",turret:"crack",bay:"shut",reopened:"open",
  launched:"launch",breaking:"rumble",landing:"descent",touchdown:"touchdown",out:"open",footstep:"step",jets:"jets",touch:"thump",
- cache:"cache",aboard:"aboard",grounded:"refused",warning:"crackle",strike:"thunder",scanned:"ping",dug:"dug",prowler:"wave",cell:"pod",pulse:"crack",guarded:"shielded",shot:"fire",tagged:"clank",armed:"pod",swapped:"target",departed:"lose",docked:"repaired",bayshut:"refused",disembarked:"open",embarked:"aboard",station:"target",
+ cache:"cache",aboard:"aboard",grounded:"refused",warning:"crackle",strike:"thunder",scanned:"ping",dug:"dug",prowler:"wave",cell:"pod",pulse:"crack",guarded:"shielded",shot:"fire",tagged:"hitmark",armed:"pod",swapped:"target",departed:"lose",docked:"repaired",bayshut:"refused",disembarked:"open",embarked:"aboard",station:"target",
  raiders:"wave",rammed:"landed",freighter:"lost",through:"gate",anomaly:"ping"};
 // The engine's top speed under boost (static/keys/rules.js), for how loud and bright it hums.
 const TOP=200;
@@ -74,11 +75,16 @@ export function createSound(){
  const SOUNDS={
   fire:(t,e)=>{
    if(e&&e.frame){
-    // On-foot sidearm: layered transient crack + low sub-thump + energy snap, tuned per weapon frame.
+    // On-foot sidearm: a sharp powder crack over a body of filtered noise, a low pressure thump under it, a short energy
+    // snap and a little tail. Tuned per weapon frame: the scatter is low and heavy, the lance a bright rail, the
+    // repeater quick and tight, and the pistol the middle of the three.
     const heavy=e.frame==="scatter",rail=e.frame==="lance",fast=e.frame==="repeater";
-    rush(t,{dur:heavy?.16:rail?.14:.095,gain:heavy?.24:.16,type:"bandpass",f:rail?4200:heavy?1100:2600,to:heavy?240:650,q:.9,attack:.002});
-    tone(t,{type:"sine",f:heavy?155:rail?220:190,to:heavy?42:58,dur:heavy?.18:.10,gain:heavy?.32:fast?.17:.24,attack:.002});
-    tone(t,{type:rail?"sawtooth":"triangle",f:rail?1850:fast?980:780,to:rail?280:160,dur:rail?.12:.065,gain:rail?.11:.08,attack:.002,filter:3600});
+    const pitch=rail?1.25:heavy?.78:fast?1.12:1;
+    rush(t,{dur:.024,gain:heavy?.28:rail?.26:.24,type:"highpass",f:1550*pitch,to:850*pitch,q:.7,attack:.001});
+    rush(t,{dur:heavy?.17:rail?.13:.105,gain:heavy?.3:.22,type:"bandpass",f:(rail?3600:heavy?1050:1750)*pitch,to:(rail?900:heavy?250:520)*pitch,q:.8,attack:.002});
+    tone(t,{type:"sine",f:(rail?215:heavy?150:170)*pitch,to:heavy?42:52,dur:heavy?.19:.12,gain:heavy?.4:.33,attack:.002});
+    tone(t,{type:rail?"sawtooth":"triangle",f:(rail?1900:fast?980:800)*pitch,to:(rail?260:150)*pitch,dur:rail?.11:.06,gain:rail?.1:.075,attack:.002,filter:3600});
+    rush(t+.03,{dur:heavy?.26:.2,gain:rail?.07:.05,type:"bandpass",f:rail?1200:heavy?520:880,to:rail?420:heavy?180:360,q:.6,attack:.018});
     return;
    }
    // Ship laser in space: crisp high-energy pulse with a subtle low punch.
@@ -113,6 +119,13 @@ export function createSound(){
   lampoff:t=>{tone(t,{type:"square",f:160,to:95,dur:.06,gain:.04,filter:1400});},
   flash:t=>{tone(t,{type:"triangle",f:1320,to:1980,dur:.2,gain:.04});rush(t,{dur:.25,gain:.05,f:3400});},
   clank:t=>{tone(t,{type:"square",f:640,to:520,dur:.07,gain:.045,filter:2600});rush(t,{dur:.06,gain:.08,f:2600});},
+  // A sidearm bolt finding a bear: a short bright tick and a low thud; the second hit that turns it rings a clear note
+  // on top, so a hit and a turn are never mistaken for one another.
+  hitmark:(t,e)=>{const turn=e.hits>=e.need;
+   tone(t,{type:"triangle",f:turn?225:165,to:turn?120:85,dur:.1,gain:turn?.32:.3,attack:.002});
+   rush(t,{dur:.05,gain:.2,type:"bandpass",f:turn?2500:1800,to:turn?1400:1050,q:1.1,attack:.002});
+   if(turn){tone(t,{type:"triangle",f:NOTE(84),dur:.2,gain:.09,attack:.003});tone(t+.07,{type:"triangle",f:NOTE(88),dur:.24,gain:.07,attack:.003});}
+  },
   crack:t=>{rush(t,{dur:.42,gain:.24,f:1100,to:180});tone(t,{type:"sawtooth",f:130,to:52,dur:.4,gain:.12,filter:900});
    tone(t+.14,{type:"triangle",f:NOTE(81),dur:.16,gain:.06});},
   taken:t=>{tone(t,{type:"triangle",f:NOTE(62),dur:.14,gain:.09});tone(t+.1,{type:"triangle",f:NOTE(58),dur:.22,gain:.08});},

@@ -52,6 +52,9 @@ const TAU=Math.PI*2;
 const SCORE={bull:100,window:1.5,most:4,long:50,reach:70,pop:.9,defended:250,held:150};
 // Well fed (a meal at the galley, once a run): the jets' fuel on every landing, in seconds, a quarter more than WALK.fuel.
 const MEAL={fuel:1.5};
+// The sidearm's recoil, for the view and the hand alone: each volley adds this much, it settles this fast (per second,
+// exponentially, the same at any frame rate), and it never builds past this. It changes nothing about where bolts go.
+const RECOIL={kick:1.1,settle:9,most:1.6};
 const SHIP={shields:3,safe:2,r:2};
 const WORLD={shield:5};
 // A laser locks on to a bear within about 14 degrees of the nose and in range, and leads it.
@@ -417,7 +420,7 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
    // The veins and wrecks the cutter works (static/keys/places.js): each gives again 20 hours after it last gave.
    f.lastWorked={...kept.dug,...kept.cut};
    f.works=f.places.filter(p=>Places.WORK[p.kind])
-    .map(p=>({id:p.id,kind:p.kind,place:true,x:p.x,y:p.y,z:p.z,r:Places.WORK[p.kind].r,open:false}));f.gun={next:-Infinity,bolts:[],queue:[],ids:0,shotAt:-Infinity};
+    .map(p=>({id:p.id,kind:p.kind,place:true,x:p.x,y:p.y,z:p.z,r:Places.WORK[p.kind].r,open:false}));f.gun={next:-Infinity,bolts:[],queue:[],ids:0,shotAt:-Infinity,recoil:0};
   }
   return f;
  }
@@ -677,9 +680,12 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
  // long step plays out as short ones would. Returns the hits, soonest first, and when each bear turned by them turns.
  function shooting(f,w,t0,dt,firing,until,gone){
   const g=f.gun,t=inHand(f),s=Kit.shots(t),end=t0+dt,stop=Math.min(end,until),need=Kit.BASE.hits;
+  // Recoil builds with each volley and settles at a steady pace, the same at any frame rate: a short kick up and back.
+  g.recoil=Math.max(0,(g.recoil||0))*Math.exp(-dt*RECOIL.settle);
   if(firing){
    for(let v=Math.max(g.next,t0);v<=end&&v<until;v+=s.cooldown){
-    g.next=v+s.cooldown;g.shotAt=v;r.events.push({kind:"shot",frame:t.frame,bolts:s.bolts.length});
+    g.next=v+s.cooldown;g.shotAt=v;g.recoil=Math.min(RECOIL.most,(g.recoil||0)+RECOIL.kick);
+    r.events.push({kind:"shot",frame:t.frame,bolts:s.bolts.length});
     for(const b of s.bolts)g.queue.push({b,at:v+b.delay,s,frame:t.frame});
    }
   }
@@ -694,7 +700,8 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
   const hits=[],count=new Map(),turned=new Map();
   for(;;){
    let next=null;for(const l of flights)if(l.hit&&!l.done&&(!next||l.hit.at<next.hit.at))next=l;
-   if(!next)break;next.done=true;const {bear,at}=next.hit,n=(count.get(bear)??(bear.hits||0))+1;count.set(bear,n);hits.push({bear,at});
+   if(!next)break;next.done=true;const {bear,at}=next.hit,n=(count.get(bear)??(bear.hits||0))+1;count.set(bear,n);
+   hits.push({bear,at,dx:next.b.dx,dz:next.b.dz});
    if(n>=need&&!turned.has(bear)){turned.set(bear,at);if(!gone.has(bear)||gone.get(bear)>at)gone.set(bear,at);
     for(const l of flights)if(!l.done&&l.hit&&l.hit.bear===bear&&l.hit.at>=at)l.hit=first(l);}
   }
@@ -821,7 +828,8 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
   for(const p of picks)plan.push({t:p.at,n:.5,go:()=>pick(f,p.c,p.at)});
   if(pulsing)plan.push({t:pulseAt,n:.6,go:()=>pulse(f,pulseAt)});
   for(const h of hits)plan.push({t:h.at,n:1.5,go:()=>{const b=h.bear;if(b.turned||b.through)return;b.hits=(b.hits||0)+1;
-   r.events.push({kind:"tagged",bear:b.id,hits:b.hits,need});if(b.hits>=need)calf(f,b,h.at,"sidearm");}});
+   r.events.push({kind:"tagged",bear:b.id,hits:b.hits,need});
+   if(b.hits>=need)calf(f,b,h.at,"sidearm");else Ground.flinch(b,h.dx,h.dz);}});
   // The places the pilot walks up to in the step, each at its moment, and the waymark once it's in sight.
   if(f.places)for(const p of f.places){if(f.placesFound.has(p.id))continue;const t=at(Ground.within(was,w,p.x,p.z,Places.FIND));
    if(t!==null&&(boards===null||t<boards))plan.push({t,n:.57,go:()=>reached(f,p)});}

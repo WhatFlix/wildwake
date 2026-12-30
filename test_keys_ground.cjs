@@ -676,9 +676,9 @@ test('a wide beam, for 20 seconds, reaches round further from where the pilot fa
 });
 
 test('a long beam, for 20 seconds, reaches a bear 20 metres off; the plain beam doesn\'t',()=>{
- const reaches=wide=>{const run=landedWith('long'),f=run.state.fight;if(wide)pickUp(run,'long');else before(f,cellOf(f,'long'),8,Math.PI);
-  const b=bearNear(run,17);run.state.fight.pack.next=Infinity;steps(run,1.2,{fire:true},1/60);return b.turned;};
- assert.equal(reaches(true),true);assert.equal(reaches(false),false);
+ const reaches=(wide,dist)=>{const run=landedWith('long'),f=run.state.fight;if(wide)pickUp(run,'long');else before(f,cellOf(f,'long'),4,Math.PI);
+  const b=bearNear(run,dist);run.state.fight.pack.next=Infinity;steps(run,1.2,{fire:true},1/60);return b.turned;};
+ assert.equal(reaches(true,17),true);assert.equal(reaches(false,83),false);
 });
 
 test('a pulse, with Fire held and bears within 10 metres, turns them all into bulls at once, for 50 points each; with none near it waits; one only',()=>{

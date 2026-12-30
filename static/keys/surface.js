@@ -1111,8 +1111,14 @@ export function createSurface(renderer,{quality="high",rich=true,shadow=0,still=
   const wild=f.phase==="ground"&&f.wild?f.wild.map(b=>{const d=Ground.toward(eye,b);return Math.hypot(d.x,d.z)<HAZE[1]+40?{...b,x:eye.x+d.x,z:eye.z+d.z}:null;}).filter(Boolean):[];
   const on=f.phase==="ground"&&!!f.pack,bears=on?[...f.pack.bears,...wild].slice(0,PACK):[],turned=on?f.pack.bulls.slice(0,CALVES):[];
   const place=(o,size,hop,lean,sway,m)=>{q.setFromEuler(e.set(lean,-o.yaw,sway,"YXZ"));m.compose(at.set(o.x,o.y+hop,o.z),q,big.setScalar(size));return m;};
-  if(pack)pack.place(bears.map((b,i)=>place(b,1,still?0:Math.abs(Math.sin(b.bound*Math.PI))*.5,still||b.dazed>0?0:-.12,
-   still||b.dazed<=0?0:Math.sin(b.dazed*11)*.22,packMatrices[i])));
+  // A bear struck by a bolt reels back (its flinch), leaning and swaying while it slows; reduced motion leaves it upright.
+  if(pack)pack.place(bears.map((b,i)=>{
+   const reel=b.flinch>0?Math.min(1,b.flinch/Ground.SHOT.flinch):0;
+   const hop=still?0:Math.abs(Math.sin(b.bound*Math.PI))*.5+Math.sin(reel*Math.PI)*.18;
+   const lean=still?0:reel>0?reel*.32:b.dazed>0?0:-.12;
+   const sway=still?0:b.dazed>0?Math.sin(b.dazed*11)*.22:reel>0?Math.sin(reel*Math.PI)*.16:0;
+   return place(b,1,hop,lean,sway,packMatrices[i]);
+  }));
   if(calves)calves.place(turned.map((u,i)=>place(u,1.6*Math.min(1,u.life/.6),1.2+(still?0:Math.abs(Math.sin(u.life*7))*.6),0,0,calfMatrices[i])));
   // Counted apart: the bears on foot coming for the pilot, and the wild ones still ambling where they lie.
   const coming=Math.min(on?f.pack.bears.length:0,bears.length);
@@ -1335,11 +1341,14 @@ export function createSurface(renderer,{quality="high",rich=true,shadow=0,still=
     camera.position.lerpVectors(fromPos,camera.position,u);camera.quaternion.slerpQuaternions(fromQ,camera.quaternion,u);mode=u<.5?"pilot":"ship";}
   }
   const shotAge=f.gun?game.time-f.gun.shotAt:Infinity;
-  const shotKick=!still&&!driving&&f.phase==="ground"&&Number.isFinite(shotAge)&&shotAge>=0&&shotAge<.16
-   ?Math.sin(Math.min(1,shotAge/.018)*Math.PI/2)*Math.pow(1-shotAge/.16,2.2):0;
-  if(shotKick>0&&footView==="eye"){
+  // The sidearm's kick: a sharp punch on each volley, on top of the recoil that builds and settles while firing
+  // (static/keys/fight.js). Reduced motion, and the rover's seat, keep the eye still.
+  const shotKick=!still&&!driving&&f.phase==="ground"&&Number.isFinite(shotAge)&&shotAge>=0&&shotAge<.18
+   ?Math.sin(Math.min(1,shotAge/.018)*Math.PI/2)*Math.pow(1-shotAge/.18,2.2):0;
+  const recoil=!still&&!driving&&f.phase==="ground"&&f.gun?Math.max(0,Math.min(1.6,f.gun.recoil||0)):0;
+  if((shotKick>0||recoil>0)&&footView==="eye"){
    const rollSign=((Math.round((f.gun.shotAt||0)*100)%2)?1:-1);
-   camera.quaternion.multiply(q.setFromEuler(e.set(shotKick*.018,0,rollSign*shotKick*.004)));
+   camera.quaternion.multiply(q.setFromEuler(e.set(shotKick*.03+recoil*.03,recoil*.004*rollSign,rollSign*(shotKick*.006+recoil*.005))));
   }
   camera.updateMatrixWorld();
   heavens.position.copy(camera.position);
@@ -1377,7 +1386,7 @@ export function createSurface(renderer,{quality="high",rich=true,shadow=0,still=
   const armed=out&&!!design&&!arms.cutter;holdSidearm(design);
   for(const m of cutterParts)m.visible=!armed;
   for(let i=3;i<6;i++)tool.children[i].visible=!behind;
-  if(sidearm){sidearm.visible=armed;if(armed)poseSidearm(sidearm,{shotAge,still});}
+  if(sidearm){sidearm.visible=armed;if(armed)poseSidearm(sidearm,{shotAge,still,recoil});}
   figure.visible=behind&&!driving;if(behind){swing=posePilot(figure,walker,still);figure.updateMatrixWorld(true);}
   const held=f.phase==="ground"&&walker.cut?walker.cut.id:null,target=held===null?null:drawn.find(c=>c.id===held)||(site&&site.id===held?site:null)||(f.pack?f.pack.bears.find(b=>b.id===held):null)||null;
   cutting=!!target;
@@ -1397,13 +1406,13 @@ export function createSurface(renderer,{quality="high",rich=true,shadow=0,still=
    lagYaw=still?0:lagYaw+(Math.max(-.08,Math.min(.08,turned*.03))-lagYaw)*Math.min(1,dt*8);
    if(!still){
     const pace=Math.min(1,Math.hypot(walker.vx,walker.vz)/WALK.speed),step=walker.walked/WALK.stride*Math.PI;
-    toolAt.x+=Math.sin(step)*.007*pace-lagYaw*.05;toolAt.y+=Math.sin(t*1.7)*.003+bob*.35+(armed?shotKick*.009:0);
-    if(armed&&shotKick>0)toolAt.z+=shotKick*.024;
+    toolAt.x+=Math.sin(step)*.007*pace-lagYaw*.05;toolAt.y+=Math.sin(t*1.7)*.003+bob*.35+(armed?(shotKick*.014+recoil*.005):0);
+    if(armed&&(shotKick>0||recoil>0))toolAt.z+=shotKick*.036+recoil*.014;
     if(cutting){toolAt.x+=Math.sin(t*61)*.0012;toolAt.y+=Math.cos(t*53)*.0012;}
    }
    tool.position.copy(toolAt).applyMatrix4(camera.matrixWorld);
    const ahead=2.6-HOLD.far;
-   tool.quaternion.copy(camera.quaternion).multiply(q.setFromEuler(e.set(Math.atan2(-toolAt.y,ahead)*.7+(armed?shotKick*.085:0),Math.atan2(toolAt.x,ahead)+lagYaw,.05-(armed?shotKick*.022:0))));
+   tool.quaternion.copy(camera.quaternion).multiply(q.setFromEuler(e.set(Math.atan2(-toolAt.y,ahead)*.7+(armed?(shotKick*.13+recoil*.03):0),Math.atan2(toolAt.x,ahead)+lagYaw,.05-(armed?(shotKick*.032+recoil*.008):0))));
    emitter.emissiveIntensity=cutting?(still?5:4+Math.sin(t*40)):1.2;
   }else lastYaw=null;
   if(armed&&sidearm){tool.updateMatrixWorld(true);sidearm.userData.muzzle.getWorldPosition(muzzlePos);}
@@ -1441,7 +1450,7 @@ export function createSurface(renderer,{quality="high",rich=true,shadow=0,still=
    gust:+blowing.toFixed(2),blown:{x:+blown.x.toFixed(3),z:+blown.z.toFixed(3)},herd:bulls,herdAt:bulls?spot(herdMatrices[0]):null,lander:crashed,landerAt:crashed?spot(lander.matrixWorld):null,smoke:smoke.visible,
    kicked:kicked.visible,bears:prowl.bears,wild:prowl.wild,bearAt:prowl.bears?spot(packMatrices[0]):null,bulls:prowl.bulls,cells:cellsShown,beamOn:cutting?(target.bear?"bear":target.site?"site":"cache"):null,
    site:site?(f.outpost?"outpost":f.visit?"visit":"ring"):null,mine:mineRig.visible?{turn:+rigHead.rotation.y.toFixed(3),deep:rigDeep.visible}:null,dome:domeShell.visible,bay:repairBay.visible,crate:crateShown,shots:shotsShown,places:placesShown,
-   inHand:out?(armed?"sidearm":"cutter"):null,rover:roverShown?{...spot(rover.matrixWorld),driving,view:driveView,shows:roverShows,paint:roverPaint?{body:"#"+roverPaint.shell.color.getHexString(),trim:"#"+roverPaint.dark.color.getHexString()}:null,ramp:+ramp.rotation.x.toFixed(3),wheel:+(wheels[0].rotation.x%(Math.PI*2)).toFixed(3)}:null,rampDown:+ramp.rotation.x.toFixed(3),sidearm:armed?sidearm.userData.frame:null,kick:armed?+sidearm.userData.mechanism.position.z.toFixed(4):0,footView,figure:figure.visible?{...spot(figure.matrixWorld),swing:+swing.toFixed(3)}:null,suit:{...figure.userData.look}};
+   inHand:out?(armed?"sidearm":"cutter"):null,rover:roverShown?{...spot(rover.matrixWorld),driving,view:driveView,shows:roverShows,paint:roverPaint?{body:"#"+roverPaint.shell.color.getHexString(),trim:"#"+roverPaint.dark.color.getHexString()}:null,ramp:+ramp.rotation.x.toFixed(3),wheel:+(wheels[0].rotation.x%(Math.PI*2)).toFixed(3)}:null,rampDown:+ramp.rotation.x.toFixed(3),sidearm:armed?sidearm.userData.frame:null,kick:armed?+sidearm.userData.mechanism.position.z.toFixed(4):0,recoil:+recoil.toFixed(3),footView,figure:figure.visible?{...spot(figure.matrixWorld),swing:+swing.toFixed(3)}:null,suit:{...figure.userData.look}};
   return {inside,pilot:mode==="pilot"};
  }
  let frameInfo=null;

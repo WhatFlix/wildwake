@@ -6,6 +6,7 @@ const test=require('node:test');const assert=require('node:assert/strict');
 const Kit=require('./static/keys/kit.js'),Armoury=require('./static/keys/armoury.js'),World=require('./static/keys/world.js');
 
 test('every frame, at every setting, fires the same bolts a second and reaches as far, and a bear takes the same hits',()=>{
+ assert.equal(Kit.RANGE,80);assert.equal(Kit.shots({}).speed*Kit.shots({}).life,80);
  const seen=new Set();
  for(const frame of Kit.ORDER)for(const speed of [28,40,56])for(const spread of [0,1])for(const gap of [.04,.1]){
   const s=Kit.shots({frame,speed,spread,gap}),st=Kit.stats({frame,speed,spread,gap});

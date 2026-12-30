@@ -2912,7 +2912,7 @@ test('the Sidearm tab carries a found frame down, tuned and named; one not found
  await expect(page.locator('[data-kit-frame="pistol"]')).toHaveAttribute('aria-pressed','true');
  await expect(page.locator('[data-kit-frame="repeater"] small')).toHaveText('Found on a world');
  await expect(page.locator('[data-kit-frame="scatter"] small')).toHaveCount(0);
- await expect(page.locator('#keys-hangar-kit-stats')).toContainText('Every sidearm fires 3.3 bolts a second, reaching 30 metres');
+ await expect(page.locator('#keys-hangar-kit-stats')).toContainText('Every sidearm fires 3.3 bolts a second, reaching 80 metres');
  // Not found yet: a look only, never carried.
  await page.locator('[data-kit-frame="repeater"]').click();
  await expect(page.locator('#keys-hangar-carry')).toBeDisabled();
@@ -4046,12 +4046,21 @@ test('on foot, Fire shoots the sidearm at a bear out of the beam\'s reach; a cra
   b.x=w.x+Math.sin(w.yaw)*20;b.z=w.z-Math.cos(w.yaw)*20;b.y=G.height(f.valley,b.x,b.z);b.dazed=1e9;
   w.pitch=Math.atan2(b.y+G.SHOT.body-(w.y+G.WALK.eye),20);for(const c of f.caches)c.open=true;});
  const before=(await view(page)).score;
+ // Each bolt that finds the bear flashes a cross on the crosshair for a moment: white for a hit, amber for the hit
+ // that turns it. The windows are brief, so they're watched a frame at a time from inside the page, white then amber.
+ const crossed=page.evaluate(()=>new Promise(resolve=>{const seen=[];const step=()=>{
+  const h=window.SebKeysView.state().sights.hit;
+  if(h.shown&&seen[seen.length-1]!==h.turn)seen.push(h.turn);
+  if(seen.length>=2)resolve(seen);else requestAnimationFrame(step);};requestAnimationFrame(step);}));
  await page.keyboard.down(' ');await page.clock.runFor(120);now=await view(page);
  expect(now.fight.shots).toBeGreaterThan(0);expect(now.scene.ground.shots).toBe(now.fight.shots);
  now=await until(page,s=>s.score===before+50);await page.keyboard.up(' ');
+ expect(await crossed).toEqual([false,true]);
  expect(now.score).toBe(before+50);expect(now.fight.pack.bears).toEqual([]);
  await expect(page.locator('#keys-say')).toHaveText('Two hits from the sidearm turn a bear into a bull.');
- expect(unheard(now.sound,['fire','clank','bull'])).toEqual([]);
+ expect(unheard(now.sound,['fire','hitmark','bull'])).toEqual([]);
+ // Once the moment is past, the cross has faded from the crosshair.
+ await page.clock.runFor(500);now=await view(page);expect(now.sights.hit.shown).toBe(false);
  // A crate, set down just ahead and walked into: a found frame in hand, kept on the device.
  await page.evaluate(()=>{const f=window.SebKeysView.run.state.fight,w=f.walker,G=window.SebKeysGround;
   const x=w.x+Math.sin(w.yaw)*2,z=w.z-Math.cos(w.yaw)*2;f.crate={id:'crate',frame:'scatter',x,y:G.groundAt(f.valley,x,z),z,r:G.CRATE.r,turn:0,taken:false};});
