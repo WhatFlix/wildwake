@@ -19,7 +19,8 @@
 // falling notes; a jump, a rushing sweep, and one that can't be made, a low buzz; arriving,
 // a soft chime; the headlights coming on, a click and a rising hum, going off, a lower click, and flashing, a bright
 // ping and a hiss; the end of a run, a long fall. The engine hums lower or higher with the ship's speed, and
-// brighter under boost.
+// brighter under boost. Under it all is an adaptive soundtrack: a soft bed that follows the run's mood (calm, hush,
+// combat, battle).
 
 // A note's pitch from its number on a piano keyboard's MIDI scale: 69 is the A at 440 Hz.
 const NOTE=n=>440*Math.pow(2,(n-69)/12);
@@ -36,7 +37,7 @@ const TOP=200;
 
 export function createSound(){
  const Context=window.AudioContext||window.webkitAudioContext;
- let ctx=null,master=null,noise=null,hum=null,on=true,started=false,hidden=false,level=0;
+ let ctx=null,master=null,noise=null,hum=null,bed=null,on=true,started=false,hidden=false,level=0,musicMood="calm",nextBeat=0,beatStep=0;
  const played={},lastAt={};
 
  // The mix: everything into one gain, then a gentle compressor so a burst of sounds never clips.
@@ -50,6 +51,7 @@ export function createSound(){
   noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);
   const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
   hum=engine();
+  bed=musicBed();
   return ctx;
  }
  function wake(){if(ctx&&on&&started&&!hidden&&ctx.state!=="running")ctx.resume().catch(()=>{});}
@@ -193,11 +195,51 @@ export function createSound(){
   if(Math.abs(bright-hum.bright)>15){hum.fl.frequency.setTargetAtTime(bright,t,.15);hum.bright=bright;}
  }
 
+ // The adaptive soundtrack: a soft bed of three low waves through a filter, with a mood set by what the run is doing.
+ // Calm flight is a warm fifth; against the Hush (hush) it thins to a near-silent filter with an occasional high glass
+ // note; combat is a quiet pulsing bass, and a battle (battle) is the same, a little firmer. It starts silent, stays well
+ // under every other sound, and fades out whenever the run waits, the page is hidden or sound is off.
+ function musicBed(){
+  const a=ctx.createOscillator(),b=ctx.createOscillator(),c=ctx.createOscillator(),fl=ctx.createBiquadFilter(),g=ctx.createGain();
+  a.type="sine";b.type="triangle";c.type="sine";
+  a.frequency.value=NOTE(38);b.frequency.value=NOTE(45);b.detune.value=4;c.frequency.value=NOTE(57);c.detune.value=-5;
+  fl.type="lowpass";fl.frequency.value=260;fl.Q.value=.6;g.gain.value=0;
+  a.connect(fl);b.connect(fl);c.connect(fl);fl.connect(g);g.connect(master);a.start();b.start();c.start();
+  return {a,b,c,fl,g,gain:0,bright:260};
+ }
+ const CALM_NOTES=[69,72,74,76,81,79],WAR_BASS=[38,38,41,38,43,38,41,45];
+ function mood(kind,playing){
+  musicMood=kind||"calm";
+  const want=playing&&on&&started&&!hidden?(musicMood==="hush"?.003:musicMood==="battle"?.024:musicMood==="combat"?.02:.017):0;
+  if(!bed||!ctx)return;
+  const now=ctx.currentTime,bright=musicMood==="battle"?520:musicMood==="combat"?440:musicMood==="hush"?180:290;
+  if(Math.abs(want-bed.gain)>.0006){bed.g.gain.setTargetAtTime(want,now,.6);bed.gain=want;}
+  if(Math.abs(bright-bed.bright)>20){bed.fl.frequency.setTargetAtTime(bright,now,.5);bed.bright=bright;}
+  if(!playing||!on||!started||hidden||ctx.state!=="running")return;
+  if(nextBeat<now-.5)nextBeat=now+.3;
+  if(now>=nextBeat){
+   const step=beatStep++;
+   if(musicMood==="battle"||musicMood==="combat"){
+    const n=WAR_BASS[step%WAR_BASS.length];
+    tone(now,{type:"triangle",f:NOTE(n),dur:.34,gain:musicMood==="battle"?.042:.03,attack:.015,filter:320});
+    if(step%4===0)tone(now,{type:"sine",f:NOTE(n+19),dur:.65,gain:.016,attack:.08,filter:820});
+    nextBeat=now+(musicMood==="battle"?.48:.56);
+   }else if(musicMood==="hush"){
+    tone(now,{type:"sine",f:NOTE(86+(step%3)*5),dur:1.8,gain:.012,attack:.35});
+    nextBeat=now+4.4;
+   }else{
+    const n=CALM_NOTES[(step*2+Math.floor(step/3))%CALM_NOTES.length];
+    tone(now,{type:"sine",f:NOTE(n),dur:1.9,gain:.014,attack:.28,filter:1200});
+    nextBeat=now+3.2;
+   }
+  }
+ }
+
  return {
   // The first tap: from here on, sound may play. With the switch off nothing is made until it's turned on.
   start(){started=true;if(on&&make())wake();},
   // The switch.
-  set(next){on=!!next;if(!on){level=0;if(hum&&ctx)hum.g.gain.setValueAtTime(0,ctx.currentTime);sleep();}else if(started&&make())wake();},
+  set(next){on=!!next;if(!on){level=0;if(hum&&ctx)hum.g.gain.setValueAtTime(0,ctx.currentTime);if(bed&&ctx){bed.g.gain.setValueAtTime(0,ctx.currentTime);bed.gain=0;}sleep();}else if(started&&make())wake();},
   get on(){return on;},
   // The page in view or not: hidden, nothing plays and the audio sleeps.
   hide(h){hidden=!!h;if(hidden)sleep();else wake();},
@@ -205,8 +247,8 @@ export function createSound(){
   // from such a click, tap or key, which starts it. A controller's buttons don't count as one.
   waiting(){return !!(ctx&&on&&started&&!hidden&&ctx.state!=="running");},
   nudge:wake,
-  play,hear,drive,
-  // For the page's tests: whether sound has started, the audio's state, what has played and the engine's level.
-  info(){return {on,started,context:ctx?ctx.state:null,played:{...played},engine:+level.toFixed(4)};},
+  play,hear,drive,mood,
+  // For the page's tests: whether sound has started, the audio's state, what has played, the engine's level and mood.
+  info(){return {on,started,context:ctx?ctx.state:null,played:{...played},engine:+level.toFixed(4),mood:musicMood};},
  };
 }

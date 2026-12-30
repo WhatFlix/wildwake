@@ -1054,7 +1054,12 @@ function tick(time){
   hud();
   if(!still&&run.state.events.some(e=>e.kind==="shatter"||e.kind==="bossdown"||(e.kind==="done"&&e.mission==="raid")))slowMo=.22;
  }
- sound.drive(run.state.flight.ship,!held&&!document.hidden&&!run.state.over);
+ // The soundtrack's mood follows the run: hush against the Hush's shoal, battle in the valley, combat in a fight for a
+ // world or a raid, and calm otherwise.
+ const fNow=run.state.fight,musicNow=fNow&&fNow.kind==="shoal"?"hush":battleOpen||(fNow&&fNow.kind==="battle")?"battle":
+  fNow&&(fNow.kind==="defend"||fNow.kind==="bonus"||fNow.kind==="raid"||fNow.kind==="escort"||fNow.kind==="storm"||fNow.kind==="heart"||fNow.whale)?"combat":"calm";
+ sound.drive(run.state.flight.ship,live);
+ sound.mood(musicNow,live);
  conversation?.update();
  // Behind a battle nothing of the game can be seen, so none of it is drawn: the battle has the whole of the device.
  if(!battleOpen){scene.render(run.state,time/1000,held?0:Math.min(.05,dt));placeLabels();placePops();placeMarks();placeSights();}
