@@ -3175,7 +3175,7 @@ test('the story: a fresh logbook has every chapter still to come; the first run\
  // The chapters sit under their acts, each with how far through it the pilot is.
  await expect(page.locator('#keys-logbook-chapters .keys-act')).toHaveText(['Act 1: Finding the convoy 0 of 10','Act 2: The Hush arrive 0 of 5','Act 3: The choice about URSA 0 of 4']);
  await expect(page.locator('#keys-logbook-page')).toHaveText('The story starts with your first run.');
- await expect(page.locator('#keys-logbook-cast li')).toHaveCount(7);await expect(page.locator('#keys-logbook-cast strong')).toHaveText(Array(7).fill('Not met yet'));
+ await expect(page.locator('#keys-logbook-cast li')).toHaveCount(8);await expect(page.locator('#keys-logbook-cast strong')).toHaveText(Array(8).fill('Not met yet'));
  await page.keyboard.press('Escape');await expect(book).toBeHidden();await expect(button).toBeFocused();
  // Start: Isa says the first line of the first chapter, the Long Haul's signal; the run goes on. On a phone held upright there's no corner to
  // spare while the ship flies, so she waits until the run pauses.
@@ -3205,12 +3205,22 @@ test('the story: a fresh logbook has every chapter still to come; the first run\
  await expect(again.locator('#keys-logbook-page .keys-line strong').first()).toHaveText('Captain Isa Ferro');
  await expect(again.locator('#keys-logbook-chapters button').first()).toHaveText('The last transmission');
  await expect(again.locator('#keys-logbook-chapters button').nth(1)).toBeDisabled();
- await expect(again.locator('#keys-logbook-cast strong')).toHaveText(['Your convoy','Captain Isa Ferro','Not met yet','Old Tam','Not met yet','Not met yet','Not met yet']);
+ await expect(again.locator('#keys-logbook-cast strong')).toHaveText(['Your convoy','Captain Isa Ferro','Not met yet','Old Tam','Not met yet','Not met yet','Not met yet','Not met yet']);
  await expect(tag).toBeHidden();
  expect(await again.evaluate(()=>window.SebKeysView.story())).toMatchObject({read:['cold'],unread:[]});
  await again.locator('#keys-logbook-close').click();await expect(again.locator('#keys-logbook')).toBeHidden();
  expect(errors).toEqual([]);expect(second.errors).toEqual([]);
  expect(asked).toEqual([]);
+});
+
+test('the cast names The Hush, with its face, once first contact (The quiet) unlocks',async({page})=>{
+ await page.addInitScript(()=>{try{localStorage.setItem('seb-keys-story',JSON.stringify({quiet:1,unlocked:['quiet'],read:['quiet']}));}catch(_){}});
+ const {errors}=await open(page);
+ await page.locator('[data-open-logbook]').first().click();
+ await expect(page.locator('#keys-logbook-cast li')).toHaveCount(8);
+ await expect(page.locator('#keys-logbook-cast strong')).toHaveText(['Your convoy','Captain Isa Ferro','Not met yet','Old Tam','Not met yet','Not met yet','Not met yet','The Hush']);
+ await expect(page.locator('#keys-logbook-cast li').last().locator('svg[data-face="hush"]')).toHaveCount(1);
+ expect(errors).toEqual([]);
 });
 
 test('the story counts what the pilot has done: chapters due are said one after another, in the story\'s order, by whoever tells each, and a broken story on the device starts afresh',async({page})=>{

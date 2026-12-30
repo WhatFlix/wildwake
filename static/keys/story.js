@@ -28,7 +28,8 @@ const CAST={
  tam:{name:"Old Tam",role:"Star charter",about:"The oldest bull in the Starherd, and one of URSA's drones once, freed before you were born. He charts the storms and talks about them as if they were old friends."},
  wren:{name:"Wren",role:"Engineer",about:"A survivor from your convoy, hiding from the Whale that scattered it. She keeps things running that have no business running, and talks to machines more kindly than to people."},
  pip:{name:"Pip",role:"Stowaway",about:"A bear cub drone a pilot freed. Curious about everything, scared of nothing, and usually somewhere she shouldn't be."},
- ursa:{name:"URSA",role:"The intelligence",about:"Built to stop another collapse. When things ran short it began giving up the small worlds to keep the big ones, and its Whales collect whatever it has written off."}
+ ursa:{name:"URSA",role:"The intelligence",about:"Built to stop another collapse. When things ran short it began giving up the small worlds to keep the big ones, and its Whales collect whatever it has written off."},
+  hush:{name:"The Hush",role:"From beyond the dark rifts",about:"A silent, crystalline people whose ships are grown from glass and light. Radios go quiet where they gather, and they cover worlds in still glass gardens."}
 };
 // The chapters, in order, each unlocked by the first time the pilot does something, and told in a few lines.
 const CHAPTERS=[
@@ -80,6 +81,7 @@ const CHAPTERS=[
   ["isa","The Whale has moved on, and it'll turn up somewhere else. But that world is still standing because you showed up."]]},
  // The Hush (docs/PLAN.md, "The aliens: the Hush"): first contact at a quietened system, where every note of their
  // glass is heard, and the first shoal broken with it. This is where the story turns: URSA saw them coming.
+ // (The old gemini/hush-in-space branch called these "First silence" and "Why URSA counted"; these two chapters are them, so they are not duplicated.)
  {id:"quiet",title:"The quiet",when:{quiet:1},lines:[
   ["isa","{pilot}, we lost you for a while. Not your signal: everything. Every channel in that system went dead at once."],
   ["wren","It isn't jamming. Jamming is loud. This was as if the radio had forgotten how. The things you met are made of glass, and they don't make a sound until your light touches them."],
