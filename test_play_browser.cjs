@@ -2778,6 +2778,33 @@ test('sound starts only with the first tap, plays what happens, and follows a sw
  expect(asked).toEqual([]);
 });
 
+// Slow time (static/keys/page.js): a shatter, a boss down or a raid win slows the run for a moment while it is moving
+// and no battle is open; the slow value fades back to zero.
+test('slow time after a shatter',async({page})=>{
+ allow(300000);await page.emulateMedia({reducedMotion:'no-preference'});
+ const {errors}=await open(page,()=>snapshot(),'?quality=phone');await begin(page);
+ // Fly to Brindle, the quietened system, and take its shoal. First contact is needed so a shard struck while ringing
+ // shatters instead of just ringing.
+ await goTo(page,6);await page.keyboard.press('1');await page.clock.runFor(100);
+ let now=await view(page);expect(now.fight.kind).toBe('shoal');expect(now.slow).toBe(0);
+ // Learn the note by fiat, then strike one shard of note 0 dead ahead: it rings.
+ await page.evaluate(()=>{const r=window.SebKeysView.run.state;r.note=true;});
+ const strike=note=>page.evaluate(note=>{const r=window.SebKeysView.run.state,f=r.fight,s=r.flight.ship,d=window.SebKeysRules.forward(s.yaw,s.pitch);
+  Object.assign(s,{vx:0,vy:0,vz:0,speed:0});
+  for(const b of f.bears){const on=b.note===note&&!f.bears.some(o=>b.note===note&&o.id<b.id),k=on?35:900+b.id*20;
+   Object.assign(b,{x:s.x+d.x*k,y:s.y+d.y*k+(on?0:400),z:s.z+d.z*k,vx:0,vy:0,vz:0,speed:0,t0:r.time});b.fx=b.x;b.fy=b.y;b.fz=b.z;}},note);
+ await strike(0);await page.keyboard.down('Space');await page.clock.runFor(100);await page.keyboard.up('Space');
+ now=await until(page,s=>s.fight&&s.fight.ringing===1);expect(now.slow).toBe(0);
+ // Strike it again while it rings: it shatters, and time slows.
+ await strike(0);await page.keyboard.down('Space');await page.clock.runFor(100);await page.keyboard.up('Space');
+ // The second laser leaves under the first one's cooldown and has the shard's flight to fly, so the shatter lands
+ // when it lands: wait for the slow rather than for a fixed moment.
+ now=await until(page,s=>s.slow>0);expect(now.slow).toBeGreaterThan(0);
+ // The slow fades back to zero on its own.
+ await page.clock.runFor(400);now=await view(page);expect(now.slow).toBe(0);
+ expect(errors).toEqual([]);
+});
+
 // The adaptive soundtrack (static/keys/sound.js, page.js): the mood follows what the run is doing, and pausing or
 // switching sound off never forgets it.
 test('the soundtrack follows the run from calm to combat to hush, and remembers its mood through a pause',async({page})=>{

@@ -1038,17 +1038,21 @@ function over(){
  say("Run over. "+el("keys-over-text").textContent+(line?" "+line:""));el("keys-again").focus({preventScroll:true});
 }
 function size(){const r=canvas.getBoundingClientRect();scene.resize(Math.max(1,r.width),Math.max(1,r.height));radar.measure();if(mapOpen&&run)galaxyMap.draw(run);}
-const glass=el("keys-glass");let glassShown="0";
+const glass=el("keys-glass");let glassShown="0",slowMo=0;
+// Slow time after a shatter, a boss down or a raid win, while the run is moving and no battle is open.
 function tick(time){
  frame=0;if(!started)return;
  const dt=last?(time-last)/1000:0;last=time;
  const held=paused||mapOpen||battleOpen||!!hangar?.isOpen()||!!homes?.isOpen()||!!carrierSheet?.isOpen()||!!story?.heartOpen()||!!conversation?.isOpen();
  const live=!held&&!document.hidden&&!run.state.over;
+ const stepDt=slowMo>0&&!still&&!battleOpen?dt*.38:dt;
+ if(slowMo>0)slowMo=Math.max(0,slowMo-dt);
  if(live){
-  run.step(dt,steps(dt));drag.yaw=drag.pitch=0;beat();tell(run.state.events);sound.hear(run.state.events);story?.hear(run.state.events);homes?.hear(run.state.events);
+  run.step(stepDt,steps(stepDt));drag.yaw=drag.pitch=0;beat();tell(run.state.events);sound.hear(run.state.events);story?.hear(run.state.events);homes?.hear(run.state.events);
   // At URSA's heart the run waits while the pilot chooses, in the story's own words.
   if(run.state.events.some(e=>e.kind==="heart"))atHeart();
   hud();
+  if(!still&&run.state.events.some(e=>e.kind==="shatter"||e.kind==="bossdown"||(e.kind==="done"&&e.mission==="raid")))slowMo=.22;
  }
  // The soundtrack's mood follows the run: hush against the Hush's shoal, battle in the valley, combat in a fight for a
  // world or a raid, and calm otherwise.
@@ -1545,13 +1549,14 @@ window.SebKeysView={conversation:()=>conversation?.view()||null,home:()=>homes?h
     ...(f.anomalies?{scanned:f.scanned,scans:f.anomalies.map(a=>+(a.scan/Missions.MISSIONS.recon.scan).toFixed(2))}:{}),
     ...(f.targets?{generators:f.generators,down:f.down,turrets:f.turrets,silenced:f.silenced,bolts:f.bolts.length,escape:!!f.escape,
      bay:f.targets.find(t=>t.kind==="bay").down?"shut":"open",core:(t=>({left:t.left,hits:t.hits,down:t.down}))(f.targets.find(t=>t.kind==="core"))}:{}),
-    ...(f.kind==="land"?{phase:f.phase,found:f.found,rover:f.rover?{phase:f.rover.phase,driving:f.rover.driving,x:f.rover.x,z:f.rover.z,speed:f.rover.speed}:null,walker:f.walker?{x:f.walker.x,y:f.walker.y,z:f.walker.z,yaw:f.walker.yaw,pitch:f.walker.pitch,
+   ...(f.kind==="land"?{phase:f.phase,found:f.found,rover:f.rover?{phase:f.rover.phase,driving:f.rover.driving,x:f.rover.x,z:f.rover.z,speed:f.rover.speed}:null,walker:f.walker?{x:f.walker.x,y:f.walker.y,z:f.walker.z,yaw:f.walker.yaw,pitch:f.walker.pitch,
      ground:f.walker.ground,fuel:f.walker.fuel,cutting:!!f.walker.cut}:null,weather:f.weather.level,rings:f.strikes.filter(s=>!s.struck).length,
      buried:{seen:f.buried.seen,open:f.buried.open},pack:{come:f.pack.come,bears:f.pack.bears.map(b=>({id:b.id,x:+b.x.toFixed(2),z:+b.z.toFixed(2),dazed:b.dazed>0})),
       bulls:f.pack.bulls.length},cells:f.cells.map(c=>({id:c.id,kind:c.kind,taken:c.taken})),
       perks:{wide:f.perks.wide>r.time,long:f.perks.long>r.time,pulse:f.perks.pulse,guard:f.perks.guard,fuel:f.walker?+(f.walker.fuelMost||Ground.WALK.fuel).toFixed(2):null},
       crate:f.crate?{frame:f.crate.frame,taken:f.crate.taken}:null,arms:{using:f.arms.using,frame:(f.arms.using==="found"&&f.arms.found?f.arms.found:f.arms.carried).frame,found:f.arms.found?f.arms.found.frame:null},
       shots:f.gun.bolts.length}:{})}:null,
+   slow:slowMo>0?+slowMo.toFixed(3):0,
    kit:{found:[...r.kit.found],carried:r.kit.carried.frame},
    stick:{shown:!stickPad.hidden,x:+stick.x.toFixed(3),y:+stick.y.toFixed(3),held:stick.id!==null},
    look:{shown:!lookPad.hidden,x:+lookStick.x.toFixed(3),y:+lookStick.y.toFixed(3),held:lookStick.id!==null},mouse:{lends,locked},
