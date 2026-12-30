@@ -273,6 +273,27 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
  }
  // The ship is placed where the flight says, and its body sways about that place (static/keys/sway.js).
  const ship=new THREE.Group(),sway=Sway.createSway({still}),ENGINE=4;let body=taurus();ship.rotation.order="YXZ";ship.add(body);scene.add(ship);
+ // Coming down to a landing (static/keys/surface.js), the Taurus wears a bow-shock of glowing plasma round its nose and
+ // wing edges while it dives through the world's air. It is drawn on the hull, so not from the cockpit, and not with
+ // reduced motion. The air in the view warms with it.
+ const HEAT_VEIL=new THREE.Color("#ff8e40");
+ const reentryMat=new THREE.ShaderMaterial({uniforms:{uTime:{value:0},uHeat:{value:0}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,
+  vertexShader:`varying vec3 vNorm;varying vec3 vView;varying vec2 vUv;
+   void main(){vUv=uv;vec4 mv=modelViewMatrix*vec4(position,1.0);vNorm=normalize(normalMatrix*normal);vView=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`,
+  fragmentShader:`uniform float uTime;uniform float uHeat;varying vec3 vNorm;varying vec3 vView;varying vec2 vUv;
+   void main(){
+    float nose=smoothstep(0.0,1.0,1.0-vUv.y);
+    float tail=smoothstep(0.0,0.45,vUv.y);
+    float rim=pow(1.0-abs(dot(normalize(vNorm),normalize(vView))),1.65);
+    float streak=0.72+0.28*sin(vUv.x*38.0+sin(vUv.y*14.0-uTime*18.0)*2.0);
+    float alpha=uHeat*tail*(0.28*nose+0.92*rim)*streak;
+    vec3 col=mix(vec3(1.15,0.28,0.06),vec3(1.85,0.95,0.42),pow(nose,1.4)+rim*0.45);
+    gl_FragColor=vec4(col,clamp(alpha,0.0,0.92));
+   }`});
+ const reentryGeo=new THREE.SphereGeometry(2.85,32,18,0,Math.PI*2,0,Math.PI*0.62);
+ reentryGeo.rotateX(-Math.PI/2);reentryGeo.scale(1.22,0.72,1.55);reentryGeo.translate(0,0,-0.4);
+ const reentryGlow=new THREE.Mesh(reentryGeo,reentryMat);reentryGlow.visible=false;ship.add(reentryGlow);
+ let diveShown=0;
  // Headlights (static/keys/look.js): two beams from the nose, a little either side of its middle and a little low. B
  // switches them, with a cold lamp's flicker as they come on; a quick second B flashes them, brighter and longer for a
  // moment. They lean into a turn, reach further under boost, go out for a jump and flicker on again on arrival. With
@@ -625,6 +646,7 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
  }
  function render(run,t,dt){
   if(!galaxy)return;
+  reentryGlow.visible=false;diveShown=0;
   if(run.deck){deckDraw(run,t,dt);return;}
   if(onDeck){onDeck=false;camReady=false;}
   if(run.docked){berthDraw(run,t,dt);return;}
@@ -637,7 +659,10 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
   lanesFrom(state.system,state.jump?state.jump.to:state.target);
   const s=land?{...state.ship,...flightPose(land,state.ship,k)}:state.ship,f={x:Math.sin(s.yaw)*Math.cos(s.pitch),y:Math.sin(s.pitch),z:-Math.cos(s.yaw)*Math.cos(s.pitch)};
   const air=land?airAt(land,k):0;veil.visible=air>0;veil.material.opacity=air;
-  if(land)veil.material.color.setHSL(galaxy.systems[land.system].world.hue/360,.6,.86);
+  const diving=!!land&&land.phase==="down"&&!still&&k<surface.DIVE,diveHeat=diving?Math.sin(Math.min(1,k/surface.DIVE)*Math.PI):0;
+  reentryGlow.visible=diveHeat>.05&&view!=="cockpit";diveShown=diveHeat;
+  if(reentryGlow.visible){reentryMat.uniforms.uHeat.value=diveHeat*.95;reentryMat.uniforms.uTime.value=t;reentryGlow.scale.set(1+diveHeat*.12,1+diveHeat*.12,1+diveHeat*.22);}
+  if(land)veil.material.color.setHSL(galaxy.systems[land.system].world.hue/360,.6,.86).lerp(HEAT_VEIL,diveHeat*.65);
   ship.position.set(s.x,s.y,s.z);ship.rotation.set(s.pitch,-s.yaw,0);
   // The body sways about the ship's place. A new run starts the sway afresh, and the ship's safe moment starting is a hit.
   const fresh=game!==lastRun,hit=!fresh&&game.safe>lastSafe;lastRun=game;lastSafe=game.safe;
@@ -660,8 +685,9 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
    camera.position.copy(camPos);look.set(s.x+g.x*12,s.y+g.y*12-4,s.z+g.z*12);camera.lookAt(look);
   }
   stepDamage(game,s,dt,hit,fresh,view==="cockpit",!!state.jump);
-  if(hitShake>.005&&!still){
-   const mag=hitShake*hitShake;
+  const shakeAmt=Math.max(hitShake,diveHeat*.45);
+  if(shakeAmt>.005&&!still){
+   const mag=shakeAmt*shakeAmt;
    camera.quaternion.multiply(shakeQ.setFromEuler(shakeE.set(Math.sin(t*73)*.014*mag,Math.cos(t*61)*.012*mag,Math.sin(t*89)*.018*mag)));
   }
   camera.updateMatrixWorld();
@@ -1128,7 +1154,7 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
   for(const i of options){const p=project(i);if(!p||!p.visible)continue;const d=Math.hypot(p.x-x,p.y-y);if(d<most){most=d;best=i;}}
   return best;
  }
- function info(){return {quality,bloom:!!post,heart:heart.visible,sky:!!sky,milkyWay:!!milky,reflects:!!scene.environment,ground:onGround?surface.info():null,look:{yaw:+lookAt.yaw.toFixed(3),pitch:+lookAt.pitch.toFixed(3)},deck:onDeck?deckView.info():null,berth:onBerth,carrierPaint:carrierMade?carrierMade.paint:"starherd",carrierHull:"#"+carrierHull.color.getHexString(),air:veil.visible?+veil.material.opacity.toFixed(2):0,trail:trails[0].size,trailLit:trails[0].lit,motes:motesShown,spikes:spikeCount,
+ function info(){return {quality,bloom:!!post,heart:heart.visible,sky:!!sky,milkyWay:!!milky,reflects:!!scene.environment,ground:onGround?surface.info():null,look:{yaw:+lookAt.yaw.toFixed(3),pitch:+lookAt.pitch.toFixed(3)},deck:onDeck?deckView.info():null,berth:onBerth,carrierPaint:carrierMade?carrierMade.paint:"starherd",carrierHull:"#"+carrierHull.color.getHexString(),air:veil.visible?+veil.material.opacity.toFixed(2):0,reentry:{heat:+diveShown.toFixed(2),shown:reentryGlow.visible},trail:trails[0].size,trailLit:trails[0].lit,motes:motesShown,spikes:spikeCount,
   systems:galaxy?galaxy.systems.length:0,lanes:galaxy?galaxy.lanes.length:0,local:localIndex,streaks:streaking,
   halos:haloCount,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,fov:Math.round(camera.fov),...counts,worldShield:worldShield.visible,shipShield:shipShield.visible,
   shards:shardsShown,

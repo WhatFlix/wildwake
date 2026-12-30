@@ -1235,6 +1235,34 @@ async function landOut(page){
  await page.evaluate(()=>{const r=window.SebKeysView.run.state,f=r.fight;f.phase='down';f.since=r.time;});
  await landingAt(page,LAND_OUT);return until(page,s=>s.fight.phase==='ground');
 }
+// Re-entry heat glow (static/keys/scene.js): diving to a landing in space, the Taurus wears a glowing bow-shock and the
+// air in the view warms; from the cockpit or with reduced motion there is no glow.
+test('on a landing dive the ship wears a re-entry glow and warm air, hidden from the cockpit and under reduced motion',async({page})=>{
+ allow(180000);
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ const {errors}=await open(page,()=>snapshot(),'?quality=phone');await begin(page);
+ const dive=async()=>{
+  await pressLand(page);await page.clock.runFor(100);
+  await page.evaluate(()=>{const r=window.SebKeysView.run.state,b=r.fight.beacon,s=r.flight.ship;
+   Object.assign(s,{x:b.x+b.nx*3,y:b.y+b.ny*3,z:b.z+b.nz*3,vx:-b.nx*80,vy:-b.ny*80,vz:-b.nz*80});
+   s.yaw=Math.atan2(-b.nx,b.nz);s.pitch=Math.max(-1.15,Math.min(1.15,Math.asin(-b.ny)));});
+  await until(page,s=>s.fight&&s.fight.phase==='down');
+  await page.clock.pauseAt(await page.evaluate(()=>Date.now()+5000));
+  await landingAt(page,.75);await page.clock.runFor(16);
+ };
+ await dive();
+ let now=await view(page);
+ expect(now.fight.phase).toBe('down');
+ expect(now.scene.reentry.shown).toBe(true);expect(now.scene.reentry.heat).toBeGreaterThan(.7);
+ // From the cockpit the glow is not drawn on the hull; the heat itself still warms the air.
+ await page.locator('#keys-view').click();await page.clock.runFor(16);now=await view(page);
+ expect(now.view).toBe('cockpit');expect(now.scene.reentry).toMatchObject({shown:false});expect(now.scene.reentry.heat).toBeGreaterThan(.7);
+ // With reduced motion the dive is calm: no glow and no heat in the air.
+ await page.emulateMedia({reducedMotion:'reduce'});await page.reload();await page.waitForFunction(()=>window.SebKeysView);await begin(page);
+ await dive();now=await view(page);
+ expect(now.fight.phase).toBe('down');expect(now.scene.reentry).toEqual({heat:0,shown:false});
+ expect(errors).toEqual([]);
+});
 // Walking out (docs/WILDWAKE.md, "Wildwake, milestone 2", step 3): up a pass and through the city's street into the
 // open country, where the world is drawn in tiles round the pilot, inside the valley's frame budget.
 test('a pilot walks out up a pass and through the city into the open country, drawn in tiles round them, inside the frame budget',async({page})=>{
