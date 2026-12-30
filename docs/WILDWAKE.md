@@ -2650,19 +2650,36 @@ in its own round, gathers itself (it burns white and all but stops) and then dar
   speed for four seconds.
 - A shard that reaches the ship **while darting** goes through the shields like light, and takes one.
 
-**First contact.** Till the pilot knows the note, no shard can be broken. Ring a shard of each of the three notes
-(100 points each) and the frequency is learned: 300 points, the shoal draws off, and the mission is done. The story
-keeps it, in the chapter *The quiet*, so it's learned once, for every run after.
+**Prisms.** Three pieces of the glass are prisms: bigger and stouter, circling the ship further out than the shards,
+each at its own place round the circle. A prism rings as a shard does. It never darts, and touching one only grows
+crystal.
 
-**Breaking a shoal.** With the note known the shoal is fourteen shards. A ringing shard struck again **shatters**, for
-150 points times the combo, and sets every shard within reach of it ringing, so a tight school can be broken in a
-chain. The last shard broken pays 600 points. The first shoal broken unlocks the chapter *Glass gardens*, where the
-story turns: URSA saw the Hush coming, and the bears were its own.
+**Light lances.** Every four to eight seconds, one prism within 120 units of the ship charges a light lance, and burns
+white. A pink line shows the lance's whole path for the second and a half it charges: from the prism, bent through
+another piece of glass (or through empty space), and on through where the ship was. The path is set as the charge starts
+and never moves, so a ship that flies clear of it is missed; flying straight at the prism may be flying into the line.
+Then it fires, a white beam for a third of a second. It takes no shield, but grows crystal over a ship it catches. It
+can't touch a ship that's safe after a hit, or one with crystal still on its hull. A prism struck while it charges loses
+its lance. The charge and the shot each have a sound. With reduced motion the line and the beam each hold one steady
+brightness.
+
+**First contact.** The shoal is six shards and three prisms. Till the pilot knows the note, none of the glass can be
+broken. Ring a piece of each of the three notes (100 points each) and the frequency is learned: 300 points, the shoal
+draws off, and the mission is done. The story keeps it, in the chapter *The quiet*, so it's learned once, for every run
+after.
+
+**Breaking a shoal.** With the note known the shoal holds fourteen shards: eight loose, and two in each prism. A ringing
+shard struck again **shatters**, for 150 points times the combo, and sets the glass within reach of it ringing, so a
+tight school can be broken in a chain. A ringing prism struck again **splits** into its two shards, still ringing, for
+150 points. Left for eight seconds, and not ringing, the two make for each other and join into a prism again, which pays
+nothing when it's split a second time. The last shard broken pays 600 points, so a shoal is never worth more than 9,450:
+fourteen shards at the top combo (8,400), three splits (450) and the reward. The first shoal broken unlocks the chapter
+*Glass gardens*, where the story turns: URSA saw the Hush coming, and the bears were its own.
 
 **Rules it keeps.** Pure and seeded like every mission: the same run and inputs play out the same at any frame rate.
-Nothing is read or sent. The shards are drawn only where they are; with reduced motion they don't turn.
+Nothing is read or sent. The glass is drawn only where it is; with reduced motion it doesn't turn.
 
-**What waits.** Beams that bend round cover, an ambush in an asteroid field, worlds under attack on the galaxy map, and the choice
+**What waits.** An ambush in an asteroid field, worlds under attack on the galaxy map, and the choice
 about URSA that the turn leads to.
 
 
