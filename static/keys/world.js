@@ -154,6 +154,36 @@ function worldAt(sys){
  return {x:sys.x+Math.cos(angle)*d,y:sys.y,z:sys.z-Math.sin(angle)*d,r};
 }
 
+// A world's moons: how big each is, how far out it goes round, how its orbit leans and swings, and where it starts. The
+// same on every visit; the scene draws them, and the belt keeps outside them.
+function moonsOf(sys){
+ const own=random(hash(sys.id)+23),r=sys.world.radius*2,first=sys.world.rings?2.6:1.9,out=[];
+ for(let i=0;i<sys.world.moons;i++)
+  out.push({size:.7+r*(.1+.07*own()),far:r*(first+.45*i+.15*own()),lean:.7+.28*own(),swing:(own()-.5)*1.2,angle:own()*TAU});
+ return out;
+}
+// A world's belt of rock, for the look alone, in the room between the world, its rings and its moons on one side and
+// its star on the other. Every part of every rock stays between inner and outer from the world's middle, however the
+// belt is tilted and wherever it has turned to, so none ever meets them. Less room makes a narrower belt of smaller
+// rocks, and with less than `least` there's none (null): many worlds with rings and moons have no room for one.
+// Each rock has its place, its turn and its size along each axis, the same on every visit; `reach` is how far the
+// biggest rock's furthest point is from its middle, its shape's own bumps (`bump`, look.js's rockGeometry) included.
+const BELT={ring:2.3,bare:1.5,gap:.8,starGap:1.5,least:3,small:.45,spread:2.1,stretch:1.2,bump:1.2,share:.3,scatter:.55,tilt:{x:.26,z:-.18}};
+function beltOf(sys,count){
+ const r=sys.world.radius*2,at=worldAt(sys),toStar=Math.hypot(at.x-sys.x,at.y-sys.y,at.z-sys.z);
+ const inner=Math.max(r*(sys.world.rings?BELT.ring:BELT.bare),...moonsOf(sys).map(m=>m.far+m.size))+BELT.gap;
+ const outer=toStar-starRadius(sys)-BELT.starGap,room=outer-inner;if(room<BELT.least)return null;
+ const full=(BELT.small+BELT.spread)*BELT.stretch*BELT.bump,reach=Math.min(full,room*BELT.share),scale=reach/full;
+ const own=random(hash(sys.id)^0x61c88647),rocks=[];
+ for(let i=0;i<count;i++){
+  // Its middle is this far out, whatever its height, so the scatter up and down takes nothing from the room.
+  const angle=own()*TAU,out=inner+reach+own()*(room-2*reach),y=(own()-.5)*r*BELT.scatter,flat=Math.sqrt(out*out-y*y);
+  const size=(BELT.small+Math.pow(own(),1.8)*BELT.spread)*scale,turn=[own()*6,own()*6,own()*6];
+  rocks.push({x:Math.cos(angle)*flat,y,z:Math.sin(angle)*flat,turn,size:[size,size*(.65+own()*.45),size*(.7+own()*.5)]});
+ }
+ return {inner,outer,reach,tilt:BELT.tilt,rocks};
+}
+
 // New weather while a run is going: storms change where the stars are, and nothing moves. Systems whose storm grew
 // are listed (for bonus missions); stars new to the reading wait for the next run. A star the new reading doesn't
 // have keeps its place but not its old storm: with no fresh reading it is uncharted.
@@ -220,7 +250,7 @@ function own(time){
  return {ok:true,own:true,fetched_at:new Date(window*WEATHER_MS).toISOString(),coins,constellations:SECTORS.map(s=>({...s,supported:true}))};
 }
 
-const api={own,WEATHER_MS,SECTORS,STARS:STARS_OWN,SPACING,build,shift,usable,neighbours,worldAt,starRadius,storm,flavour,ageOf,random,hash,code,fromCode,STORMS,GALAXY};
+const api={own,WEATHER_MS,SECTORS,STARS:STARS_OWN,SPACING,build,shift,usable,neighbours,worldAt,moonsOf,beltOf,BELT,starRadius,storm,flavour,ageOf,random,hash,code,fromCode,STORMS,GALAXY};
 if(typeof module!=="undefined")module.exports=api;
 root.SebKeysWorld=api;
 })(typeof window!=="undefined"?window:globalThis);

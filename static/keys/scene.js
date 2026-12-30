@@ -414,7 +414,7 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
  // oldest coins.
  function buildLocal(index){
   clearDamage();
-  if(local){scene.remove(local);local.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){
+  if(local){scene.remove(local);local.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)o.geometry.dispose();if(o.material){
    for(const t of [o.material.map,...Object.values(o.material.uniforms||{}).map(u=>u.value)])if(t&&t.isTexture)t.dispose();o.material.dispose();}});}
   const s=galaxy.systems[index],group=new THREE.Group();group.position.set(s.x,s.y,s.z);
   // The star's boiling photosphere (rich tiers) or plain glowing orb (low), plus prominence corona.
@@ -476,24 +476,39 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
   // rings. Each orbit is tilted towards the star, so no moon passes near it.
   const moons=[];
   if(s.world.moons){
-   const r=World.random(World.hash(s.id)+23),up=new THREE.Vector3(0,1,0),first=s.world.rings?2.6:1.9;
-   for(let i=0;i<s.world.moons;i++){
-    const size=.7+at.r*(.1+.07*r()),far=at.r*(first+.45*i+.15*r()),lean=.7+.28*r(),swing=(r()-.5)*1.2;
+   const up=new THREE.Vector3(0,1,0);
+   for(const [i,{size,far,lean,swing,angle}] of World.moonsOf(s).entries()){
     const normal=toStar.clone().multiplyScalar(Math.cos(lean)).addScaledVector(up.clone().multiplyScalar(Math.cos(swing)).addScaledVector(side,Math.sin(swing)),Math.sin(lean));
     const a=new THREE.Vector3().crossVectors(normal,side).normalize(),b=new THREE.Vector3().crossVectors(normal,a),face=Q.rich?moonTexture(World.random(World.hash(s.id)+31+i)):null;
     const mesh=new THREE.Mesh(new THREE.SphereGeometry(size,Q.rich?32:16,Q.rich?20:12),new THREE.MeshStandardMaterial({color:face?"#ffffff":"#8f897f",
      ...(face?{map:face,bumpMap:face,bumpScale:1.2,envMapIntensity:.4}:{}),roughness:.95,metalness:0,transparent:true}));
-    group.add(mesh);moons.push({mesh,a,b,far,size,angle:r()*Math.PI*2,speed:.5/Math.pow(far/at.r,1.5)});
+    group.add(mesh);moons.push({mesh,a,b,far,size,angle,speed:.5/Math.pow(far/at.r,1.5)});
    }
   }
   // A bear siege has a ring of dust round its world. A stampede's herd is drawn with the bulls.
   if(s.flavour==="siege"){const dust=new THREE.Mesh(new THREE.RingGeometry(at.r*2.3,at.r*3,72),
    new THREE.MeshBasicMaterial({color:"#8a6a4e",transparent:true,opacity:.2,side:THREE.DoubleSide,depthWrite:false}));
    dust.position.copy(pivot.position);dust.rotation.set(Math.PI/2-.35,0,.2);group.add(dust);group.userData.dust=dust;}
+  // An orbital belt of rock on rich looks, in one instanced draw call, where the world has room for one between its moons
+  // and its star (World.beltOf). The tilt is the group's and the belt turns inside it, so its plane holds still.
+  const rocky=Q.rich?World.beltOf(s,quality==="high"?38:22):null;
+  if(rocky){
+   const belt=new THREE.InstancedMesh(rockGeometry(),new THREE.MeshStandardMaterial({color:"#68635e",roughness:.92,metalness:.14,flatShading:true}),rocky.rocks.length);
+   const bm=new THREE.Matrix4(),bq=new THREE.Quaternion(),be=new THREE.Euler(),bv=new THREE.Vector3(),bs=new THREE.Vector3();
+   rocky.rocks.forEach((k,i)=>belt.setMatrixAt(i,bm.compose(bv.set(k.x,k.y,k.z),bq.setFromEuler(be.set(...k.turn)),bs.set(...k.size))));
+   const tilted=new THREE.Group();tilted.position.copy(pivot.position);tilted.rotation.set(rocky.tilt.x,0,rocky.tilt.z);
+   tilted.add(belt);group.add(tilted);group.userData.asteroids=belt;
+  }
   group.userData.world=world;group.userData.pivot=pivot;group.userData.moons=moons;group.userData.at=at;group.userData.flavour=s.flavour;
   sun.position.set(s.x,s.y,s.z);local=group;scene.add(group);localIndex=index;
   // A new system: the engines' trails start again rather than reaching back across the jump.
   for(const t of trails)t.clear();
+ }
+ // The belt's rocks, how far it has turned, and which way its axis points, which never changes as it turns.
+ function beltInfo(){
+  const belt=local&&local.userData.asteroids;if(!belt)return null;
+  const axis=new THREE.Vector3(0,1,0).applyQuaternion(belt.getWorldQuaternion(new THREE.Quaternion()));
+  return {rocks:belt.count,spin:+belt.rotation.y.toFixed(3),axis:axis.toArray().map(v=>+v.toFixed(4))};
  }
  // Lanes out of the system are brighter, and the chosen one brightest.
  function lanesFrom(index,target){
@@ -579,6 +594,7 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
     }
    }else if(Q.rich)bakeLeftovers();
    u.world.rotation.y+=still?0:dt*.15;if(u.dust)u.dust.rotation.z+=still?0:dt*.05;if(u.clouds)u.clouds.rotation.y+=still?0:dt*.19;
+   if(u.asteroids&&!still)u.asteroids.rotation.y+=dt*.022;
    if(u.world.material.uniforms&&u.world.material.uniforms.uSunLocal){
     local.updateMatrixWorld(true);
     u.world.material.uniforms.uSunLocal.value.copy(sun.position);u.world.worldToLocal(u.world.material.uniforms.uSunLocal.value);
@@ -1171,7 +1187,8 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
   systems:galaxy?galaxy.systems.length:0,lanes:galaxy?galaxy.lanes.length:0,local:localIndex,streaks:streaking,
   halos:haloCount,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,fov:Math.round(camera.fov),...counts,worldShield:worldShield.visible,shipShield:shipShield.visible,
   shards:shardsShown,lances:{...lancesShown},
-  dust:!!(local&&local.userData.dust),rings:!!(local&&local.userData.rings),moons:local?local.userData.moons.length:0,world:local?local.userData.worldInfo:null,
+  dust:!!(local&&local.userData.dust),asteroids:beltInfo(),
+  rings:!!(local&&local.userData.rings),moons:local?local.userData.moons.length:0,world:local?local.userData.worldInfo:null,
   star:local?{boiling:!!local.userData.starMat,colour:"#"+starColour.getHexString()}:null,damage:damageShown,
   view,cockpit:view==="cockpit"?{...cockpit.info(),mask:cockpit.maskOnce(camera)}:null,ship:ship.visible,design:body.userData.design,fitted:[...(body.userData.fitted||[])],engines:body.userData.nozzles.length,
   sway:{x:body.position.x,y:body.position.y,z:body.position.z,roll:body.rotation.z,pitch:body.rotation.x,yaw:body.rotation.y,
