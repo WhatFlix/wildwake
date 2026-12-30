@@ -2769,7 +2769,9 @@ test('slow time after a shatter',async({page})=>{
  now=await until(page,s=>s.fight&&s.fight.ringing===1);expect(now.slow).toBe(0);
  // Strike it again while it rings: it shatters, and time slows.
  await strike(0);await page.keyboard.down('Space');await page.clock.runFor(100);await page.keyboard.up('Space');
- await page.clock.runFor(100);now=await view(page);expect(now.slow).toBeGreaterThan(0);
+ // The second laser leaves under the first one's cooldown and has the shard's flight to fly, so the shatter lands
+ // when it lands: wait for the slow rather than for a fixed moment.
+ now=await until(page,s=>s.slow>0);expect(now.slow).toBeGreaterThan(0);
  // The slow fades back to zero on its own.
  await page.clock.runFor(400);now=await view(page);expect(now.slow).toBe(0);
  expect(errors).toEqual([]);
