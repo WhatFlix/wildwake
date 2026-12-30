@@ -1795,7 +1795,7 @@ const bearOnFoot=(page,d)=>page.evaluate(d=>{const f=window.SebKeysView.run.stat
 test('on the ground bears come at the pilot: the first is told, shows on the radar and is drawn in its helmet and suit; the cutter\'s beam held on one turns it into a bull for 50 points, and one that reaches the pilot swipes a shield',async({page})=>{
  allow(120000);
  const {errors}=await open(page);await begin(page);
- // The core is calm: 2 takes the landing, and 2 bears come, one at a time.
+ // The core is calm: 2 takes the landing, and 3 bears come, the first on its own and an ordinary one next.
  await pressLand(page);await page.clock.runFor(100);
  let now=await landOut(page);expect(now.fight.pack).toEqual({come:0,bears:[],bulls:0});
  await bearsIn(page,.1);now=await until(page,s=>s.fight.pack.come===1);
@@ -1814,6 +1814,70 @@ test('on the ground bears come at the pilot: the first is told, shows on the rad
  await bearOnFoot(page,2);now=await until(page,s=>s.shields===2);expect(now.shields).toBe(2);
  await expect(page.locator('#keys-say')).toHaveText('A bear caught you. Shields 2 of 3.');
  expect(now.fight.pack.bears[0].dazed).toBe(true);expect(unheard(now.sound,['hit'])).toEqual([]);
+ expect(errors).toEqual([]);
+});
+
+// The bears on foot of each type (static/keys/foes.js). The next to come is one of this type, on open ground with
+// nothing else about, this far off and this far round from where the pilot faces.
+const foeComes=async(page,type,d,round=0)=>{
+ await page.evaluate(type=>{const r=window.SebKeysView.run.state,f=r.fight,w=f.walker,G=window.SebKeysGround,p=f.pack;f.nextStrike=null;f.weather.push=0;f.wild=[];f.valley.rocks=[];
+  for(const c of f.caches)c.open=true;for(const c of f.cells)c.taken=true;f.crate=null;p.bears=[];
+  Object.assign(w,{x:60,z:60,yaw:0,pitch:0,vx:0,vy:0,vz:0,ground:true});w.y=G.height(f.valley,w.x,w.z);p.plan[p.group]=[type];p.squads[p.group]={size:1,left:1};p.next=r.time+.05;},type);
+ await until(page,s=>s.fight.foes.types.includes(type));
+ await page.evaluate(([d,round])=>{const f=window.SebKeysView.run.state.fight,w=f.walker,b=f.pack.bears[0],G=window.SebKeysGround,a=w.yaw+round;f.pack.next=Infinity;
+  b.x=w.x+Math.sin(a)*d;b.z=w.z-Math.cos(a)*d;b.y=G.height(f.valley,b.x,b.z);b.yaw=Math.atan2(w.x-b.x,-(w.z-b.z));b.weave=0;w.pitch=Math.atan2(b.y+1.1-(w.y+G.WALK.eye),d);},[d,round]);
+};
+
+test('a Panda on foot is told and its tip shown the first time it\'s met; bolts glance off its shield with a mark and a sound of their own, and the cutter\'s beam still turns it from the front',async({page})=>{
+ allow(120000);
+ const {errors}=await open(page);await begin(page);await pressLand(page);await page.clock.runFor(100);await landOut(page);
+ await foeComes(page,'panda',20);
+ await expect(page.locator('#keys-say')).toHaveText(/A Panda\. Its shield stops bolts from the front\./);
+ await expect(page.locator('#keys-fight')).toHaveText(/^Panda � its shield stops bolts � /);
+ // Past the beam's reach, the sidearm is what fires: its bolts are stopped. The mark is brief, so it's watched for from
+ // inside the page.
+ const glanced=page.evaluate(()=>new Promise(resolve=>{const step=()=>{const h=window.SebKeysView.state().hitmark;if(h.shown&&h.block)resolve({turn:h.turn});else requestAnimationFrame(step);};requestAnimationFrame(step);}));
+ // It's held where it stands meanwhile, so it can't walk into the beam's reach however slowly the test goes.
+ await page.evaluate(()=>{window.SebKeysView.run.state.fight.pack.bears[0].flinch=1e9;});
+ await page.keyboard.down(' ');await until(page,s=>s.sound.played.glance>0);expect(await glanced).toEqual({turn:false});await page.keyboard.up(' ');
+ let now=await view(page);expect(now.fight.pack.bears.length).toBe(1);expect(now.fight.pack.bears[0].hits).toBe(0);expect(now.score).toBe(0);expect(unheard(now.sound,['glance'])).toEqual([]);
+ // Close by, the beam from the front.
+ await page.evaluate(()=>{window.SebKeysView.run.state.fight.pack.bears[0].flinch=0;});
+ await bearOnFoot(page,9);await page.keyboard.down(' ');now=await until(page,s=>s.score===50);await page.keyboard.up(' ');
+ expect(now.score).toBe(50);expect(now.shields).toBe(3);expect(now.fight.pack.bears).toEqual([]);
+ expect(errors).toEqual([]);
+});
+
+test('a Grizzly rearing up behind the pilot is marked at the screen\'s edge, heard and said, with its line on the ground; a pilot out of that line is missed, and it\'s dazed',async({page})=>{
+ allow(120000);
+ const {errors}=await open(page);await begin(page);await pressLand(page);await page.clock.runFor(100);await landOut(page);
+ await foeComes(page,'grizzly',15,Math.PI);
+ // The pilot steps well aside as soon as its line is fixed, from inside the page, as it's only fixed for a moment.
+ await page.evaluate(()=>{const step=()=>{const f=window.SebKeysView.run.state.fight,b=f&&f.pack.bears[0],w=f&&f.walker;
+  if(b&&b.locked){w.x+=-b.uz*6;w.z+=b.ux*6;w.y=window.SebKeysGround.height(f.valley,w.x,w.z);}else requestAnimationFrame(step);};requestAnimationFrame(step);});
+ let now=await until(page,s=>s.scene.ground.foes.lane>0&&s.fight.foes.marks>0&&/^Grizzly rearing/.test(s.fight.foes.warned));
+ expect(now.fight.foes.warned).toMatch(/^Grizzly rearing up behind you/);expect(unheard(now.sound,['roar'])).toEqual([]);
+ await expect(page.locator('#keys-warn')).toHaveText(/Step aside\.$/);
+ now=await until(page,s=>s.fight.pack.bears.length===1&&s.fight.pack.bears[0].dazed);
+ expect(now.shields).toBe(3);expect(now.fight.pack.bears[0].dazed).toBe(true);expect(unheard(now.sound,['gallop','dizzy'])).toEqual([]);
+ expect(errors).toEqual([]);
+});
+
+test('a Polar\'s ice is seen in the air with a ring where it will land, and walking out of the ring is enough; with every type about, the phone\'s look stays inside the frame budget',async({page})=>{
+ allow(120000);
+ const {errors}=await open(page,()=>snapshot(),'?quality=phone');await begin(page);await pressLand(page);await page.clock.runFor(100);await landOut(page);
+ await foeComes(page,'polar',22);
+ await expect(page.locator('#keys-say')).toHaveText(/A Polar\. It keeps away and lobs ice at a ring on the ground\./);
+ // Out of the ring as soon as it's there, again from inside the page.
+ await page.evaluate(()=>{const step=()=>{const f=window.SebKeysView.run.state.fight,l=f&&f.pack.lobs[0],w=f&&f.walker;
+  if(l){w.x=l.x+l.r+3;w.y=window.SebKeysGround.height(f.valley,w.x,w.z);}else requestAnimationFrame(step);};requestAnimationFrame(step);});
+ let seen=null;await until(page,s=>{if(s.scene.ground.foes.rings===1&&s.scene.ground.foes.lumps>0)seen=s;return !!seen;});expect(seen).not.toBeNull();
+ let now=await until(page,s=>s.sound.played.icefall>0);expect(now.shields).toBe(3);expect(unheard(now.sound,['chill','lob','icefall'])).toEqual([]);
+ // The most that can be about at once, of every type.
+ await page.evaluate(()=>{const f=window.SebKeysView.run.state.fight,b=f.pack.bears[0],w=f.walker,G=window.SebKeysGround;
+  f.pack.bears=['bear','grizzly','panda','polar'].map((t,i)=>{const x=w.x+(i-1.5)*4,z=w.z-14;return {...b,id:'all'+i,type:t==='bear'?undefined:t,x,z,y:G.height(f.valley,x,z),phase:'come',rest:0,slot:false};});});
+ await page.clock.runFor(100);now=await view(page);expect(now.scene.ground.bears).toBe(4);
+ expect(now.scene.calls).toBeLessThan(200);expect(now.scene.triangles).toBeLessThan(150000);
  expect(errors).toEqual([]);
 });
 
