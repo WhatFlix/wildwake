@@ -1852,7 +1852,7 @@ test('a Panda on foot is told and its tip shown the first time it\'s met; bolts 
  const {errors}=await open(page);await begin(page);await pressLand(page);await page.clock.runFor(100);await landOut(page);
  await foeComes(page,'panda',20);
  await expect(page.locator('#keys-say')).toHaveText(/A Panda\. Its shield stops bolts from the front\./);
- await expect(page.locator('#keys-fight')).toHaveText(/^Panda � its shield stops bolts � /);
+ await expect(page.locator('#keys-fight')).toHaveText(/^Panda · its shield stops bolts · /);
  // Past the beam's reach, the sidearm is what fires: its bolts are stopped. The mark is brief, so it's watched for from
  // inside the page.
  const glanced=page.evaluate(()=>new Promise(resolve=>{const step=()=>{const h=window.SebKeysView.state().hitmark;if(h.shown&&h.block)resolve({turn:h.turn});else requestAnimationFrame(step);};requestAnimationFrame(step);}));

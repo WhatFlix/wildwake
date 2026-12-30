@@ -863,9 +863,9 @@ let outAt=-Infinity;const OUT_HOLD=.25;
 // shows in the mission's line for this long; what an attack is and which way it comes from has a line of its own for a
 // screen reader (#keys-warn), which cuts in, as it only matters for a moment.
 const FOE_NAME={bear:"bear",grizzly:"Grizzly",panda:"Panda",polar:"Polar"},FOE_TIME=8;let foeTip=null,warnAt=-Infinity,warned="";
-const FOE_TIP={grizzly:"Grizzly � when it rears up, step out of its line � it's dazed after it charges",
- panda:"Panda � its shield stops bolts � shoot its side or back, or use the cutter's beam up close",
- polar:"Polar � it lobs ice from far off � walk out of the ring before it lands"};
+const FOE_TIP={grizzly:"Grizzly · when it rears up, step out of its line · it's dazed after it charges",
+ panda:"Panda · its shield stops bolts · shoot its side or back, or use the cutter's beam up close",
+ polar:"Polar · it lobs ice from far off · walk out of the ring before it lands"};
 const FOE_SAYS={grizzly:"A Grizzly. When it rears up, step to one side: it charges in a straight line, and while it's dazed afterwards one hit turns it.",
  panda:"A Panda. Its shield stops bolts from the front. Shoot its side or its back, or let it come close and hold the cutter's beam on it.",
  polar:"A Polar. It keeps away and lobs ice at a ring on the ground. Walk out of the ring before it lands."};
