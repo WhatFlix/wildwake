@@ -9,9 +9,11 @@
 // carries. What changes is how the bolts go: one at a time, in a fan, in a burst or as a slow heavy bolt, fast or slow,
 // and how they look. Nothing in it is worth money, and it never reads the market.
 
-// The pistol's bolt: 40 metres a second for 0.75 seconds (30 metres), a shot every 0.3 seconds. A bear takes two hits,
-// so a steady aim turns one in 0.6 seconds, as the cutter's beam does, from further off.
-const BASE={speed:40,life:.75,cooldown:.3,most:6,hits:2};
+// The pistol's bolt: 40 metres a second for 2 seconds (80 metres), a shot every 0.3 seconds. A bear takes two hits,
+// so a steady aim turns one in 0.6 seconds once the bolts arrive, as the cutter's beam does, from much further off.
+// `most` allows for the bolts in flight that a longer flight brings, eight a second of flight. Nothing holds fire at it:
+// the pace of fire and the bolts' life keep them few enough to draw (static/keys/surface.js, BOLTS).
+const BASE={speed:40,life:2,cooldown:.3,most:16,hits:2};
 const RANGE=BASE.speed*BASE.life;
 // Frames: how many bolts a volley fires, and how they go. A volley of n bolts comes n times as far apart, so the bolts a
 // second are the same. A burst's bolts follow one another; a fan's leave together; a lance's one bolt is slow and big.

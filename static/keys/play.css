@@ -108,6 +108,14 @@ button.keys-more::before,.keys-actions button::before,.keys-actions .keys-leave:
 .keys-aim svg,.keys-lock svg{display:block}.keys-lock svg{width:100%;height:100%}
 .keys-aim.is-locked{color:#5dff9a}
 .keys-lock{position:absolute;left:0;top:0;color:#5dff9a;filter:drop-shadow(0 0 3px rgba(93,255,154,.55));will-change:transform}
+/* Where a sidearm bolt finds a bear: a white cross on the crosshair that fades, turning amber when that hit turns it. */
+.keys-hitmark{position:absolute;left:0;top:0;width:32px;height:32px;color:#fff;opacity:0;will-change:transform,opacity;filter:drop-shadow(0 0 3px rgba(0,0,0,.85))}
+.keys-hitmark::before,.keys-hitmark::after{content:"";position:absolute;left:50%;top:50%;width:2px;height:30px;margin:-15px 0 0 -1px;border-radius:2px;background:currentColor}
+.keys-hitmark::before{transform:rotate(45deg)}.keys-hitmark::after{transform:rotate(-45deg)}
+.keys-hitmark.is-turn{color:#ff8c52}
+/* A bolt a Panda's shield stopped: two upright bars instead of the cross. */
+.keys-hitmark.is-block{color:#d9ccff}.keys-hitmark.is-block::before{transform:translateX(-7px)}.keys-hitmark.is-block::after{transform:translateX(7px)}
+.keys-hitmark.is-block::before,.keys-hitmark.is-block::after{width:4px;height:22px;margin-top:-11px}
 /* From the cockpit, a hit on the ship is a rim of light round the screen. */
 .keys-glass{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 50%,rgba(191,233,255,0) 58%,rgba(191,233,255,.3) 100%)}
 
@@ -121,6 +129,12 @@ button.keys-more::before,.keys-actions button::before,.keys-actions .keys-leave:
 .keys-pop{position:absolute;transform:translate(-50%,-100%);font-size:15px;font-weight:700;color:#ffd76a;white-space:nowrap;text-shadow:0 1px 3px #000,0 0 8px #000;font-variant-numeric:tabular-nums}
 .keys-mark{position:absolute;width:0;height:0;border-top:8px solid transparent;border-bottom:8px solid transparent;border-left:13px solid #c9a585;filter:drop-shadow(0 0 3px #000)}
 .keys-mark.is-goal{border-left-color:#7debe8}
+/* On foot: a bear attacking from out of view is a bigger arrow with a white bar behind it, and ice about to land on the
+   pilot a pale one with two. */
+.keys-mark.is-attack,.keys-mark.is-ice{border-top-width:13px;border-bottom-width:13px;border-left-width:20px;border-left-color:#ffb35c}
+.keys-mark.is-ice{border-left-color:#d6f1ff}
+.keys-mark.is-attack::before,.keys-mark.is-ice::before{content:"";position:absolute;left:-27px;top:-13px;width:4px;height:26px;border-radius:2px;background:#fff}
+.keys-mark.is-ice::before{box-shadow:-7px 0 0 #fff}
 
 .keys-say{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .keys-card{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);width:min(480px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;padding:22px 24px;border:1px solid var(--line-strong);border-radius:var(--radius);background:rgba(10,12,16,.92);backdrop-filter:blur(10px)}

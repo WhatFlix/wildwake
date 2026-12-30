@@ -6,7 +6,7 @@
 // about, and lightning strikes where a ring glows on the ground; a buried cache is a bonus the scanner finds.
 const test=require('node:test');const assert=require('node:assert/strict');
 const World=require('./static/keys/world.js'),Rules=require('./static/keys/rules.js'),Fight=require('./static/keys/fight.js'),
- Missions=require('./static/keys/missions.js'),Ground=require('./static/keys/ground.js');
+ Missions=require('./static/keys/missions.js'),Ground=require('./static/keys/ground.js'),Foes=require('./static/keys/foes.js');
 const {WALK,CUT,PAD,VALLEY,CACHE,WEATHER,BURIED,PROWL,CELL,CELLS}=Ground;
 
 const coin=(id,rank,change,home,extra={})=>({id,name:id,rank,price:1,market_cap:1e12/Math.pow(rank,1.7),change_24h:change,labels:[],home,...extra});
@@ -40,14 +40,16 @@ function throughBeacon(run,dt=.016){
 const steps=(run,seconds,input={},dt=.016)=>{const events=[];for(let t=0;t<seconds-1e-9;t+=dt){run.step(dt,typeof input==='function'?input():input);events.push(...run.state.events);}return events;};
 // The pilot the way a player might be: face the next cache still shut and walk to it, and hold the cutter on it once in
 // reach; with every cache open, or none left to try, walk back to the ship's hatch, by a point out from it so as to come
-// round the ship. A walk that stalls turns aside for a moment, then tries the jets. A ring glowing round the pilot is
-// walked out of first.
+// round the ship. A walk that stalls turns aside for a moment, then tries the jets. A ring glowing round the pilot,
+// lightning's or a Polar's ice, is walked out of first, and a Grizzly's line stepped out of.
 function explorer(run,{leave=Infinity}={}){
  let stalled=0,hop=0,aside=0,last=null;
  return ()=>{
   const f=run.state.fight;if(!f||f.kind!=='land'||f.phase!=='ground')return {};
-  const w=f.walker,ring=f.strikes.find(s=>!s.struck&&flat(w,s)<s.r+1.5);
+  const w=f.walker,ring=[...f.strikes,...f.pack.lobs].find(s=>!s.struck&&flat(w,s)<s.r+1.5);
   if(ring){w.yaw=Math.atan2(w.x-ring.x,-(w.z-ring.z));return {thrust:true};}
+  const line=f.pack.bears.find(b=>b.phase==='charge'&&flat(b,w)<24);
+  if(line){const side=Math.sign(line.ux*(w.z-line.z)-line.uz*(w.x-line.x))||1;w.yaw=Math.atan2(-line.uz*side,-line.ux*side);return {thrust:true};}
   const next=f.found<leave?f.caches.find(c=>!c.open):null,h=f.pad.hatch;
   const o={x:h.x-f.pad.x,z:h.z-f.pad.z},n=Math.hypot(o.x,o.z),porch={x:h.x+o.x/n*6,z:h.z+o.z/n*6};
   const goal=next||(flat(w,porch)>2&&flat(w,h)>4?porch:h);
@@ -462,12 +464,17 @@ test('a buried cache lies in every valley, further out and away from the others;
  assert.equal(run.cutterOn(),null);
 });
 
-// Bears on foot. A pilot who faces the nearest bear and holds the cutter's beam on it once it's in reach, standing still.
+// Bears on foot. A pilot who faces the nearest bear and holds the cutter's beam on it once it's in reach, standing still
+// but for stepping out of a ring or a Grizzly's line.
 function guard(run){
  return ()=>{
   const f=run.state.fight;if(!f||f.kind!=='land'||f.phase!=='ground')return {};const w=f.walker;
   const near=f.pack.bears.map(b=>({b,d:flat(b,w)})).sort((p,q)=>p.d-q.d)[0];if(!near)return {};
-  w.yaw=Math.atan2(near.b.x-w.x,-(near.b.z-w.z));return {fire:near.d<PROWL.beam};
+  w.yaw=Math.atan2(near.b.x-w.x,-(near.b.z-w.z));
+  // A Polar won't come to the beam: shoot it.
+  if(near.b.type==='polar'){const e=Ground.eye(w);w.pitch=Math.atan2(near.b.y+1.1-e.y,near.d);}
+  const ring=f.pack.lobs.find(l=>!l.struck&&flat(w,l)<l.r+.5),line=f.pack.bears.find(b=>b.phase==='charge');
+  return {fire:near.d<PROWL.beam||near.b.type==='polar',...(ring||line?{stick:{x:1,y:0}}:{})};
  };
 }
 // Out on the ground at a system, with the weather kept off, as it's the bears being watched: no lightning, and no gusts
@@ -479,21 +486,23 @@ function landed(id,seed=77){
 }
 const outQuiet=(id,seed)=>landed(id,seed).run;
 
-test('bears on foot go by the storm\'s size: 2, 4 or 6 come in all, 1, 2 or 3 about at once, 6 seconds after the pilot is out and then every 10, 8 or 6 seconds, each from 30 metres or more away inside the valley\'s floor',()=>{
+test('bears on foot go by the storm\'s size: 3, 5 or 8 come in all, 2, 3 or 3 about at once, the first 6 seconds after the pilot is out and the rest in groups, each from 30 metres or more away inside the valley\'s floor',()=>{
+ const S=Foes.SQUAD,ALL=[3,5,8],MOST=[2,3,3];
  for(const [id,k] of [['dellin',0],['elthera',1],['corbane',2]]){
   const {run,out}=landed(id),r=run.state,f=r.fight;assert.equal(f.level,k);const w=f.walker,came=[];let most=0;
   for(let i=0;i<60*120&&!r.over;i++){
    run.step(1/60,guard(run)());most=Math.max(most,f.pack.bears.length);
    for(const e of r.events)if(e.kind==='prowler'){const b=f.pack.bears[f.pack.bears.length-1];came.push({at:r.time,e,off:flat(b,w),out:Math.hypot(b.x,b.z)});}
-   if(f.pack.come===PROWL.all[k]&&!f.pack.bears.length)break;
+   if(f.pack.come===ALL[k]&&!f.pack.bears.length)break;
   }
-  assert.equal(came.length,PROWL.all[k],id+': bears in all');assert.equal(most,PROWL.most[k],id+': most about at once');
+  assert.equal(came.length,ALL[k],id+': bears in all');assert.ok(most<=MOST[k]&&most>=S.sizes[k][0],id+': most about at once');assert.equal(S.most[k],MOST[k]);
   assert.ok(Math.abs(came[0].at-out-PROWL.first)<.05,id+': the first comes 6 seconds after the pilot is out');
-  assert.deepEqual(came.map(c=>c.e.first),came.map((c,i)=>i===0));assert.deepEqual(came.map(c=>c.e.left),came.map((c,i)=>PROWL.all[k]-1-i));
-  for(let i=1;i<came.length;i++)assert.ok(came[i].at-came[i-1].at>=PROWL.every[k]-1e-9,id+': spaced out');
+  assert.deepEqual(came.map(c=>c.e.first),came.map((c,i)=>i===0));assert.deepEqual(came.map(c=>c.e.left),came.map((c,i)=>ALL[k]-1-i));
+  for(let i=1;i<came.length;i++)assert.ok(came[i].at-came[i-1].at>=S.gap[k]-1/60-1e-9,id+': spaced out');
   assert.ok(came.every(c=>c.off>=PROWL.near&&c.out<=VALLEY.floor+1e-9),id+': far enough off, inside the floor');
   // Every one turned by the beam, for 50 points each, and the pilot never hit.
-  assert.equal(r.turned,PROWL.all[k]);assert.equal(r.score,PROWL.all[k]*PROWL.points);assert.equal(r.shields,3);
+  // And 25 for each group of two or more.
+  assert.equal(r.turned,ALL[k]);assert.equal(r.score,ALL[k]*PROWL.points+[1,2,3][k]*S.points);assert.equal(r.shields,3);
  }
 });
 
@@ -538,7 +547,7 @@ test('the cutter\'s beam reaches a bear 12 metres off and round in front, before
  // In the run: turned, 50 points, a bull running off away from the pilot, and the beam free again.
  {const run=outQuiet('corbane'),r=run.state,f=r.fight,w=f.walker;for(let i=0;i<60*20&&!f.pack.bears.length;i++)run.step(1/60,{});
   const b=f.pack.bears[0];let e=[];for(let i=0;i<60*15&&!r.turned;i++){run.step(1/60,guard(run)());e.push(...r.events);}
-  assert.deepEqual(e.filter(x=>x.kind==='bull'),[{kind:'bull',ground:true,score:50,points:50,combo:1,long:false,left:PROWL.all[2]-1+run.state.fight.wild.length}]);  // the wild bears still lying out count as still to turn
+  assert.deepEqual(e.filter(x=>x.kind==='bull'),[{kind:'bull',ground:true,score:50,points:50,combo:1,long:false,left:8-1+run.state.fight.wild.length}]);  // the wild bears still lying out count as still to turn
   assert.equal(b.turned,true);assert.ok(!f.pack.bears.includes(b));assert.equal(f.pack.bulls.length,1);const u=f.pack.bulls[0],d=flat(u,w);
   steps(run,1,{},1/60);assert.ok(flat(u,w)>d+4,'the bull runs off');steps(run,PROWL.life,{},1/60);assert.equal(f.pack.bulls.length,0);}
 });
@@ -675,10 +684,19 @@ test('a wide beam, for 20 seconds, reaches round further from where the pilot fa
  const late=bearNear(run,8,PROWL.cone+.15);steps(run,1.5,{fire:true},1/60);assert.equal(late.turned,false,'the plain beam doesn\'t reach round so far');
 });
 
-test('a long beam, for 20 seconds, reaches a bear 20 metres off; the plain beam doesn\'t',()=>{
- const reaches=wide=>{const run=landedWith('long'),f=run.state.fight;if(wide)pickUp(run,'long');else before(f,cellOf(f,'long'),8,Math.PI);
-  const b=bearNear(run,17);run.state.fight.pack.next=Infinity;steps(run,1.2,{fire:true},1/60);return b.turned;};
- assert.equal(reaches(true),true);assert.equal(reaches(false),false);
+test('a long beam, for 20 seconds, reaches a bear 17 metres off; the plain beam doesn\'t, and leaves it to the sidearm',()=>{
+ // The sidearm reaches further than either beam, so what counts is which of them turned the bear: a turn by the sidearm
+ // says so, and one by the beam names nothing (static/keys/fight.js, calf). The sidearm holds its fire
+ // while the beam has a bear to work on, so before a turn by the beam it hasn't shot.
+ const turns=(long,dist)=>{const run=landedWith('long'),f=run.state.fight;if(long)pickUp(run,'long');else before(f,cellOf(f,'long'),4,Math.PI);
+  const b=bearNear(run,dist);f.pack.next=Infinity;const events=steps(run,1.2,{fire:true},1/60),bulls=events.filter(e=>e.kind==='bull');
+  assert.equal(b.turned,true);assert.equal(bulls.length,1);
+  return {by:bulls[0].by||'beam',shots:events.slice(0,events.indexOf(bulls[0])).some(e=>e.kind==='shot')};};
+ assert.ok(17>Ground.BEAM.reach&&17<CELL.long.reach,'between the two beams\' reaches');
+ assert.deepEqual(turns(true,17),{by:'beam',shots:false});
+ assert.deepEqual(turns(false,17),{by:'sidearm',shots:true});
+ // Close by, the plain beam does the turning itself.
+ assert.deepEqual(turns(false,5),{by:'beam',shots:false});
 });
 
 test('a pulse, with Fire held and bears within 10 metres, turns them all into bulls at once, for 50 points each; with none near it waits; one only',()=>{

@@ -91,10 +91,11 @@ const CELLS=["wide","long","pulse","jets","guard","scan"];
 // gusts, more bears and faster (still slower than the pilot walks), and lightning every this many seconds.
 const tier=level=>Math.max(0,Math.min(3,level|0)),STORM_EVERY=7;
 // The sidearm's bolts (static/keys/kit.js says what each sidearm fires): they leave this far in front of the pilot's eye,
-// and hit a bear within this distance of its middle, this high above its feet, whatever size they're drawn. A sidearm
-// crate lies this far out from the pad, this far from a rock, a cache, a cell and the buried cache, on ground no steeper
-// than this, and is picked up as a cell is, walked into.
-const SHOT={muzzle:.6,body:1,hit:.9};
+// and hit a bear whose body is within this distance of its middle: a standing capsule from this low above its feet to
+// this high (its middle is `body`), whatever size the bolts are drawn. They shove a bear back this fast for this long
+// (a flinch), away along the bolt's way. A sidearm crate lies this far out from the pad, this far from a rock, a cache,
+// a cell and the buried cache, on ground no steeper than this, and is picked up as a cell is, walked into.
+const SHOT={muzzle:.6,body:1,low:.45,high:1.85,hit:1.2,shove:3.2,flinch:.28};
 const CRATE={r:.7,near:30,far:110,gap:6,steep:.45,take:1.8};
 
 const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
@@ -363,7 +364,7 @@ function wildIn(v,seed,level){
   }
   if(!spot)continue;
   out.push({id:"wild"+(i+1),bear:true,wild:true,idle:true,home:spot,x:spot.x,y:height(v,spot.x,spot.z),z:spot.z,vx:0,vz:0,yaw:own()*TAU,
-   dazed:0,turned:false,bound:own()*TAU,round:0,side:i%2?1:-1,heading:own()*TAU});
+   dazed:0,flinch:0,turned:false,bound:own()*TAU,round:0,side:i%2?1:-1,heading:own()*TAU});
  }
  return out;
 }
@@ -495,13 +496,46 @@ function opens(was,w,c){
  const t=within(was,w,c.x,c.z,CRATE.take);if(t===null)return null;
  const y=was.y+(w.y-was.y)*t;return Math.abs(y-c.y)<CELL.high?t:null;
 }
-// Where along a bolt's flight, from 0 to 1, it first meets a bear's middle, or null.
+// Where along a bolt's flight, from 0 to 1, it first meets a bear: its body is a standing capsule, the line from
+// SHOT.low to SHOT.high above its feet, and a bolt within SHOT.hit of that line meets it wherever along the body it
+// passes, so a bear's whole height and width count and not just a small ball at its middle. Returns the first such
+// point, or null.
 function strikes(from,to,b){
- const cx=b.x,cy=b.y+SHOT.body,cz=b.z,dx=to.x-from.x,dy=to.y-from.y,dz=to.z-from.z,fx=from.x-cx,fy=from.y-cy,fz=from.z-cz;
- const a=dx*dx+dy*dy+dz*dz,h=fx*dx+fy*dy+fz*dz,c=fx*fx+fy*fy+fz*fz-SHOT.hit*SHOT.hit;
- if(c<=0)return 0;if(a<1e-12)return null;
- const room=h*h-a*c;if(room<0)return null;
- const t=(-h-Math.sqrt(room))/a;return t>=0&&t<=1?t:null;
+ const R=SHOT.hit,lo=b.y+SHOT.low,hi=b.y+SHOT.high;
+ const dx=to.x-from.x,dy=to.y-from.y,dz=to.z-from.z,fx=from.x-b.x,fy=from.y-b.y,fz=from.z-b.z;
+ // Inside the barrel already, between its ends; or inside either rounded end.
+ if(fy>=lo-b.y&&fy<=hi-b.y&&fx*fx+fz*fz<=R*R)return 0;
+ const cap=fy<lo-b.y?lo-b.y:fy>hi-b.y?hi-b.y:fy,cy=fy-cap;
+ if(fx*fx+cy*cy+fz*fz<=R*R)return 0;
+ let best=null,room,t;
+ // The barrel: within R across the ground, and between the ends as it passes.
+ const across=dx*dx+dz*dz;
+ if(across>1e-12){
+  const h=fx*dx+fz*dz,c=fx*fx+fz*fz-R*R,hit=h*h-across*c;
+  if(hit>=0){
+   const r=Math.sqrt(hit);
+   for(const u of [(-h-r)/across,(-h+r)/across]){
+    if(u<0||u>1)continue;const y=fy+dy*u;if(y<lo-b.y||y>hi-b.y)continue;
+    if(best===null||u<best)best=u;
+   }
+  }
+ }
+ // The rounded ends: a sphere at the low end and another at the high end.
+ for(const end of [lo-b.y,hi-b.y]){
+  const ey=fy-end,ay=dx*dx+dy*dy+dz*dz,hy=fx*dx+ey*dy+fz*dz,cy2=fx*fx+ey*ey+fz*fz-R*R;
+  if(ay<1e-12){if(cy2<=0&&best===null)best=0;continue;}
+  room=hy*hy-ay*cy2;if(room<0)continue;
+  t=(-hy-Math.sqrt(room))/ay;if(t>=0&&t<=1&&(best===null||t<best))best=t;
+ }
+ return best;
+}
+// A bolt's hit makes a bear flinch: it's shoved away along the bolt's way for a moment, and doesn't press forward while
+// it reels (static/keys/ground.js's prowl).
+function flinch(b,dx,dz){
+ // A bear already thrown or dazed is reeling anyway: don't leave a flinch waiting to start as it recovers.
+ if(b.dazed>0)return;
+ const d=Math.hypot(dx,dz),ux=d>1e-6?dx/d:Math.sin(b.yaw+Math.PI),uz=d>1e-6?dz/d:-Math.cos(b.yaw+Math.PI);
+ b.vx=(b.vx||0)*.25+ux*SHOT.shove;b.vz=(b.vz||0)*.25+uz*SHOT.shove;b.flinch=SHOT.flinch;
 }
 // Where along a step the pilot first comes close enough to a cell to pick it up, or null: across the ground, and not too
 // far above or below it, as on the jets.
@@ -625,13 +659,14 @@ function cutterOn(w,caches,bears=[],beam=BEAM){
 // The cutter held on a cache or a bear: the time it's been held carries over from step to step, so a cache opens after
 // the same second, and a bear turns after the same moment, at any frame rate. Returns what it opened or turned and how
 // far into the step, or null.
-function cut(w,caches,input,dt,bears=[],beam=BEAM){
+// pace, if given, says how fast the beam works on a bear, as a share of its usual pace (static/keys/foes.js).
+function cut(w,caches,input,dt,bears=[],beam=BEAM,pace=null){
  const c=input.fire?cutterOn(w,caches,bears,beam):null;
  if(!c){w.cut=null;return null;}
- const before=w.cut&&w.cut.id===c.id?w.cut.held:0,need=c.bear?beam.hold:CUT.time;
- w.cut={id:c.id,held:before+dt};
+ const before=w.cut&&w.cut.id===c.id?w.cut.held:0,need=c.bear?beam.hold:CUT.time,k=c.bear&&pace?pace(c,w):1;
+ w.cut={id:c.id,held:before+dt*k};
  if(w.cut.held<need)return null;
- w.cut=null;return {cache:c,after:Math.max(0,need-before)};
+ w.cut=null;return {cache:c,after:Math.max(0,need-before)/k};
 }
 
 // A bear on foot coming in: from somewhere round the pilot, this far off or a little further, but inside the valley's
@@ -649,7 +684,7 @@ function prowler(v,pad,w,rand,id){
  }
  if(!best){const d=Math.hypot(w.x,w.z),ux=d>1e-6?-w.x/d:1,uz=d>1e-6?-w.z/d:0;best=floor(w.x+ux*S.from[0],w.z+uz*S.from[0]);}
  return {id:"bear"+id,bear:true,x:best.x,y:height(v,best.x,best.z),z:best.z,vx:0,vz:0,yaw:Math.atan2(w.x-best.x,-(w.z-best.z)),
-  dazed:0,turned:false,bound:rand()*TAU,round:0,side:id%2?1:-1};
+  dazed:0,flinch:0,turned:false,bound:rand()*TAU,round:0,side:id%2?1:-1};
 }
 // The way out from the ship or a big rock that a bear is up against and heading into, the nearest if more than one,
 // or null.
@@ -661,18 +696,22 @@ function against(v,pad,b,ux,uz){
  for(const k of v.rocks)if(k.solid)test(k.x,k.z,k.r);
  return best;
 }
-// A step for a bear on foot. Dazed, it slides on from its throw, slowing, worked out exactly for the step. Otherwise it
-// bounds at its speed towards where the pilot was as the step began, and stops just inside its reach rather than
-// walking into them. The ship and the big rocks push it out, and it never climbs onto a rock. Up against one with the
-// pilot beyond it, it goes round along its edge, the way nearer the pilot, or its own way if neither is, and keeps
-// going that way till it's clear, so it never stands stuck against the ship or a rock.
-function prowl(v,pad,b,to,dt,speed){
+// A step for a bear on foot. Dazed, it slides on from its throw, slowing, worked out exactly for the step. Struck (a
+// flinch), it reels back along the bolt's way, slowing, and doesn't come on till it's steady. Otherwise it bounds at its
+// speed towards where the pilot was as the step began, and stops just inside its reach rather than walking into them.
+// The ship and the big rocks push it out, and it never climbs onto a rock. Up against one with the pilot beyond it, it
+// goes round along its edge, the way nearer the pilot, or its own way if neither is, and keeps going that way till it's
+// clear, so it never stands stuck against the ship or a rock. One holding off (static/keys/foes.js) stops further away.
+function prowl(v,pad,b,to,dt,speed,stop=PROWL.reach*.6){
  dt=Math.max(0,Math.min(.05,dt));
  let nx=b.x,nz=b.z;
  if(b.dazed>0){
   const k=4,e=Math.exp(-k*dt);nx+=b.vx*(1-e)/k;nz+=b.vz*(1-e)/k;b.vx*=e;b.vz*=e;b.dazed=Math.max(0,b.dazed-dt);b.round=0;
+ }else if(b.flinch>0){
+  const k=6,e=Math.exp(-k*dt);nx+=b.vx*(1-e)/k;nz+=b.vz*(1-e)/k;b.vx*=e;b.vz*=e;b.flinch=Math.max(0,b.flinch-dt);b.round=0;
+  if(b.flinch<=0){b.vx=0;b.vz=0;}
  }else{
-  const dx=to.x-b.x,dz=to.z-b.z,d=Math.hypot(dx,dz),go=Math.min(speed*dt,Math.max(0,d-PROWL.reach*.6));
+  const dx=to.x-b.x,dz=to.z-b.z,d=Math.hypot(dx,dz),go=Math.min(speed*dt,Math.max(0,d-stop));
   if(d>1e-6){
    let ux=dx/d,uz=dz/d;const n=against(v,pad,b,ux,uz);
    if(n){if(!b.round){const t=-n.z*ux+n.x*uz;b.round=Math.abs(t)>.05?Math.sign(t):(b.side||1);}ux=-n.z*b.round;uz=n.x*b.round;}
@@ -681,6 +720,17 @@ function prowl(v,pad,b,to,dt,speed){
   }
   b.bound+=go/1.4;
  }
+ settle(v,pad,b,nx,nz);
+}
+// A bear going this far one way, round the ship or a big rock in it as above.
+function stride(v,pad,b,ux,uz,go){
+ const n=against(v,pad,b,ux,uz);
+ if(n){if(!b.round){const t=-n.z*ux+n.x*uz;b.round=Math.abs(t)>.05?Math.sign(t):(b.side||1);}ux=-n.z*b.round;uz=n.x*b.round;}
+ else b.round=0;
+ b.yaw=Math.atan2(ux,-uz);b.bound+=go/1.4;settle(v,pad,b,b.x+ux*go,b.z+uz*go);
+}
+// Put a bear where a step takes it, pushed out of the ship, the big rocks and the city, on the ground.
+function settle(v,pad,b,nx,nz){
  const push=(cx,cz,r)=>{const ox=nx-cx,oz=nz-cz,d=Math.hypot(ox,oz),most=r+PROWL.r;if(d>=most)return;
   const ux=d>1e-6?ox/d:1,uz=d>1e-6?oz/d:0;nx=cx+ux*most;nz=cz+uz*most;};
  {const near=hullPoint(pad,nx,nz);push(near.x,near.z,pad.hull.r);}
@@ -697,10 +747,10 @@ function swipes(b,was,bw,w){
  const y=was.y+(w.y-was.y)*t,feet=bw.y+(b.y-bw.y)*t;
  return y-feet<PROWL.high?t:null;
 }
-// A swipe throws the bear back from the pilot, dazed for a moment.
+// A swipe throws the bear back from the pilot, dazed for a moment, in place of any flinch.
 function thrown(b,w){
  const dx=b.x-w.x,dz=b.z-w.z,d=Math.hypot(dx,dz),ux=d>1e-6?dx/d:Math.sin(b.yaw+Math.PI),uz=d>1e-6?dz/d:-Math.cos(b.yaw+Math.PI);
- b.vx=ux*PROWL.back*4;b.vz=uz*PROWL.back*4;b.dazed=PROWL.daze;
+ b.vx=ux*PROWL.back*4;b.vz=uz*PROWL.back*4;b.dazed=PROWL.daze;b.flinch=0;
 }
 // The point on the line along the middle of the ship's hull nearest a place; and how far the pilot is from the hull.
 // The nearest point of the hull to a place, the shortest way round the world from it: a ship set down by the world's
@@ -728,7 +778,7 @@ function within(was,w,x,z,most){
 function boards(pad,w,was){return w.away?within(was,w,was.x+wrap(pad.hatch.x-was.x),was.z+wrap(pad.hatch.z-was.z),PAD.board):null;}
 
 const api={WILD,wildIn,amble,CALL,padAt,callSpot,levelUnder,valleyOf,height,blocksOf,pushOut,valleyHeight,openHeight,passesOf,inPass,wrap,toward,apart,OPEN,groundAt,slope,padOf,siteOf,gapAt,cachesIn,buriedIn,cellsIn,takes,weatherOf,gustAt,strikeAt,walker,walk,cutterOn,cut,gap,hullPoint,within,boards,forward,eye,fbm,
- prowler,prowl,swipes,thrown,tier,crateIn,opens,strikes,SHOT,CRATE,VALLEY,ROCK,WALK,CUT,CACHE,SITE,PAD,WEATHER,BURIED,PROWL,BEAM,CELL,CELLS};
+ prowler,prowl,stride,swipes,thrown,flinch,tier,crateIn,opens,strikes,SHOT,CRATE,VALLEY,ROCK,WALK,CUT,CACHE,SITE,PAD,WEATHER,BURIED,PROWL,BEAM,CELL,CELLS};
 if(typeof module!=="undefined")module.exports=api;
 root.SebKeysGround=api;
 })(typeof window!=="undefined"?window:globalThis);

@@ -27,10 +27,10 @@ const INK={rim:"rgba(207,227,255,.22)",ring:"rgba(207,227,255,.08)",ship:"#f2f6f
  bear:"#d9b28a",locked:"#5dff9a",part:"#7debe8",paint:"#b49cff",gate:"rgba(125,235,232,.45)",next:"#bff6ff",eye:"#e8f6ff",
  lane:"rgba(125,235,232,.16)",near:"rgba(125,235,232,.42)",chosen:"#bff6ff",storm:"#7debe8",lost:"#9a94b8",dot:"rgba(242,237,228,.85)",
  wreck:"rgba(217,207,184,.7)",seam:"#fff1d6",rare:"#f4f1e8",mother:"rgba(201,165,133,.72)",energy:"#ffc27a",core:"#ffd9a0",bolt:"#ffb35c",
- text:"rgba(242,237,228,.92)",muted:"rgba(207,200,187,.72)",buried:"#ffd76a",strike:"#ffb35c",cell:"#ff9ae0",hush:"#ffd0f2",held:"#5fe3f0",glass:"#b08cff",fought:"#ead9b2"};
+ text:"rgba(242,237,228,.92)",muted:"rgba(207,200,187,.72)",buried:"#ffd76a",strike:"#ffb35c",ice:"#d6f1ff",cell:"#ff9ae0",hush:"#ffd0f2",held:"#5fe3f0",glass:"#b08cff",fought:"#ead9b2"};
 // How far the radar sees, in the game's units: enough for a fight round a world and a salvage's pods; and on the
 // ground, in metres, most of the valley's floor.
-const RANGE=200,GROUND=160;
+const RANGE=200,GROUND=160,DASH=[2.5,2],SOLID=[];
 
 // A canvas drawn at the screen's own pixel density, at the size it shows (box, in CSS pixels).
 function fit(canvas,box){
@@ -144,10 +144,14 @@ export function createRadar(canvas){
   // Where lightning is about to strike, a ring as wide as its reach, so the pilot can see which way out is quickest.
   for(const bolt of f.strikes){if(bolt.struck)continue;const p=at(bolt);if(p.out)continue;
    const u=p.d>0?Math.hypot(p.x-cx,p.y-cy)/p.d:R/GROUND;ring(x,p.x,p.y,Math.max(3,bolt.r*u),INK.strike,1.4);seen.rings++;}
+  // Where a Polar's ice is about to land: the same, in dashes and pale blue.
+  if(f.pack&&f.pack.lobs)for(const l of f.pack.lobs){if(l.struck)continue;const p=at(l);if(p.out)continue;
+   const u=p.d>0?Math.hypot(p.x-cx,p.y-cy)/p.d:R/GROUND;x.setLineDash(DASH);ring(x,p.x,p.y,Math.max(4,l.r*u),INK.ice,1.6);x.setLineDash(SOLID);}
   // Bears on foot coming at the pilot, as they show in space; the one the cutter's beam is on, locked.
   const held=w&&w.cut?w.cut.id:null;
   for(const b of f.pack?f.pack.bears:[]){const p=at(b),lock=b.id===held;dot(x,p.x,p.y,p.out?2.4:lock?3.4:3,lock?INK.locked:INK.bear);
-   if(lock&&!p.out)ring(x,p.x,p.y,5.5,INK.locked,1.2);seen.bears++;}
+   // One rearing up, charging or about to throw has a ring round it.
+   if(lock&&!p.out)ring(x,p.x,p.y,5.5,INK.locked,1.2);else if(b.phase==="rear"||b.phase==="charge"||b.phase==="wind")ring(x,p.x,p.y,5.5,INK.strike,1.6);seen.bears++;}
   if(w)arrow(x,cx,cy,0,6,INK.dot);
   return seen;
  }

@@ -42,7 +42,7 @@ import {createSuit} from "./suit_page.js";
 import {createTuck} from "./tuck.js";
 
 const Pad=window.SebKeysPad;
-const World=window.SebKeysWorld,Fight=window.SebKeysFight,Missions=window.SebKeysMissions,Rules=window.SebKeysRules,Ground=window.SebKeysGround,Rover=window.SebKeysRover,Mine=window.SebKeysMine,Places=window.SebKeysPlaces;
+const World=window.SebKeysWorld,Fight=window.SebKeysFight,Missions=window.SebKeysMissions,Rules=window.SebKeysRules,Ground=window.SebKeysGround,Rover=window.SebKeysRover,Mine=window.SebKeysMine,Places=window.SebKeysPlaces,Foes=window.SebKeysFoes;
 const SHIFT_MS=5*60*1000;
 const el=id=>document.getElementById(id);
 const canvas=el("keys-canvas"),stage=el("keys");
@@ -236,6 +236,8 @@ function fightLine(){
   if(f.phase==="beacon")return "Land and explore · fly through the beacon";
   if(f.phase==="down")return "Land and explore · going down";
   if(f.phase==="up")return "Land and explore · taking off";
+  // A type of bear met for the first time on foot this run: what to do about it, for a few seconds.
+  if(foeTip&&r.time<foeTip.until)return FOE_TIP[foeTip.type];
   const far=Math.round(Math.max(0,Ground.gap(f.pad,f.walker)))+" m",held=cellsHeld(f);
   return (f.found<f.total?"Land and explore · "+f.found+" of "+f.total+" caches · the ship "+far+" away":"Land and explore · every cache found · back to the ship, "+far)+
    (held.length?" · "+held.join(" · "):"")+siteLine(f);
@@ -568,7 +570,10 @@ function placePops(){
 // A mark at the edge of the screen for each bear out of sight, pointing the way to it, and a cyan one for the next gate
 // or the eye, or the wreck while it has seams to crack and each loose pod, or each generator still standing on a
 // mothership and then its core, or a landing's beacon, and on the ground each cache still shut and the ship's hatch.
-const marks=[];
+// On foot, the bears coming for the pilot too, and the ice about to land by them: one attacking is bigger, with a second
+// edge in white, so it's told by its shape as well as its colour (docs/WILDWAKE.md, "Bears on foot").
+const marks=[],iceMark={x:0,y:0,z:0},footMark={x:0,y:0,z:0};
+const attacking=b=>b.slot||b.phase==="rear"||b.phase==="charge"||b.phase==="wind";
 function placeMarks(){
  const box=el("keys-marks"),f=run.state.fight,on=f&&!run.state.flight.jump&&!run.state.over;let n=0;
  const goals=!on?[]:f.kind==="storm"?[f.gate<f.gates.length?f.gates[f.gate]:f.eye]:
@@ -580,12 +585,18 @@ function placeMarks(){
   f.kind==="land"?(f.phase==="beacon"?[f.beacon]:f.phase==="ground"?[...f.caches.filter(c=>!c.open).map(c=>({x:c.x,y:c.y+1,z:c.z})),
    ...(f.buried.seen&&!f.buried.open?[{x:f.buried.x,y:f.buried.y+1,z:f.buried.z}]:[]),{...nearest(f.walker,f.pad.hatch),y:f.pad.y+1.5}]:[]):[];
  const things=on?[...f.bears.map(b=>[b,false]),...goals.map(g=>[g,true])]:[];
+ if(on&&f.kind==="land"&&f.phase==="ground"&&!f.defence){
+  for(const b of f.pack.bears)if(!(b.dazed>0))things.push([b,false,attacking(b)?"attack":"foot"]);
+  for(const l of f.pack.lobs)if(!l.struck&&Math.hypot(l.x-f.walker.x,l.z-f.walker.z)<l.r+1)things.push([l,false,"ice"]);
+ }
  // On a touch screen the marks keep above the map and the buttons along the bottom.
  const below=!phone||el("keys-pad").hidden?0:Math.max(0,el("keys").getBoundingClientRect().bottom-el("keys-dock").getBoundingClientRect().top);
- for(const [b,goal] of things){
-  const at=scene.screen(b);if(at.visible)continue;
+ for(const [b,goal,foot] of things){
+  // A bear on foot is marked by its middle, not its feet.
+  if(foot==="foot"||foot==="attack"){footMark.x=b.x;footMark.y=b.y+1.1;footMark.z=b.z;}
+  const at=scene.screen(foot==="foot"||foot==="attack"?footMark:b);if(at.visible)continue;
   let node=marks[n];if(!node){node=document.createElement("span");node.className="keys-mark";box.appendChild(node);marks.push(node);}
-  node.classList.toggle("is-goal",goal);
+  node.classList.toggle("is-goal",goal);node.classList.toggle("is-attack",foot==="attack");node.classList.toggle("is-ice",foot==="ice");
   const d=Math.hypot(at.dx,at.dy)||1,ux=at.dx/d,uy=at.dy/d,inset=22,cx=at.width/2,top=inset,bottom=at.height-inset-below,cy=(top+bottom)/2;
   const k=Math.min(Math.abs(ux)>1e-6?(cx-inset)/Math.abs(ux):Infinity,Math.abs(uy)>1e-6?(bottom-top)/2/Math.abs(uy):Infinity);
   node.hidden=false;node.style.left=(cx+ux*k)+"px";node.style.top=(cy+uy*k)+"px";node.style.transform="translate(-50%,-50%) rotate("+Math.atan2(uy,ux)+"rad)";n++;
@@ -595,7 +606,7 @@ function placeMarks(){
 // The crosshair, where the nose points well ahead, turns the laser's green when a shot from here would lock on to a
 // bear, a wreck's seam or a mothership's target, and a bracket closes round it. Neither shows mid-jump, at the end, or
 // with the map open.
-const AIM=60,sights={box:el("keys-sights"),aim:el("keys-aim"),lock:el("keys-lock"),locked:null,seam:null,target:null,cache:null};
+const AIM=60,sights={box:el("keys-sights"),aim:el("keys-aim"),lock:el("keys-lock"),hitmark:el("keys-hitmark"),hit:{at:-Infinity,turn:false,block:false},locked:null,seam:null,target:null,cache:null};
 // The compass strip on foot (docs/WILDWAKE.md, "Finding your way"): the way to the ship, the outpost on this world
 // if there is one, the nearest place not found yet and the waymark once seen (static/keys/places.js), across a half
 // circle from the pilot's left to their right. Each mark has its own shape and its distance; one further round than the
@@ -640,11 +651,15 @@ function compass(f){
  if(said!==compassSaid){compassSaid=said;compassBox.setAttribute("aria-label",said);}
 }
 // On the ground, the crosshair is where the pilot looks, and the bracket closes round the cache the cutter would open.
-// Neither shows while the ship is going down or up.
-function groundSights(f){
+// Neither shows while the ship is going down or up. A sidearm bolt finding a bear flashes a cross on the crosshair for
+// a moment: white for a hit, amber for the hit that turns it. It fades; with reduced motion it doesn't grow.
+const HIT_SHOW=.34;
+function groundSights(f,now){
  const r=run.state,w=f.walker,on=f.phase==="ground"&&!r.over&&!mapOpen;sights.box.hidden=!on;sights.cache=null;
+ const h=sights.hit;if(h.at===null)h.at=now;
+ let p=null;
  if(on){
-  const e=Ground.eye(w),a=Ground.forward(w.yaw,w.pitch),p=scene.screen({x:e.x+a.x*20,y:e.y+a.y*20,z:e.z+a.z*20});
+  const e=Ground.eye(w),a=Ground.forward(w.yaw,w.pitch);p=scene.screen({x:e.x+a.x*20,y:e.y+a.y*20,z:e.z+a.z*20});
   sights.aim.hidden=!p.visible;if(p.visible)sights.aim.style.transform="translate("+p.x+"px,"+p.y+"px)";
   clearOfSights(p.visible?{top:p.y-22,bottom:p.y+22}:null);
   const c=run.cutterOn(),mid=c?{x:c.x,y:c.y+(c.bear?1.2:.4),z:c.z}:null,at=c?scene.screen(mid):null;
@@ -654,6 +669,14 @@ function groundSights(f){
   }
  }else clearOfSights(null);
  sights.lock.hidden=sights.cache===null;sights.aim.classList.toggle("is-locked",sights.cache!==null);
+ const age=now-h.at,showing=on&&!!p&&p.visible&&age>=0&&age<HIT_SHOW;
+ if(showing){
+  const k=1-age/HIT_SHOW,pop=still?1:1+.5*k*k;
+  sights.hitmark.hidden=false;sights.hitmark.classList.toggle("is-turn",!!h.turn);sights.hitmark.classList.toggle("is-block",!!h.block);
+  sights.hitmark.style.left=p.x+"px";sights.hitmark.style.top=p.y+"px";
+  sights.hitmark.style.opacity=String(Math.min(1,k*1.6).toFixed(3));
+  sights.hitmark.style.transform="translate(-50%,-50%) scale("+pop.toFixed(3)+")";
+ }else{sights.hitmark.hidden=true;h.turn=h.block=false;}
 }
 // On the hangar deck, the crosshair is where the pilot looks, and the bracket closes round the station Fire would use.
 function deckSights(w){
@@ -670,11 +693,11 @@ function deckSights(w){
  }else clearOfSights(null);
  sights.lock.hidden=sights.cache===null;sights.aim.classList.toggle("is-locked",sights.cache!==null);
 }
-function placeSights(){
+function placeSights(now=0){
  const r=run.state,g=r.flight,s=g.ship,on=!g.jump&&!r.over&&!mapOpen;
  compass(r.fight);
- sights.locked=null;sights.seam=null;sights.target=null;
- if(r.fight&&r.fight.kind==="land"&&r.fight.phase!=="beacon"){groundSights(r.fight);return;}
+ sights.locked=null;sights.seam=null;sights.target=null;sights.hitmark.hidden=true;
+ if(r.fight&&r.fight.kind==="land"&&r.fight.phase!=="beacon"){groundSights(r.fight,now);return;}
  if(r.deck){deckSights(r.deck);return;}
  sights.box.hidden=!on;sights.cache=null;
  if(on){
@@ -836,10 +859,35 @@ const CELL_SAYS={wide:"A wide beam for 20 seconds: the cutter's beam reaches rou
 // from the pad (it's seen on the first step on the ground, a sixtieth of a second on); one walked into sight later,
 // even a moment later, is said.
 let outAt=-Infinity;const OUT_HOLD=.25;
+// The bears on foot in words (static/keys/foes.js). A type met for the first time this run is said once, and its tip
+// shows in the mission's line for this long; what an attack is and which way it comes from has a line of its own for a
+// screen reader (#keys-warn), which cuts in, as it only matters for a moment.
+const FOE_NAME={bear:"bear",grizzly:"Grizzly",panda:"Panda",polar:"Polar"},FOE_TIME=8;let foeTip=null,warnAt=-Infinity,warned="";
+const FOE_TIP={grizzly:"Grizzly · when it rears up, step out of its line · it's dazed after it charges",
+ panda:"Panda · its shield stops bolts · shoot its side or back, or use the cutter's beam up close",
+ polar:"Polar · it lobs ice from far off · walk out of the ring before it lands"};
+const FOE_SAYS={grizzly:"A Grizzly. When it rears up, step to one side: it charges in a straight line, and while it's dazed afterwards one hit turns it.",
+ panda:"A Panda. Its shield stops bolts from the front. Shoot its side or its back, or let it come close and hold the cutter's beam on it.",
+ polar:"A Polar. It keeps away and lobs ice at a ring on the ground. Walk out of the ring before it lands."};
+const foes=types=>types.map((t,i)=>(i?i===types.length-1?" and a ":", a ":"a ")+FOE_NAME[t]).join("");
+function warn(e){
+ const f=run.state.fight;if(!f||f.kind!=="land"||!f.walker)return;
+ const b=f.pack.bears.find(b=>b.id===e.bear),w=f.walker;if(!b)return;
+ const d=Math.atan2(b.x-w.x,-(b.z-w.z))-w.yaw,way=wayWords(Math.atan2(Math.sin(d),Math.cos(d)));
+ const line=e.kind==="rears"?"Grizzly rearing up "+way+". Step aside.":e.kind==="winds"?"Ice coming from "+(way==="ahead"?"in front":way==="behind you"?"behind":way.replace("to ",""))+". Keep moving.":
+  "A "+FOE_NAME[b.type||"bear"]+" is closing in "+way+".";
+ // A bear closing in waits its turn; a charge or ice is said at once.
+ if(e.kind==="closing"&&run.state.time-warnAt<1.5)return;
+ warnAt=run.state.time;warned=line;el("keys-warn").textContent=line;
+}
 // What happened in a step, said in words: one line, the most recent last.
 function tell(events){
  const out=[];
  for(const e of events){
+  // A hit on another bear, or a bolt stopped by a shield, never hides the amber of one just turned.
+  if(e.kind==="tagged"&&(e.hits>=e.need||!sights.hit.turn)){sights.hit.at=null;sights.hit.turn=e.hits>=e.need;sights.hit.block=false;}
+  else if(e.kind==="blocked"&&!sights.hit.turn){sights.hit.at=null;sights.hit.block=true;}
+  if(e.kind==="closing"||e.kind==="rears"||e.kind==="winds")warn(e);
   const sys=e.system!==undefined?galaxy.systems[e.system]:null;
   if(e.kind==="arrive")out.push("Arrived at "+sys.coin.name+". "+storyOf(sys)+".");
   else if(e.kind==="offers")out.push(offersLine(e.offers));
@@ -952,6 +1000,11 @@ function tell(events){
     "Your mine here is still digging its next "+c.resource.name+".");}
   else if(e.kind==="warning"&&e.first)out.push("A ring on the ground: lightning will strike there. Get out of it.");
   else if(e.kind==="prowler"&&e.first&&e.visit!==undefined)out.push("A bear is heading for "+(e.visit||"a friend")+"'s outpost. Turn it before it gets there: face it and hold "+(phone?"Fire":"Space")+".");
+  else if(e.kind==="group"&&e.number>1)out.push("Another group is coming: "+e.bears+" bears"+(e.types.length?", "+foes(e.types)+" among them":"")+".");
+  else if(e.kind==="newfoe"){foeTip={type:e.type,until:run.state.time+FOE_TIME};out.push(FOE_SAYS[e.type]);}
+  else if(e.kind==="cleared"&&!e.last)out.push("Group turned: "+points(e.points)+" more. A lull before the next.");
+  else if(e.kind==="cleared")out.push("Group turned: "+points(e.points)+" more.");
+  else if(e.kind==="dazed"&&e.rock)out.push("The Grizzly ran into a rock. It's dazed: one hit turns it.");
   else if(e.kind==="breach")out.push("A bear got through to "+(e.visit||"a friend")+"'s outpost. It did no harm, but it counts.");
   else if(e.kind==="held")out.push((e.visit||"A friend")+"'s outpost held: "+e.turned+" "+(e.turned===1?"bear":"bears")+" turned"+(e.breached?", "+e.breached+" got through.":", none got through, +"+e.points+" points."));
   else if(e.kind==="prowler"&&e.first)out.push("A bear is coming for you. Face it and hold "+(phone?"Fire":"Space")+": the cutter's beam turns it into a bull.");
@@ -982,7 +1035,7 @@ function tell(events){
   else if(e.kind==="bull"&&e.ground&&e.by==="sidearm"&&!shotSaid){shotSaid=true;out.push("Two hits from the sidearm turn a bear into a bull.");}
   else if(e.kind==="rundown")out.push("The "+(e.cell==="wide"?"wide":"long")+" beam has run down.");
   else if(e.kind==="pulse")out.push("The pulse turned "+(e.bears===1?"a bear":e.bears+" bears")+" into "+(e.bears===1?"a bull":"bulls")+".");
-  else if(e.kind==="guarded")out.push(e.by==="bear"?"The guard took the swipe.":"The guard took the strike.");
+  else if(e.kind==="guarded")out.push(e.by==="bear"?"The guard took the swipe.":e.by==="ice"?"The guard took the ice.":"The guard took the strike.");
   else if(e.kind==="built"&&e.tier){const at=galaxy.systems.find(s=>s.id===e.world),name=at?.coin.name||e.world;
    const what=at&&Mine?Mine.resourceOf(at).name:"this world's resource";
    if(e.tier==="bay")out.push("Repair bay built on "+name+", for "+e.resource+" "+what+". Each time you land here, it mends one of your shields.");
@@ -1018,7 +1071,7 @@ function tell(events){
   else if(e.kind==="landed"&&e.shield>0)out.push("A bear reached the world. World shield "+e.shield+" of 5.");
   else if(e.kind==="overrun")out.push(e.mission==="bonus"?"The bears overran this world. The bonus defence is lost.":"The bears overran this world. They hold it for the rest of this run.");
   else if(e.kind==="defended")out.push((e.mission==="bonus"?"Bonus defence won: ":"World defended: ")+points(e.bonus)+(e.shield?", and a shield back.":"."));
-  else if(e.kind==="hit"&&e.shields>0)out.push((e.by==="bolt"?"A bolt hit the ship.":e.by==="blast"?"The blast caught the ship.":e.by==="lightning"?"Lightning struck you.":e.by==="lance"?"A shard went through the shields like light.":e.by==="bear"?"A bear caught you.":"A bear hit the ship.")+" Shields "+e.shields+" of 3.");
+  else if(e.kind==="hit"&&e.shields>0)out.push((e.by==="bolt"?"A bolt hit the ship.":e.by==="blast"?"The blast caught the ship.":e.by==="lightning"?"Lightning struck you.":e.by==="ice"?"The ice caught you.":e.by==="charge"?"The Grizzly's charge caught you.":e.by==="lance"?"A shard went through the shields like light.":e.by==="bear"?"A bear caught you.":"A bear hit the ship.")+" Shields "+e.shields+" of 3.");
   else if(e.kind==="repaired"&&e.by==="held")out.push("The Starherd hold "+galaxy.systems[e.system].coin.name+", and its ground crews have mended a shield: "+e.shields+" of 3.");
   else if(e.kind==="repaired")out.push(e.by==="bay"?"Your outpost's repair bay mended a shield: "+e.shields+" of 3.":"The quiet port repaired your shields: 3 of 3.");
  }
@@ -1065,7 +1118,7 @@ function tick(time){
  sound.mood(musicNow,live);
  conversation?.update();
  // Behind a battle nothing of the game can be seen, so none of it is drawn: the battle has the whole of the device.
- if(!battleOpen){scene.render(run.state,time/1000,held?0:Math.min(.05,dt));placeLabels();placePops();placeMarks();placeSights();}
+ if(!battleOpen){scene.render(run.state,time/1000,held?0:Math.min(.05,dt));placeLabels();placePops();placeMarks();placeSights(time/1000);}
  if(!battleOpen&&!el("keys-next").hidden)radarSeen=radar.draw(run,sights.locked);
  // From the cockpit, a hit on the ship shows as a rim of light round the screen, as the ship's shield does outside.
  const rim=view==="cockpit"&&run.state.safe>0?Math.min(.85,run.state.safe*.45).toFixed(2):"0";if(rim!==glassShown){glassShown=rim;glass.style.opacity=rim;}
@@ -1100,7 +1153,7 @@ function launch(s,same){
  const carrierAt=home.home&&!home.missing?home.home.id:null;
  // The best to beat is the best when the run starts, from any tab.
  best=Math.max(best,bestKept());bestBefore=best;
- run=Fight.createRun({galaxy,seed:s,slots:fittingSlots(),made:homes?homes.frames():[],clock:()=>Date.now(),work:homes?(kind,world,id,load)=>homes.work(kind,world,id,load):undefined,weapon:hangar?.weapon(),sidearm:hangar?.sidearm(),heart:!!story?.heartDue(),at:home.index,haul:homes?homes.haul(galaxy):null,outposts:homes?homes.outposts():[],tiers:homes?homes.tiers():{},visits:homes?homes.visits():{},places:homes?homes.places():{},now:Date.now(),found:homes?homes.sidearms():[],fitted:homes?homes.fitted():[],roverKit:homes?()=>homes.rover():[],
+ foeTip=null;warnAt=-Infinity;run=Fight.createRun({galaxy,seed:s,slots:fittingSlots(),made:homes?homes.frames():[],clock:()=>Date.now(),work:homes?(kind,world,id,load)=>homes.work(kind,world,id,load):undefined,weapon:hangar?.weapon(),sidearm:hangar?.sidearm(),heart:!!story?.heartDue(),at:home.index,haul:homes?homes.haul(galaxy):null,outposts:homes?homes.outposts():[],tiers:homes?homes.tiers():{},visits:homes?homes.visits():{},places:homes?homes.places():{},now:Date.now(),found:homes?homes.sidearms():[],fitted:homes?homes.fitted():[],roverKit:homes?()=>homes.rover():[],
   // Whales come once Wren's recording has warned of one: the Long Haul's first seam opened.
   note:!!story&&story.unlocked().includes("quiet"),worlds:worldsKept(),
   whales:!!homes&&(homes.view()?.freighter?.seams_open?.length||0)>0,carrier:carrierAt});run.setRooms(carrierSheet?carrierSheet.view().rooms:[]);crewAboard();scene.setFitted?.(run.state.fitted);scene.setGalaxy(galaxy);size();
@@ -1544,6 +1597,7 @@ window.SebKeysView={conversation:()=>conversation?.view()||null,home:()=>homes?h
   const r=run.state,g=r.flight,sys=galaxy.systems[g.system],f=r.fight;
   return {started,paused,still,code:galaxy.code,at:galaxy.at,view,mapOpen,radar:{...radarSeen},
    sights:{shown:!el("keys-sights").hidden,aim:!el("keys-aim").hidden,locked:sights.locked,seam:sights.seam,target:sights.target,cache:sights.cache},
+   hitmark:{shown:!sights.hitmark.hidden,turn:!!sights.hit.turn,block:!!sights.hit.block,opacity:+(sights.hitmark.style.opacity||0)},
    docked:r.docked,carrier:!!r.dock,deck:r.deck?{x:+r.deck.x.toFixed(2),z:+r.deck.z.toFixed(2),yaw:+r.deck.yaw.toFixed(3),away:r.deck.away,facing:run.facing()?.id||null}:null,score:r.score,turned:r.turned,combo:r.combo,shields:r.shields,over:r.over,decided:{...r.decided},lasers:r.lasers.length,bulls:r.bulls.length,
    fight:f?{kind:f.kind,id:f.id,level:f.level,waves:f.waves,wave:f.wave,bears:f.bears.length,waiting:f.waiting,shield:f.shield,flavour:f.flavour,
     gate:f.gate,gates:f.gates?f.gates.length:undefined,got:f.got,total:f.total,seams:f.seams?f.seams.length:undefined,cracked:f.cracked,lost:f.lost,
@@ -1554,11 +1608,14 @@ window.SebKeysView={conversation:()=>conversation?.view()||null,home:()=>homes?h
      bay:f.targets.find(t=>t.kind==="bay").down?"shut":"open",core:(t=>({left:t.left,hits:t.hits,down:t.down}))(f.targets.find(t=>t.kind==="core"))}:{}),
    ...(f.kind==="land"?{phase:f.phase,found:f.found,rover:f.rover?{phase:f.rover.phase,driving:f.rover.driving,x:f.rover.x,z:f.rover.z,speed:f.rover.speed}:null,walker:f.walker?{x:f.walker.x,y:f.walker.y,z:f.walker.z,yaw:f.walker.yaw,pitch:f.walker.pitch,
      ground:f.walker.ground,fuel:f.walker.fuel,cutting:!!f.walker.cut}:null,weather:f.weather.level,rings:f.strikes.filter(s=>!s.struck).length,
-     buried:{seen:f.buried.seen,open:f.buried.open},pack:{come:f.pack.come,bears:f.pack.bears.map(b=>({id:b.id,x:+b.x.toFixed(2),z:+b.z.toFixed(2),dazed:b.dazed>0})),
-      bulls:f.pack.bulls.length},cells:f.cells.map(c=>({id:c.id,kind:c.kind,taken:c.taken})),
+     buried:{seen:f.buried.seen,open:f.buried.open},pack:{come:f.pack.come,bears:f.pack.bears.map(b=>({id:b.id,x:+b.x.toFixed(2),z:+b.z.toFixed(2),dazed:b.dazed>0,hits:b.hits||0,flinch:+(b.flinch||0).toFixed(2)})),
+      bulls:f.pack.bulls.length},
+     foes:{types:f.pack.bears.map(b=>b.type||"bear"),phases:f.pack.bears.map(b=>b.phase||"come"),attacks:Foes.attacks(f.pack),ice:f.pack.lobs.filter(l=>!l.struck).length,
+      group:f.pack.group,groups:f.pack.plan.length,total:f.pack.total,warned,tip:foeTip&&r.time<foeTip.until?foeTip.type:null,
+      marks:marks.filter(n=>!n.hidden&&(n.classList.contains("is-attack")||n.classList.contains("is-ice"))).length},cells:f.cells.map(c=>({id:c.id,kind:c.kind,taken:c.taken})),
       perks:{wide:f.perks.wide>r.time,long:f.perks.long>r.time,pulse:f.perks.pulse,guard:f.perks.guard,fuel:f.walker?+(f.walker.fuelMost||Ground.WALK.fuel).toFixed(2):null},
       crate:f.crate?{frame:f.crate.frame,taken:f.crate.taken}:null,arms:{using:f.arms.using,frame:(f.arms.using==="found"&&f.arms.found?f.arms.found:f.arms.carried).frame,found:f.arms.found?f.arms.found.frame:null},
-      shots:f.gun.bolts.length}:{})}:null,
+      shots:f.gun.bolts.length,recoil:+(f.gun.recoil||0).toFixed(3)}:{})}:null,
    slow:slowMo>0?+slowMo.toFixed(3):0,
    kit:{found:[...r.kit.found],carried:r.kit.carried.frame},
    stick:{shown:!stickPad.hidden,x:+stick.x.toFixed(3),y:+stick.y.toFixed(3),held:stick.id!==null},

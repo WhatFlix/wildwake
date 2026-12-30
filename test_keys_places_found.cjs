@@ -379,7 +379,7 @@ test('the valley\'s own bears still come beside woken wild ones, and only the la
  f.pack.next=run.state.time;const before=f.pack.come;run.step(1/60,{});
  assert.equal(f.pack.come,before+1,'the valley\'s bear came');
  // Every valley bear come and turned, and the woken ones too: wild ones still lying out mean it isn't the last.
- f.pack.come=P.all[k];f.pack.bears.length=0;
+ f.pack.come=f.pack.total;f.pack.bears.length=0;
  const b=f.wild[0];f.wild.splice(0,1);b.idle=false;f.pack.bears.push(b);
  const w=f.walker;Object.assign(b,{x:w.x+3,z:w.z,turned:false,through:false});
  run.state.fight.perks.pulse=1;run.step(1/60,{fire:true});
