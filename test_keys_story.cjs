@@ -222,6 +222,12 @@ test('the Hush: hearing every note unlocks The quiet, and the first shoal broken
  const kept=S.read(JSON.stringify(out.story));assert.equal(kept.quiet,2);assert.equal(kept.shoal,2);assert.ok(kept.unlocked.includes('glass'));
 });
 
+// The Hush cast (the old branch's cast): the Hush is a cast member even though main's chapters carry its turn.
+test('the cast names The Hush, as in the old branch',()=>{
+ assert.equal(S.CAST.hush.name,'The Hush');
+ assert.ok(S.CAST.hush.role&&S.CAST.hush.about);
+});
+
 // The campaign's acts (docs/PLAN.md, step 10; docs/WILDWAKE.md, "The campaign"): the war on the ground has its chapters,
 // and every chapter belongs to one act, in the story's order.
 test('the war on the ground: the first valley held, a valley lost and three held each unlock a chapter, once, and a valley held is a mission done',()=>{
