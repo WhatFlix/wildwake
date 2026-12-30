@@ -105,9 +105,9 @@ function creature(parts,most){
    new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)),new THREE.Vector3(1,1,1)));
   group.add(mesh);return mesh;});
  const m=new THREE.Matrix4();
- // Place each creature from its matrix, then hide what isn't used.
- function place(matrices){
-  for(const mesh of meshes){let n=0;for(const base of matrices)for(const at of mesh.userData.at)mesh.setMatrixAt(n++,m.multiplyMatrices(base,at));
+ // Place each creature from its matrix, the first so many of them, then hide what isn't used.
+ function place(matrices,many=matrices.length){
+  for(const mesh of meshes){let n=0;for(let i=0;i<many;i++)for(const at of mesh.userData.at)mesh.setMatrixAt(n++,m.multiplyMatrices(matrices[i],at));
    mesh.count=n;mesh.visible=n>0;mesh.instanceMatrix.needsUpdate=true;}
  }
  return {group,place};
@@ -149,27 +149,76 @@ function bears(rich,coat=COATS.bear){
 // an air pack on its back and an amber light on its chest. Its arms reach out in front, as it comes for the pilot. Its
 // colours glow a little of their own, so a bear with the sun behind it still reads as a bear. Its feet are at its
 // middle, and it faces -z.
+//
+// The types on foot (static/keys/foes.js) are drawn with it, in the same draw calls: each part takes its colour from the
+// type, so a landing with all three costs two calls more than one with none. They're told apart by shape and posture as
+// well as colour: a Grizzly broad and hunched, its brow heavy, arms thrown up as it rears; a Panda squat behind a tall
+// curved shield, which drops when it's dazed, with dark patches round its eyes; a Polar tall and thin with a crest of
+// ice down its back, arms up as it winds up to throw.
+const FOOT_COATS={
+ bear:{suit:"#d9cfbb",metal:"#b07a43",head:"#7a5a42",ears:"#5f4532",muzzle:"#c9a585"},
+ grizzly:{suit:"#8a5a3c",metal:"#4a3626",head:"#563a26",ears:"#3b281a",muzzle:"#9c7752",mark:"#2e1f14"},
+ panda:{suit:"#3a3c44",metal:"#8d8a9c",head:"#f6f3ea",ears:"#19191b",muzzle:"#ffffff",mark:"#19191b"},
+ polar:{suit:"#dcebf4",metal:"#6d93ad",head:"#f2f8fc",ears:"#cfdde5",muzzle:"#ffffff",mark:"#a9e2ff"},
+};
+// How long a Panda's shield stays lit after a bolt glances off it, in seconds.
+const GLANCE=.22;
 function walkers(rich,most){
  const mat=(color,glow,extra={})=>new THREE.MeshStandardMaterial({color,roughness:.75,metalness:0,emissive:glow,emissiveIntensity:.3,...extra});
- const suit=mat("#d9cfbb","#3a3024",{roughness:.65}),bronze=mat("#b07a43","#2a1a0c",{metalness:.3,roughness:.45}),
+ // Coloured by the type: white here, times each bear's own colour.
+ const suit=mat("#ffffff","#3a3024",{roughness:.65}),bronze=mat("#ffffff","#2a1a0c",{metalness:.3,roughness:.45}),
   amber=new THREE.MeshStandardMaterial({color:"#ffb35c",emissive:"#ffb35c",emissiveIntensity:rich?2.4:1.4});
- return creature([
-  {geometry:ball(.6,1,1.12,.86,18,14),material:suit,at:[[0,1.02,0]]},
-  {geometry:new THREE.CylinderGeometry(.19,.23,.62,10),material:suit,at:[[-.28,.36,.02],[.28,.36,.02]]},
-  {geometry:new THREE.CylinderGeometry(.14,.16,.62,10),material:suit,at:[[-.58,1.12,-.3,-1.2,0,.12],[.58,1.12,-.3,-1.2,0,-.12]]},
-  {geometry:ball(.25,1,.62,1.32,12,8),material:bronze,at:[[-.28,.1,-.1],[.28,.1,-.1]]},
-  {geometry:ball(.17,1,.9,1.15,12,8),material:bronze,at:[[-.62,1.24,-.64],[.62,1.24,-.64]]},
-  {geometry:new THREE.TorusGeometry(.36,.06,8,24),material:bronze,at:[[0,1.56,0,Math.PI/2,0,0]]},
-  {geometry:new THREE.BoxGeometry(.6,.72,.3),material:bronze,at:[[0,1.16,.5]]},
-  {geometry:ball(.14,1,1,.5),material:amber,at:[[0,1.2,-.5]]},
-  {geometry:ball(.5,1,1,1,20,14),material:mat("#7a5a42","#24170f"),at:[[0,1.98,0]]},
-  {geometry:ball(.19),material:mat("#5f4532","#1c120b"),at:[[-.38,2.34,.03],[.38,2.34,.03]]},
-  {geometry:ball(.23,1,.78,.8),material:mat("#c9a585","#2e2218"),at:[[0,1.84,-.38]]},
+ const parts=[
+  {geometry:ball(.6,1,1.12,.86,18,14),material:suit,tint:"suit",at:[[0,1.02,0]]},
+  {geometry:new THREE.CylinderGeometry(.19,.23,.62,10),material:suit,tint:"suit",at:[[-.28,.36,.02],[.28,.36,.02]]},
+  {geometry:new THREE.CylinderGeometry(.14,.16,.62,10),material:suit,tint:"suit",at:[[-.58,1.12,-.3,-1.2,0,.12],[.58,1.12,-.3,-1.2,0,-.12]],
+   up:[[-.66,1.68,-.08,-.25,0,.35],[.66,1.68,-.08,-.25,0,-.35]]},
+  {geometry:ball(.25,1,.62,1.32,12,8),material:bronze,tint:"metal",at:[[-.28,.1,-.1],[.28,.1,-.1]]},
+  {geometry:ball(.17,1,.9,1.15,12,8),material:bronze,tint:"metal",at:[[-.62,1.24,-.64],[.62,1.24,-.64]],up:[[-.8,2.08,-.16],[.8,2.08,-.16]]},
+  {geometry:new THREE.TorusGeometry(.36,.06,8,24),material:bronze,tint:"metal",at:[[0,1.56,0,Math.PI/2,0,0]]},
+  {geometry:new THREE.BoxGeometry(.6,.72,.3),material:bronze,tint:"metal",at:[[0,1.16,.5]]},
+  {geometry:ball(.14,1,1,.5),material:amber,at:[[0,1.2,-.5]],not:"panda"},
+  {geometry:ball(.5,1,1,1,20,14),material:mat("#ffffff","#24170f"),tint:"head",at:[[0,1.98,0]]},
+  {geometry:ball(.19),material:mat("#ffffff","#1c120b"),tint:"ears",at:[[-.38,2.34,.03],[.38,2.34,.03]]},
+  {geometry:ball(.23,1,.78,.8),material:mat("#ffffff","#2e2218"),tint:"muzzle",at:[[0,1.84,-.38]]},
+  // What only one type has, all from one shape: a Grizzly's brow and hump, a Panda's eye patches, a Polar's crest.
+  {geometry:ball(.5,1,1,1,10,8),material:mat("#ffffff","#141414"),tint:"mark",by:{
+   grizzly:[[0,2.24,-.3,0,0,0,.85,.2,.42],[0,1.62,.34,0,0,0,1.35,.85,.95],[-.6,1.5,0,0,0,0,.5,.45,.55],[.6,1.5,0,0,0,0,.5,.45,.55]],
+   panda:[[-.2,2.05,-.39,0,0,-.4,.27,.34,.2],[.2,2.05,-.39,0,0,.4,.27,.34,.2]],
+   polar:[[0,2.52,.3,.7,0,0,.14,.75,.16],[0,2.05,.6,1,0,0,.14,.85,.16],[-.24,1.62,.72,1.1,0,.3,.13,.75,.15],[.24,1.62,.72,1.1,0,-.3,.13,.75,.15]]}},
+  // A Panda's shield, round its front from its shins to its chin; on the ground beside it while it's dazed.
+  {geometry:new THREE.CylinderGeometry(1.02,1.02,1.5,18,1,true,Math.PI-.95,1.9),material:mat("#ffffff","#2a2638",{side:THREE.DoubleSide,metalness:.35,roughness:.4}),tint:"shield",
+   by:{panda:[[0,1.02,.02]]},down:{panda:[[0,.12,-.3,-1.35,0,0]]}},
   {geometry:ball(.08,1,.7,.8),material:mat("#241914","#000000"),at:[[0,1.93,-.58]]},
   {geometry:ball(.065,1,1,.6),material:amber,at:[[-.19,2.07,-.42],[.19,2.07,-.42]]},
   {geometry:ball(.66,1,1,1,24,16),material:new THREE.MeshStandardMaterial({color:"#d4e4ff",transparent:true,opacity:rich?.26:.22,roughness:.03,metalness:.1,
    envMapIntensity:rich?2.6:1,depthWrite:false}),at:[[0,1.98,0]]},
- ],most);
+ ];
+ const turned=([x,y,z,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1])=>new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)),new THREE.Vector3(sx,sy,sz));
+ const every=by=>by?Object.fromEntries(Object.entries(by).map(([k,list])=>[k,list.map(turned)])):null,longest=by=>Math.max(...Object.values(by).map(l=>l.length));
+ const coats=Object.fromEntries(Object.entries(FOOT_COATS).map(([k,c])=>[k,Object.fromEntries(Object.entries(c).map(([n,v])=>[n,new THREE.Color(v)]))]));
+ const SHIELD=new THREE.Color("#b9b2d6"),LIT=new THREE.Color("#ffffff").multiplyScalar(6),ink=new THREE.Color();
+ const group=new THREE.Group(),meshes=parts.map(p=>{
+  const mesh=new THREE.InstancedMesh(p.geometry,p.material,most*(p.by?longest(p.by):p.at.length));mesh.count=0;mesh.frustumCulled=false;mesh.visible=false;
+  mesh.userData={tint:p.tint||null,at:p.at?p.at.map(turned):null,up:p.up?p.up.map(turned):null,by:every(p.by),down:every(p.down),not:p.not||null};
+  if(p.tint)mesh.setColorAt(0,ink.set("#ffffff"));
+  group.add(mesh);return mesh;});
+ const m=new THREE.Matrix4();
+ // Place the first so many of these bears, each from its matrix: its type, whether its arms are up, whether it's dazed
+ // and when a bolt last glanced off its shield say how it's drawn.
+ function place(matrices,list,many,time){
+  for(const mesh of meshes){
+   const u=mesh.userData;let n=0;
+   for(let i=0;i<many;i++){
+    const b=list[i],type=b.type||"bear",down=b.dazed>0,set=u.by?(down&&u.down&&u.down[type]||u.by[type]):u.not===type?null:u.up&&(b.phase==="rear"||b.phase==="wind")&&!down?u.up:u.at;if(!set)continue;
+    if(u.tint==="shield"){const k=b.rang===undefined?1:(time-b.rang)/GLANCE;ink.copy(SHIELD);if(k>=0&&k<1)ink.lerp(LIT,1-k);}
+    else if(u.tint)ink.copy(coats[type][u.tint]);
+    for(const at of set){if(u.tint)mesh.setColorAt(n,ink);mesh.setMatrixAt(n++,m.multiplyMatrices(matrices[i],at));}
+   }
+   mesh.count=n;mesh.visible=n>0;if(n){mesh.instanceMatrix.needsUpdate=true;if(u.tint)mesh.instanceColor.needsUpdate=true;}
+  }
+ }
+ return {group,place};
 }
 // A bull: a gold head, cream horns, darker ears, a pale snout and a gold ring in its nose. Where there's a sky to
 // reflect, its gold shines like metal. Seen from far off, as a herd on a landing's ridges is, it has fewer facets.

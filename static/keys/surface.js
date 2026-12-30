@@ -32,7 +32,7 @@ import {surfaceBiome} from "./worlds.js";
 import {buildPilot,posePilot,disposePilot} from "./pilot.js";
 import {buildSidearm,poseSidearm,disposeSidearm} from "./kitwright.js";
 
-const Ground=window.SebKeysGround,World=window.SebKeysWorld,Missions=window.SebKeysMissions,City=window.SebKeysCity,Rover=window.SebKeysRover;
+const Ground=window.SebKeysGround,World=window.SebKeysWorld,Missions=window.SebKeysMissions,City=window.SebKeysCity,Rover=window.SebKeysRover,Foes=window.SebKeysFoes;
 const LAND=Missions.MISSIONS.land,WALK=Ground.WALK;
 // The ground reaches this far each way from the pad, in squares of this many for each look; the sky is a dome this far
 // out, round the eye.
@@ -158,10 +158,12 @@ void main(){
 // A strike's disc on the ground, in metres from its middle: an amber ring at its edge, and a fill reaching out to it as
 // the strike nears; after the strike, a white-hot flash fading from it, and the ground scorched, darkest in the middle.
 const STRIKE_VERTEX=`varying vec2 vAt;void main(){vAt=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
-const STRIKE_FRAGMENT=`varying vec2 vAt;uniform float radius;uniform float reach;uniform float glow;uniform float scorch;uniform vec3 tint;uniform vec3 burnt;
+const STRIKE_FRAGMENT=`varying vec2 vAt;uniform float radius;uniform float reach;uniform float glow;uniform float scorch;uniform float dashes;uniform vec3 tint;uniform vec3 burnt;
 void main(){
  float d=length(vAt)/radius;if(d>1.)discard;
- float ring=smoothstep(.84,.92,d)*(1.-smoothstep(.97,1.,d)),fill=(1.-smoothstep(reach-.05,reach,d))*.32,a=max(ring,fill)*glow;
+ float ring=smoothstep(.84,.92,d)*(1.-smoothstep(.97,1.,d));
+ if(dashes>0.)ring=max(ring*step(.3,fract(atan(vAt.y,vAt.x)/6.2831853*dashes)),step(abs(d-.5),.03)*.7);
+ float fill=(1.-smoothstep(reach-.05,reach,d))*.32,a=max(ring,fill)*glow;
  float b=scorch*(1.-smoothstep(.1,1.,d));
  gl_FragColor=a>=b?vec4(tint,a):vec4(burnt,b);
  #include <tonemapping_fragment>
@@ -448,7 +450,7 @@ export function createSurface(renderer,{quality="high",rich=true,shadow=0,still=
 
  // Lightning: a disc lying on the ground for each strike, kept till its scorch fades, and the bolt, in pieces.
  const strikeMaterial=new THREE.ShaderMaterial({vertexShader:STRIKE_VERTEX,fragmentShader:STRIKE_FRAGMENT,transparent:true,depthWrite:false,
-  polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,uniforms:{radius:{value:1},reach:{value:0},glow:{value:0},scorch:{value:0},
+  polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,uniforms:{radius:{value:1},reach:{value:0},glow:{value:0},scorch:{value:0},dashes:{value:0},
    tint:{value:new THREE.Color()},burnt:{value:BURNT.clone()}}});
  const strikes=new Map();
  // The level site (Wildwake's outposts): a ring of light lying on the ground, till an outpost stands there; then its
@@ -507,6 +509,60 @@ export function createSurface(renderer,{quality="high",rich=true,shadow=0,still=
  const PACK=Math.max(...Ground.PROWL.most)+Math.max(...Ground.WILD.count),CALVES=Math.max(...Ground.PROWL.most)+Math.max(...Ground.WILD.count)+1,pack=makePack?makePack(PACK):null,calves=makeCalves?makeCalves(CALVES):null;
  const packMatrices=Array.from({length:PACK},()=>new THREE.Matrix4()),calfMatrices=Array.from({length:CALVES},()=>new THREE.Matrix4());
  if(pack)scene.add(pack.group);if(calves)scene.add(calves.group);
+ // What the bears on foot are about to do (static/keys/foes.js), shown on the ground before it's done. A Grizzly rearing
+ // up has the line it will charge marked out in amber arrowheads, pale while it still turns to the pilot and bright once
+ // it's fixed. A Polar's ice has a ring where it will land, like lightning's but pale blue, in dashes, with a second ring
+ // inside it, so the two are never told apart by colour alone; the lump itself is seen in the Polar's paws, then in the
+ // air. The rings are made once and laid again for each lump, so nothing is built while the bears are about.
+ const LANE={gap:1.7,most:18,lift:.1},LANES=Math.max(...Foes.SQUAD.attack)*LANE.most,ICES=Math.max(...Foes.SQUAD.ice)+2,LUMPS=PACK+ICES,ICE=new THREE.Color("#bfe9ff");
+ const arrowhead=new THREE.BufferGeometry();
+ arrowhead.setAttribute("position",new THREE.Float32BufferAttribute([0,0,-.55, .85,0,.25, .85,0,.65, 0,0,-.55, .85,0,.65, 0,0,-.15, 0,0,-.55, -.85,0,.65, -.85,0,.25, 0,0,-.55, 0,0,-.15, -.85,0,.65],3));
+ const lane=new THREE.InstancedMesh(arrowhead,new THREE.MeshBasicMaterial({color:"#ffffff",transparent:true,opacity:.9,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),LANES);
+ const lumps=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.42,0),new THREE.MeshStandardMaterial({color:"#cdefff",emissive:"#7fc8ee",emissiveIntensity:.55,roughness:.25,metalness:.05,flatShading:true}),LUMPS);
+ lane.setColorAt(0,new THREE.Color("#ffffff"));for(const o of [lane,lumps]){o.count=0;o.visible=false;o.frustumCulled=false;scene.add(o);}lane.renderOrder=2;
+ const iceRings=Array.from({length:ICES},()=>{const material=strikeMaterial.clone();material.uniforms.dashes.value=8;material.uniforms.radius.value=Foes.POLAR.r;
+  const mesh=new THREE.Mesh(new THREE.RingGeometry(.01,Foes.POLAR.r,32,3).rotateX(-Math.PI/2),material);mesh.renderOrder=2;mesh.frustumCulled=false;mesh.visible=false;scene.add(mesh);
+  return {mesh,id:null,x:0,z:0,flat:mesh.geometry.attributes.position.array.slice(),heights:new Map()};});
+ const laneInk=new THREE.Color(),iceSpot={x:0,y:0,z:0};
+ function layIce(k,l){
+  const p=k.mesh.geometry.attributes.position;k.id=l.id;k.x=l.x;k.z=l.z;k.heights.clear();
+  for(let i=0;i<p.count;i++)p.setY(i,drawnHeight(valley,l.x+k.flat[i*3],l.z+k.flat[i*3+2],k.heights)-l.y+.05);
+  p.needsUpdate=true;k.mesh.position.set(l.x,l.y,l.z);
+ }
+ function poseFoes(f,time){
+  const on=f.phase==="ground"&&!!f.pack&&!!f.pack.lobs;let marks=0,lumpsShown=0,waiting=0;
+  for(const k of iceRings)k.mesh.visible=false;
+  if(on){
+   for(const b of f.pack.bears){
+    if(b.dazed>0)continue;
+    if(b.phase==="rear"){
+     // As far as it will run, once that's fixed; the way it would go, till then.
+     const far=b.locked?b.run:Foes.GRIZZLY.far*.6,n=Math.min(LANE.most,Math.floor(far/LANE.gap)),s=b.locked?2.4:.75;
+     q.setFromAxisAngle(UP,-Math.atan2(b.ux,-b.uz));laneInk.copy(STRIKE).multiplyScalar(s);
+     for(let i=1;i<=n&&marks<LANES;i++){const x=b.x+b.ux*i*LANE.gap,z=b.z+b.uz*i*LANE.gap;
+      m.compose(at.set(x,Ground.height(valley,x,z)+LANE.lift,z),q,big.setScalar(b.locked?1:.75));lane.setMatrixAt(marks,m);lane.setColorAt(marks++,laneInk);}
+    }else if(b.phase==="wind"&&lumpsShown<LUMPS){
+     // Held up over its head, growing as it winds up.
+     const u=1-Math.max(0,Math.min(1,b.left*Foes.TICK/Foes.POLAR.wind));
+     lumps.setMatrixAt(lumpsShown++,m.compose(at.set(b.x,b.y+2.75,b.z),q.identity(),big.setScalar(.5+.6*u)));
+    }
+   }
+   for(const l of f.pack.lobs){
+    const k=iceRings.find(k=>k.id===l.id)||iceRings.find(k=>!f.pack.lobs.some(o=>o.id===k.id));if(!k)continue;
+    if(k.id!==l.id||k.x!==l.x||k.z!==l.z)layIce(k,l);
+    const age=time-l.at,u=k.mesh.material.uniforms;
+    if(age<0){
+     const W=Foes.POLAR.air,e=Math.max(0,W+age);waiting++;k.mesh.visible=true;
+     u.reach.value=e/W;u.glow.value=still?.95:.7+.3*(.5+.5*Math.cos((2*e+4*e*e/W)*Math.PI*2));u.tint.value.copy(ICE).multiplyScalar(2);
+     if(lumpsShown<LUMPS){Foes.iceAt(l,time,iceSpot);q.setFromEuler(e2.set(still?0:time*5,still?0:time*3,0));lumps.setMatrixAt(lumpsShown++,m.compose(at.set(iceSpot.x,iceSpot.y,iceSpot.z),q,big.setScalar(1.2)));}
+    }else if(age<.5){k.mesh.visible=true;u.reach.value=1;u.glow.value=1-age/.5;u.tint.value.copy(ICE).multiplyScalar(still?1.4:2.6);}
+   }
+  }
+  lane.count=marks;lane.visible=marks>0;if(marks){lane.instanceMatrix.needsUpdate=lane.instanceColor.needsUpdate=true;}
+  lumps.count=lumpsShown;lumps.visible=lumpsShown>0;if(lumpsShown)lumps.instanceMatrix.needsUpdate=true;
+  return {lane:marks,lumps:lumpsShown,rings:waiting};
+ }
+ const e2=new THREE.Euler();
  // The cells lying about the valley for the pilot to pick up, each kind its own shape so colour isn't all that tells
  // them apart, glowing and turning slowly where they float; a taken one is gone. With reduced motion they hold still.
  const CELL_SHAPES={wide:()=>new THREE.TorusGeometry(.42,.13,8,20),long:()=>new THREE.ConeGeometry(.3,1.1,8).rotateX(Math.PI/2),
@@ -565,11 +621,13 @@ export function createSurface(renderer,{quality="high",rich=true,shadow=0,still=
  const flashPool=[],prevBolts=new Map();
  let sparkSeed=193;
  const nextRand=()=>{sparkSeed=(Math.imul(sparkSeed,1664525)+1013904223)>>>0;return sparkSeed/4294967296;};
- function spawnImpact(b){
+ // A bolt that glanced off a Panda's shield throws more of them, violet-white, whatever the sidearm's own colour.
+ const GLANCED=new THREE.Color("#e6dcff");
+ function spawnImpact(b,glanced=false){
   if(!SPARKS)return;
-  shotInk.set(b.colour||"#9fe8ff").lerp(HOT,.45);
-  for(let i=0;i<14;i++){
-   const sp=4+nextRand()*9,theta=nextRand()*Math.PI*2,phi=(nextRand()-.35)*1.4;
+  if(glanced)shotInk.copy(GLANCED);else shotInk.set(b.colour||"#9fe8ff").lerp(HOT,.45);
+  for(let i=0;i<(glanced?26:14);i++){
+   const sp=(glanced?7:4)+nextRand()*9,theta=nextRand()*Math.PI*2,phi=(nextRand()-.35)*1.4;
    const vx=(-b.dx*.55+Math.cos(theta)*Math.cos(phi))*sp,vy=Math.max(.5,-b.dy*.4+Math.sin(phi)+.55)*sp*.75,vz=(-b.dz*.55+Math.sin(theta)*Math.cos(phi))*sp;
    const entry={x:b.x,y:b.y,z:b.z,vx,vy,vz,life:.26+nextRand()*.2,max:.42,r:shotInk.r,g:shotInk.g,b:shotInk.b};
    if(sparkPool.length<SPARKS)sparkPool.push(entry);else sparkPool[sparkCursor++%SPARKS]=entry;
@@ -581,12 +639,12 @@ export function createSurface(renderer,{quality="high",rich=true,shadow=0,still=
  }
  function forgetImpacts(){prevBolts.clear();sparkPool.length=0;flashPool.length=0;sparkPoints.visible=false;if(impactFlash)impactFlash.visible=false;if(muzzleLight)muzzleLight.intensity=0;}
  const boltOff=new THREE.Vector3(),boltNext=new THREE.Vector3();
- function poseShots(f,dt,eye,muzzle){
+ function poseShots(f,dt,eye,muzzle,time=0){
   const list=f.gun&&f.phase==="ground"?f.gun.bolts:[];
   if(f.phase!=="ground")forgetImpacts();
   else{
    const cur=new Set(list.map(b=>b.id));
-   for(const [id,prev] of prevBolts){if(!cur.has(id)&&prev.left>.03)spawnImpact(prev);}
+   for(const [id,prev] of prevBolts){if(!cur.has(id)&&prev.left>.03)spawnImpact(prev,f.pack.bears.some(o=>o.rang!==undefined&&time-o.rang<.1&&Math.hypot(o.x-prev.x,o.z-prev.z)<4));}
    prevBolts.clear();
    for(const b of list)prevBolts.set(b.id,{x:b.x,y:b.y,z:b.z,dx:b.dx,dy:b.dy,dz:b.dz,left:b.left,colour:b.colour,size:b.size});
   }
@@ -1105,24 +1163,36 @@ export function createSurface(renderer,{quality="high",rich=true,shadow=0,still=
   return HERD.n;
  }
  // The bears on foot bound along in hops, leaning into them, and a dazed one sways where it stands; the bulls they turn
- // into bound off, shrinking away as they go. With reduced motion they glide, upright and still.
- function posePack(f,eye){
-  // The wild bears that haven't seen the pilot yet, within the haze, where they are the nearest way round from the eye.
-  const wild=f.phase==="ground"&&f.wild?f.wild.map(b=>{const d=Ground.toward(eye,b);return Math.hypot(d.x,d.z)<HAZE[1]+40?{...b,x:eye.x+d.x,z:eye.z+d.z}:null;}).filter(Boolean):[];
-  const on=f.phase==="ground"&&!!f.pack,bears=on?[...f.pack.bears,...wild].slice(0,PACK):[],turned=on?f.pack.bulls.slice(0,CALVES):[];
-  const place=(o,size,hop,lean,sway,m)=>{q.setFromEuler(e.set(lean,-o.yaw,sway,"YXZ"));m.compose(at.set(o.x,o.y+hop,o.z),q,big.setScalar(size));return m;};
-  // A bear struck by a bolt reels back (its flinch), leaning and swaying while it slows; reduced motion leaves it upright.
-  if(pack)pack.place(bears.map((b,i)=>{
-   const reel=b.flinch>0?Math.min(1,b.flinch/Ground.SHOT.flinch):0;
-   const hop=still?0:Math.abs(Math.sin(b.bound*Math.PI))*.5+Math.sin(reel*Math.PI)*.18;
-   const lean=still?0:reel>0?reel*.32:b.dazed>0?0:-.12;
-   const sway=still?0:b.dazed>0?Math.sin(b.dazed*11)*.22:reel>0?Math.sin(reel*Math.PI)*.16:0;
-   return place(b,1,hop,lean,sway,packMatrices[i]);
-  }));
-  if(calves)calves.place(turned.map((u,i)=>place(u,1.6*Math.min(1,u.life/.6),1.2+(still?0:Math.abs(Math.sin(u.life*7))*.6),0,0,calfMatrices[i])));
+ // into bound off, shrinking away as they go. With reduced motion they glide, upright and still. A Grizzly is broad and
+ // leans back as it rears, then right down as it charges; a Panda is squat, a Polar tall and thin. How they stand says
+ // what they're doing, so reduced motion keeps that.
+ const BUILD={bear:[1,1,1],grizzly:[1.24,1.12,1.18],panda:[1.16,.94,1.08],polar:[.86,1.16,.9]};
+ const packShown=[],turning=new THREE.Vector3();
+ function stand(o,x,z,build,size,hop,lean,sway,mtx){q.setFromEuler(e.set(lean,-o.yaw,sway,"YXZ"));return mtx.compose(at.set(x,o.y+hop,z),q,turning.set(build[0]*size,build[1]*size,build[2]*size));}
+ function posePack(f,eye,time){
+  const on=f.phase==="ground"&&!!f.pack;let n=0,coming=0,bulls=0;
+  if(on&&pack){
+   for(const b of f.pack.bears){
+    if(n>=PACK)break;
+    // A bear struck by a bolt reels back (its flinch), leaning and swaying while it slows; reduced motion leaves it upright.
+    const reel=b.flinch>0?Math.min(1,b.flinch/Ground.SHOT.flinch):0,dazed=b.dazed>0,rears=!dazed&&b.phase==="rear",charges=!dazed&&b.phase==="charge",winds=!dazed&&b.phase==="wind";
+    const hop=still||rears||winds?0:Math.abs(Math.sin(b.bound*Math.PI))*(charges?.3:.5)+Math.sin(reel*Math.PI)*.18;
+    const lean=rears?.2:charges?-.62:winds?.16:dazed&&b.type?(still?-.3:-.18):still?0:reel>0?reel*.32:dazed?0:-.12;
+    const sway=still?0:dazed?Math.sin(b.dazed*11)*.22:reel>0?Math.sin(reel*Math.PI)*.16:0;
+    stand(b,b.x,b.z,BUILD[b.type]||BUILD.bear,rears?1.12:1,hop,lean,sway,packMatrices[n]);packShown[n++]=b;
+   }
+   coming=n;
+   // The wild bears that haven't seen the pilot yet, within the haze, where they are the nearest way round from the eye.
+   if(f.wild)for(const b of f.wild){
+    if(n>=PACK)break;const dx=Ground.wrap(b.x-eye.x),dz=Ground.wrap(b.z-eye.z);if(Math.hypot(dx,dz)>=HAZE[1]+40)continue;
+    stand(b,eye.x+dx,eye.z+dz,BUILD.bear,1,still?0:Math.abs(Math.sin(b.bound*Math.PI))*.5,still?0:-.12,0,packMatrices[n]);packShown[n++]=b;
+   }
+  }
+  if(pack)pack.place(packMatrices,packShown,n,time);
+  if(on&&calves)for(const u of f.pack.bulls){if(bulls>=CALVES)break;stand(u,u.x,u.z,BUILD.bear,1.6*Math.min(1,u.life/.6),1.2+(still?0:Math.abs(Math.sin(u.life*7))*.6),0,0,calfMatrices[bulls++]);}
+  if(calves)calves.place(calfMatrices,bulls);
   // Counted apart: the bears on foot coming for the pilot, and the wild ones still ambling where they lie.
-  const coming=Math.min(on?f.pack.bears.length:0,bears.length);
-  return {bears:coming,bulls:turned.length,wild:bears.length-coming};
+  return {bears:coming,bulls,wild:n-coming};
  }
  // A bear siege's lander, and its smoke rising from its engines, drifting off on the wind and fading into the sky.
  function poseWreck(f,time){
@@ -1375,7 +1445,7 @@ export function createSurface(renderer,{quality="high",rich=true,shadow=0,still=
   repairBay.visible=outpost.visible&&!!f.tiers&&!!f.tiers.bay;
   const deep=mineRig.visible&&!!f.tiers.drill;rigDeep.visible=deep;rigTower.scale.y=deep?1.35:1;rigTower.position.y=deep?2:1.6;rigHead.position.y=deep?3.75:2.9;
   if(mineRig.visible&&!still)rigHead.rotation.y=t*.9;
-  const weather=poseStrikes(f,game.time),bulls=poseHerd(f,game.time,f.phase==="ground"?walker:null),crashed=poseWreck(f,game.time),prowl=posePack(f,camera.position),cellsShown=poseCells(f,game.time);
+  const weather=poseStrikes(f,game.time),bulls=poseHerd(f,game.time,f.phase==="ground"?walker:null),crashed=poseWreck(f,game.time),prowl=posePack(f,camera.position,game.time),foes=poseFoes(f,game.time),cellsShown=poseCells(f,game.time);
   const crateShown=poseCrate(f,game.time);
   sky.intensity=.72+1.6*flash;
   const roverShown=poseRover(f,game,camera.position);
@@ -1423,7 +1493,7 @@ export function createSurface(renderer,{quality="high",rich=true,shadow=0,still=
     muzzleLight.intensity=9.5*Math.pow(1-shotAge/.095,1.8);
    }else muzzleLight.intensity=0;
   }
-  const shotsShown=poseShots(f,dt,camera.position,armed&&sidearm&&!behind?muzzlePos:null);
+  const shotsShown=poseShots(f,dt,camera.position,armed&&sidearm&&!behind?muzzlePos:null,game.time);
   beam.visible=cutting;
   if(cutting){
    tool.updateMatrixWorld(true);const from=TIP.clone().applyMatrix4(tool.matrixWorld),to=new THREE.Vector3(target.x,target.y+(target.bear?1.1:.5),target.z);
@@ -1448,7 +1518,7 @@ export function createSurface(renderer,{quality="high",rich=true,shadow=0,still=
    eye:{x:+camera.position.x.toFixed(2),y:+camera.position.y.toFixed(2),z:+camera.position.z.toFixed(2)},flames:body.userData.flames.visible,
    canopy:+open.toFixed(2),dust:dust.visible,buried:shown.buried,strikes:weather.waiting,scorches:weather.scorched,bolt:weather.bolt,flash:+flash.toFixed(2),
    gust:+blowing.toFixed(2),blown:{x:+blown.x.toFixed(3),z:+blown.z.toFixed(3)},herd:bulls,herdAt:bulls?spot(herdMatrices[0]):null,lander:crashed,landerAt:crashed?spot(lander.matrixWorld):null,smoke:smoke.visible,
-   kicked:kicked.visible,bears:prowl.bears,wild:prowl.wild,bearAt:prowl.bears?spot(packMatrices[0]):null,bulls:prowl.bulls,cells:cellsShown,beamOn:cutting?(target.bear?"bear":target.site?"site":"cache"):null,
+   kicked:kicked.visible,bears:prowl.bears,wild:prowl.wild,bearAt:prowl.bears?spot(packMatrices[0]):null,bulls:prowl.bulls,foes,cells:cellsShown,beamOn:cutting?(target.bear?"bear":target.site?"site":"cache"):null,
    site:site?(f.outpost?"outpost":f.visit?"visit":"ring"):null,mine:mineRig.visible?{turn:+rigHead.rotation.y.toFixed(3),deep:rigDeep.visible}:null,dome:domeShell.visible,bay:repairBay.visible,crate:crateShown,shots:shotsShown,places:placesShown,
    inHand:out?(armed?"sidearm":"cutter"):null,rover:roverShown?{...spot(rover.matrixWorld),driving,view:driveView,shows:roverShows,paint:roverPaint?{body:"#"+roverPaint.shell.color.getHexString(),trim:"#"+roverPaint.dark.color.getHexString()}:null,ramp:+ramp.rotation.x.toFixed(3),wheel:+(wheels[0].rotation.x%(Math.PI*2)).toFixed(3)}:null,rampDown:+ramp.rotation.x.toFixed(3),sidearm:armed?sidearm.userData.frame:null,kick:armed?+sidearm.userData.mechanism.position.z.toFixed(4):0,recoil:+recoil.toFixed(3),footView,figure:figure.visible?{...spot(figure.matrixWorld),swing:+swing.toFixed(3)}:null,suit:{...figure.userData.look}};
   return {inside,pilot:mode==="pilot"};

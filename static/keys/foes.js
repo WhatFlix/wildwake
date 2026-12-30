@@ -60,8 +60,9 @@ function planOf(seed,tier){
  };
  return SQUAD.sizes[tier].map((n,i)=>{const typed=[];while(typed.length<SQUAD.typed[tier][i])typed.push(draw(typed));
   const all=[...Array(n-typed.length).fill("bear"),...typed];
-  // The first group's ordinary bears come first; any after comes in any order, a Panda at its head as often as not.
-  if(i>0)for(let k=n-1;k>0;k--){const j=Math.floor(own()*(k+1));[all[k],all[j]]=[all[j],all[k]];}
+  // The first group's ordinary bears come first, and so do a calm world's; any other comes in any order, a Panda at its
+  // head as often as not.
+  if(i>0&&tier>0)for(let k=n-1;k>0;k--){const j=Math.floor(own()*(k+1));[all[k],all[j]]=[all[j],all[k]];}
   return all;});
 }
 // A landing's bears before any has come. Where each comes in is drawn from rand, as it always was; what each is, from a
