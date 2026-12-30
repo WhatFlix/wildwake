@@ -1043,13 +1043,19 @@ function tick(time){
  frame=0;if(!started)return;
  const dt=last?(time-last)/1000:0;last=time;
  const held=paused||mapOpen||battleOpen||!!hangar?.isOpen()||!!homes?.isOpen()||!!carrierSheet?.isOpen()||!!story?.heartOpen()||!!conversation?.isOpen();
- if(!held&&!document.hidden&&!run.state.over){
+ const live=!held&&!document.hidden&&!run.state.over;
+ if(live){
   run.step(dt,steps(dt));drag.yaw=drag.pitch=0;beat();tell(run.state.events);sound.hear(run.state.events);story?.hear(run.state.events);homes?.hear(run.state.events);
   // At URSA's heart the run waits while the pilot chooses, in the story's own words.
   if(run.state.events.some(e=>e.kind==="heart"))atHeart();
   hud();
  }
- sound.drive(run.state.flight.ship,!held&&!document.hidden&&!run.state.over);
+ // The soundtrack's mood follows the run: hush against the Hush's shoal, battle in the valley, combat in a fight for a
+ // world or a raid, and calm otherwise.
+ const fNow=run.state.fight,musicNow=fNow&&fNow.kind==="shoal"?"hush":battleOpen||(fNow&&fNow.kind==="battle")?"battle":
+  fNow&&(fNow.kind==="defend"||fNow.kind==="bonus"||fNow.kind==="raid"||fNow.kind==="escort"||fNow.kind==="storm"||fNow.kind==="heart"||fNow.whale)?"combat":"calm";
+ sound.drive(run.state.flight.ship,live);
+ sound.mood(musicNow,live);
  conversation?.update();
  // Behind a battle nothing of the game can be seen, so none of it is drawn: the battle has the whole of the device.
  if(!battleOpen){scene.render(run.state,time/1000,held?0:Math.min(.05,dt));placeLabels();placePops();placeMarks();placeSights();}

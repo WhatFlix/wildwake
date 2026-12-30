@@ -2750,6 +2750,28 @@ test('sound starts only with the first tap, plays what happens, and follows a sw
  expect(asked).toEqual([]);
 });
 
+// The adaptive soundtrack (static/keys/sound.js, page.js): the mood follows what the run is doing, and pausing or
+// switching sound off never forgets it.
+test('the soundtrack follows the run from calm to combat to hush, and remembers its mood through a pause',async({page})=>{
+ allow(300000);
+ const {errors}=await open(page,()=>snapshot(),'?quality=phone');
+ await begin(page);
+ let now=await view(page);expect(now.sound).toMatchObject({on:true,started:true,mood:'calm'});
+ // A storm world's defence is combat.
+ await goTo(page,3);await page.keyboard.press('1');await page.clock.runFor(100);now=await view(page);
+ expect(now.fight.kind).toBe('defend');expect(now.sound.mood).toBe('combat');
+ // Jumping away lets the fight go; the quietened system's shoal is the Hush's own mood.
+ await goTo(page,6);now=await view(page);expect(now.fight).toBe(null);expect(now.sound.mood).toBe('calm');
+ await page.keyboard.press('1');await page.clock.runFor(100);now=await view(page);
+ expect(now.fight).toMatchObject({kind:'shoal'});expect(now.sound.mood).toBe('hush');
+ await page.locator('#keys-pause').click();await page.clock.runFor(100);
+ expect((await view(page)).sound.mood).toBe('hush');
+ await page.locator('#keys-sound-paused').click();expect((await view(page)).sound).toMatchObject({on:false,mood:'hush'});
+ await page.locator('#keys-sound-paused').click();await page.clock.runFor(100);
+ expect((await view(page)).sound).toMatchObject({on:true,started:true,mood:'hush'});
+ expect(errors).toEqual([]);
+});
+
 // The hangar (static/keys/hangar_page.js, hangar.js, shipwright.js): design a ship, fly it, keep it on the device.
 const hangarView=page=>page.evaluate(()=>window.SebKeysView.hangar());
 test('the hangar designs a ship slot by slot, flies it, saves it on this device and keeps it after a reload',async({page})=>{
