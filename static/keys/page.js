@@ -1543,7 +1543,8 @@ window.SebKeysView={conversation:()=>conversation?.view()||null,home:()=>homes?h
   if(!run)return {started,best,scene:scene?scene.info():null,sound:sound.info()};
   const r=run.state,g=r.flight,sys=galaxy.systems[g.system],f=r.fight;
   return {started,paused,still,code:galaxy.code,at:galaxy.at,view,mapOpen,radar:{...radarSeen},
-   sights:{shown:!el("keys-sights").hidden,aim:!el("keys-aim").hidden,locked:sights.locked,seam:sights.seam,target:sights.target,cache:sights.cache,hit:{shown:!sights.hitmark.hidden,turn:!!sights.hit.turn,opacity:+(sights.hitmark.style.opacity||0)}},
+   sights:{shown:!el("keys-sights").hidden,aim:!el("keys-aim").hidden,locked:sights.locked,seam:sights.seam,target:sights.target,cache:sights.cache},
+   hitmark:{shown:!sights.hitmark.hidden,turn:!!sights.hit.turn,opacity:+(sights.hitmark.style.opacity||0)},
    docked:r.docked,carrier:!!r.dock,deck:r.deck?{x:+r.deck.x.toFixed(2),z:+r.deck.z.toFixed(2),yaw:+r.deck.yaw.toFixed(3),away:r.deck.away,facing:run.facing()?.id||null}:null,score:r.score,turned:r.turned,combo:r.combo,shields:r.shields,over:r.over,decided:{...r.decided},lasers:r.lasers.length,bulls:r.bulls.length,
    fight:f?{kind:f.kind,id:f.id,level:f.level,waves:f.waves,wave:f.wave,bears:f.bears.length,waiting:f.waiting,shield:f.shield,flavour:f.flavour,
     gate:f.gate,gates:f.gates?f.gates.length:undefined,got:f.got,total:f.total,seams:f.seams?f.seams.length:undefined,cracked:f.cracked,lost:f.lost,

@@ -4049,7 +4049,7 @@ test('on foot, Fire shoots the sidearm at a bear out of the beam\'s reach; a cra
  // Each bolt that finds the bear flashes a cross on the crosshair for a moment: white for a hit, amber for the hit
  // that turns it. The windows are brief, so they're watched a frame at a time from inside the page, white then amber.
  const crossed=page.evaluate(()=>new Promise(resolve=>{const seen=[];const step=()=>{
-  const h=window.SebKeysView.state().sights.hit;
+  const h=window.SebKeysView.state().hitmark;
   if(h.shown&&seen[seen.length-1]!==h.turn)seen.push(h.turn);
   if(seen.length>=2)resolve(seen);else requestAnimationFrame(step);};requestAnimationFrame(step);}));
  await page.keyboard.down(' ');await page.clock.runFor(120);now=await view(page);
@@ -4060,7 +4060,7 @@ test('on foot, Fire shoots the sidearm at a bear out of the beam\'s reach; a cra
  await expect(page.locator('#keys-say')).toHaveText('Two hits from the sidearm turn a bear into a bull.');
  expect(unheard(now.sound,['fire','hitmark','bull'])).toEqual([]);
  // Once the moment is past, the cross has faded from the crosshair.
- await page.clock.runFor(500);now=await view(page);expect(now.sights.hit.shown).toBe(false);
+ await page.clock.runFor(500);now=await view(page);expect(now.hitmark.shown).toBe(false);
  // A crate, set down just ahead and walked into: a found frame in hand, kept on the device.
  await page.evaluate(()=>{const f=window.SebKeysView.run.state.fight,w=f.walker,G=window.SebKeysGround;
   const x=w.x+Math.sin(w.yaw)*2,z=w.z-Math.cos(w.yaw)*2;f.crate={id:'crate',frame:'scatter',x,y:G.groundAt(f.valley,x,z),z,r:G.CRATE.r,turn:0,taken:false};});
