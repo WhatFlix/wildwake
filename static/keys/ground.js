@@ -735,10 +735,10 @@ function swipes(b,was,bw,w){
  const y=was.y+(w.y-was.y)*t,feet=bw.y+(b.y-bw.y)*t;
  return y-feet<PROWL.high?t:null;
 }
-// A swipe throws the bear back from the pilot, dazed for a moment.
+// A swipe throws the bear back from the pilot, dazed for a moment, in place of any flinch.
 function thrown(b,w){
  const dx=b.x-w.x,dz=b.z-w.z,d=Math.hypot(dx,dz),ux=d>1e-6?dx/d:Math.sin(b.yaw+Math.PI),uz=d>1e-6?dz/d:-Math.cos(b.yaw+Math.PI);
- b.vx=ux*PROWL.back*4;b.vz=uz*PROWL.back*4;b.dazed=PROWL.daze;
+ b.vx=ux*PROWL.back*4;b.vz=uz*PROWL.back*4;b.dazed=PROWL.daze;b.flinch=0;
 }
 // The point on the line along the middle of the ship's hull nearest a place; and how far the pilot is from the hull.
 // The nearest point of the hull to a place, the shortest way round the world from it: a ship set down by the world's

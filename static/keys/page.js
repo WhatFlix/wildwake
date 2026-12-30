@@ -852,7 +852,8 @@ let outAt=-Infinity;const OUT_HOLD=.25;
 function tell(events){
  const out=[];
  for(const e of events){
-  if(e.kind==="tagged"){sights.hit.at=null;sights.hit.turn=e.hits>=e.need;}
+  // A hit on another bear never hides the amber of one just turned.
+  if(e.kind==="tagged"&&(e.hits>=e.need||!sights.hit.turn)){sights.hit.at=null;sights.hit.turn=e.hits>=e.need;}
   const sys=e.system!==undefined?galaxy.systems[e.system]:null;
   if(e.kind==="arrive")out.push("Arrived at "+sys.coin.name+". "+storyOf(sys)+".");
   else if(e.kind==="offers")out.push(offersLine(e.offers));

@@ -1115,7 +1115,7 @@ export function createSurface(renderer,{quality="high",rich=true,shadow=0,still=
   if(pack)pack.place(bears.map((b,i)=>{
    const reel=b.flinch>0?Math.min(1,b.flinch/Ground.SHOT.flinch):0;
    const hop=still?0:Math.abs(Math.sin(b.bound*Math.PI))*.5+Math.sin(reel*Math.PI)*.18;
-   const lean=still?0:reel>0?reel*.32:b.dazed>0?0:-.12;
+   const lean=still?0:b.dazed>0?0:-.12+reel*.44;
    const sway=still?0:b.dazed>0?Math.sin(b.dazed*11)*.22:reel>0?Math.sin(reel*Math.PI)*.16:0;
    return place(b,1,hop,lean,sway,packMatrices[i]);
   }));

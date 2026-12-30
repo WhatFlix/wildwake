@@ -11,8 +11,8 @@
 
 // The pistol's bolt: 40 metres a second for 2 seconds (80 metres), a shot every 0.3 seconds. A bear takes two hits,
 // so a steady aim turns one in 0.6 seconds once the bolts arrive, as the cutter's beam does, from much further off.
-// `most` is the pool of bolts in flight that a longer flight earns: eight a second of flight, so a bear far off can
-// still be under steady fire while earlier bolts are on their way.
+// `most` allows for the bolts in flight that a longer flight brings, eight a second of flight. Nothing holds fire at it:
+// the pace of fire and the bolts' life keep them few enough to draw (static/keys/surface.js, BOLTS).
 const BASE={speed:40,life:2,cooldown:.3,most:16,hits:2};
 const RANGE=BASE.speed*BASE.life;
 // Frames: how many bolts a volley fires, and how they go. A volley of n bolts comes n times as far apart, so the bolts a

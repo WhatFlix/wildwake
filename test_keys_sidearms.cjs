@@ -120,6 +120,46 @@ test('recoil builds with each volley, never past its cap, and settles once Fire 
  assert.ok(peakLong>0.5&&peakLong<=1.6+1e-9,'long frames: '+peakLong);
 });
 
+test('recoil is the same a moment after a volley, at any frame rate',()=>{
+ const after=dt=>{const {run,f}=landAt('dellin');run.step(dt,fire);for(let i=1;i<Math.round(.2/dt);i++)run.step(dt,{});return f.gun.recoil;};
+ const want=1.1*Math.exp(-9*.2);for(const dt of [1/240,1/60,.05])assert.ok(Math.abs(after(dt)-want)<1e-6,dt+': '+after(dt)+' not '+want);
+});
+
+test('a bear thrown back by a swipe drops its flinch, so none is left waiting when its daze is over',()=>{
+ const b={x:0,z:-2,yaw:0,vx:0,vz:0,dazed:0,flinch:0};Ground.flinch(b,0,-1);assert.ok(b.flinch>0);
+ Ground.thrown(b,{x:0,z:0});assert.ok(b.dazed>0);assert.equal(b.flinch,0);
+ // And one already dazed doesn't take one.
+ Ground.flinch(b,0,-1);assert.equal(b.flinch,0);
+});
+
+// A wild bear held where it lies till it wakes, the pilot aiming at it and firing: what happens.
+function shootWild(run,f,b,x,z,seconds=5){
+ const w=f.walker,events=[];f.wild=f.wild.filter(o=>o===b);f.caches.forEach(c=>{c.open=true;});
+ for(let t=0;t<seconds&&!b.turned;t+=.016){
+  if(b.idle)Object.assign(b,{x,z,y:Ground.height(f.valley,x,z),home:{x,z}});
+  const d=Ground.toward(w,b);w.yaw=Math.atan2(d.x,-d.z);w.pitch=Math.atan2(b.y+Ground.SHOT.body-(w.y+Ground.WALK.eye),Math.hypot(d.x,d.z));
+  run.step(.016,fire);events.push(...run.state.events);
+ }
+ return events;
+}
+test('a wild bear in sight past where it wakes is hit: the first bolt wakes it, once, and the second turns it',()=>{
+ const {run,f}=landAt('dellin'),b=f.wild[0],w=f.walker,along=5*Math.PI/180,far=70;assert.ok(far>Ground.WILD.sight);
+ Object.assign(w,{x:f.site.x,z:f.site.z,y:Ground.height(f.valley,f.site.x,f.site.z),vx:0,vy:0,vz:0});
+ const events=shootWild(run,f,b,w.x+Math.sin(along)*far,w.z-Math.cos(along)*far);
+ assert.deepEqual(events.filter(e=>e.kind==='wild'||e.kind==='tagged').map(e=>e.kind+(e.hits||'')),['wild','tagged1','tagged2']);
+ assert.equal(b.turned,true);assert.equal(f.wild.length,0);assert.equal(f.pack.bears.length,0);
+});
+test('a wild bear across the world\'s edge is hit the near way round',()=>{
+ const {run,f}=landAt('dellin'),b=f.wild[0],w=f.walker,half=Ground.OPEN.size/2,x=half-20,bx=Ground.wrap(x+62),g=(x,z)=>Ground.groundAt(f.valley,x,z);
+ // Somewhere along the edge with nothing in the way between the pilot and the bear.
+ let z=null;for(let k=-half+50;k<half-50&&z===null;k+=10){const a=g(x,k)+Ground.WALK.eye,c=g(bx,k)+Ground.SHOT.body;let clear=true;
+  for(let i=1;i<62&&clear;i++)clear=g(Ground.wrap(x+i),k)<a+(c-a)*i/62-.4;if(clear)z=k;}
+ assert.notEqual(z,null,'a clear line across the edge');
+ Object.assign(w,{x,z,y:g(x,z),vx:0,vy:0,vz:0,away:true});
+ const events=shootWild(run,f,b,bx,z);
+ assert.deepEqual(events.filter(e=>e.kind==='tagged').map(e=>e.hits),[1,2]);assert.equal(b.turned,true);
+});
+
 test('with a cache in the cutter\'s reach, Fire cuts it open as before and fires nothing',()=>{
  const {run,f}=landAt('dellin'),w=f.walker,c=f.caches[0];
  Object.assign(w,{x:c.x+2,z:c.z,y:c.y,vx:0,vy:0,vz:0});w.yaw=Math.atan2(c.x-w.x,-(c.z-w.z));
