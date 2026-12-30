@@ -2750,6 +2750,25 @@ test('sound starts only with the first tap, plays what happens, and follows a sw
  expect(asked).toEqual([]);
 });
 
+// The orbital asteroid belt (static/keys/scene.js): on rich looks a world wears a seeded belt of rocks in one instanced
+// draw call that turns slowly on its own; the low look draws none.
+test('on rich looks a world wears an orbital asteroid belt that turns, and the low look has none',async({page})=>{
+ allow(120000);
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ const {errors}=await open(page,()=>snapshot(),'?quality=high');await begin(page);
+ await page.clock.runFor(100);let now=await view(page);
+ expect(now.scene.asteroids).not.toBeNull();expect(now.scene.asteroids.rocks).toBeGreaterThan(20);
+ const spin=now.scene.asteroids.spin;
+ await page.clock.runFor(1000);now=await view(page);
+ expect(now.scene.asteroids.rocks).toBeGreaterThan(20);expect(now.scene.asteroids.spin).toBeGreaterThan(spin);
+ await page.goto('http://seb.test/play?quality=low');
+ await page.waitForFunction(()=>window.SebKeysView);
+ await page.clock.runFor(100);await begin(page);
+ now=await view(page);
+ expect(now.scene.local).toBe(0);expect(now.scene.asteroids).toBeNull();
+ expect(errors).toEqual([]);
+});
+
 // The hangar (static/keys/hangar_page.js, hangar.js, shipwright.js): design a ship, fly it, keep it on the device.
 const hangarView=page=>page.evaluate(()=>window.SebKeysView.hangar());
 test('the hangar designs a ship slot by slot, flies it, saves it on this device and keeps it after a reload',async({page})=>{

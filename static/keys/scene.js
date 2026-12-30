@@ -483,6 +483,21 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
   if(s.flavour==="siege"){const dust=new THREE.Mesh(new THREE.RingGeometry(at.r*2.3,at.r*3,72),
    new THREE.MeshBasicMaterial({color:"#8a6a4e",transparent:true,opacity:.2,side:THREE.DoubleSide,depthWrite:false}));
    dust.position.copy(pivot.position);dust.rotation.set(Math.PI/2-.35,0,.2);group.add(dust);group.userData.dust=dust;}
+  // An orbital belt of rock round every world on rich looks, in one instanced draw call: a scattering outside the rings
+  // or moons, seeded by the system so it's the same on every visit, and turning slowly round the world.
+  if(Q.rich){
+   const aRng=World.random(World.hash(s.id)^0x61c88647),aCount=quality==="high"?38:22;
+   const belt=new THREE.InstancedMesh(rockGeometry(),new THREE.MeshStandardMaterial({color:"#68635e",roughness:.92,metalness:.14,flatShading:true}),aCount);
+   const bm=new THREE.Matrix4(),bq=new THREE.Quaternion(),be=new THREE.Euler(),bv=new THREE.Vector3(),bs=new THREE.Vector3();
+   const minR=at.r*(s.world.rings?3.1:2.45),spanR=at.r*2.2;
+   for(let i=0;i<aCount;i++){
+    const ang=aRng()*Math.PI*2,rad=minR+aRng()*spanR,up=(aRng()-.5)*at.r*.55,sz=.45+Math.pow(aRng(),1.8)*2.1;
+    be.set(aRng()*6,aRng()*6,aRng()*6);
+    bm.compose(bv.set(Math.cos(ang)*rad,up,Math.sin(ang)*rad),bq.setFromEuler(be),bs.set(sz,sz*(.65+aRng()*.45),sz*(.7+aRng()*.5)));
+    belt.setMatrixAt(i,bm);
+   }
+   belt.position.copy(pivot.position);belt.rotation.set(.26,0,-.18);group.add(belt);group.userData.asteroids=belt;
+  }
   group.userData.world=world;group.userData.pivot=pivot;group.userData.moons=moons;group.userData.at=at;group.userData.flavour=s.flavour;
   sun.position.set(s.x,s.y,s.z);local=group;scene.add(group);localIndex=index;
   // A new system: the engines' trails start again rather than reaching back across the jump.
@@ -572,6 +587,7 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
     }
    }else if(Q.rich)bakeLeftovers();
    u.world.rotation.y+=still?0:dt*.15;if(u.dust)u.dust.rotation.z+=still?0:dt*.05;if(u.clouds)u.clouds.rotation.y+=still?0:dt*.19;
+   if(u.asteroids&&!still)u.asteroids.rotation.y+=dt*.022;
    if(u.world.material.uniforms&&u.world.material.uniforms.uSunLocal){
     local.updateMatrixWorld(true);
     u.world.material.uniforms.uSunLocal.value.copy(sun.position);u.world.worldToLocal(u.world.material.uniforms.uSunLocal.value);
@@ -1132,7 +1148,8 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
   systems:galaxy?galaxy.systems.length:0,lanes:galaxy?galaxy.lanes.length:0,local:localIndex,streaks:streaking,
   halos:haloCount,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,fov:Math.round(camera.fov),...counts,worldShield:worldShield.visible,shipShield:shipShield.visible,
   shards:shardsShown,
-  dust:!!(local&&local.userData.dust),rings:!!(local&&local.userData.rings),moons:local?local.userData.moons.length:0,world:local?local.userData.worldInfo:null,
+  dust:!!(local&&local.userData.dust),asteroids:local&&local.userData.asteroids?{rocks:local.userData.asteroids.count,spin:+local.userData.asteroids.rotation.y.toFixed(3)}:null,
+  rings:!!(local&&local.userData.rings),moons:local?local.userData.moons.length:0,world:local?local.userData.worldInfo:null,
   star:local?{boiling:!!local.userData.starMat,colour:"#"+starColour.getHexString()}:null,damage:damageShown,
   view,cockpit:view==="cockpit"?{...cockpit.info(),mask:cockpit.maskOnce(camera)}:null,ship:ship.visible,design:body.userData.design,fitted:[...(body.userData.fitted||[])],engines:body.userData.nozzles.length,
   sway:{x:body.position.x,y:body.position.y,z:body.position.z,roll:body.rotation.z,pitch:body.rotation.x,yaw:body.rotation.y,
