@@ -1513,7 +1513,7 @@ fire as the ship fires, and choices to make about it.
   found, tune it, colour and name it, and share it as a `KIT1-` code. Kept on the device, as the hangar is.
 - **In the hand.** The sidearm is drawn in the pilot's hand in place of the cutter while it's the one in use, with a
   flash at its muzzle and its bolts in flight, and the cutter comes up for a cache. Each volley kicks the view and the
-  hand, and recoil builds for a moment while Fire is held and settles when it's let go. A bolt that finds a bear shows
+  hand, and the kick settles in a moment. A bolt that finds a bear shows
   a hit marker on the crosshair (amber on the hit that turns it) and makes the bear flinch back along the bolt's way,
   with a short tick and a thud for the hit and a clear note for the turn. A shot is a sharp crack over a low thump, with
   a short tail, tuned for each frame.
@@ -1535,7 +1535,8 @@ fire as the ship fires, and choices to make about it.
    As built: Fire shoots only when the cutter has nothing to work on (no cache or level site in reach, no bear in the
    beam's reach), and a pulse to hand still goes first. Bolts leave from in front of the pilot's eye along their aim,
    stop where they meet the ground, and hit a bear whose body is within 1.2 metres of its middle: a standing capsule
-   from 0.45 to 1.85 metres above its feet, whatever size they're drawn. A hit that doesn't yet turn the bear shoves it
+   from 0.45 to 1.85 metres above its feet, whatever size they're drawn. That goes for a wild bear that hasn't seen the
+   pilot too: a hit wakes it, and it comes for them. A hit that doesn't yet turn the bear shoves it
    back along the bolt's way for 0.28 seconds (a flinch), and while it reels it doesn't come on. Each volley adds to
    recoil, which settles at 9 a second and caps at 1.6; it moves the view and the hand only, never where bolts go. A
    burst finishes once started, and the sidearm is put away when the pilot climbs aboard. A frame found is kept in the

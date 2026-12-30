@@ -884,8 +884,9 @@ function warn(e){
 function tell(events){
  const out=[];
  for(const e of events){
-  if(e.kind==="tagged"){sights.hit.at=null;sights.hit.turn=e.hits>=e.need;sights.hit.block=false;}
-  else if(e.kind==="blocked"){sights.hit.at=null;sights.hit.turn=false;sights.hit.block=true;}
+  // A hit on another bear, or a bolt stopped by a shield, never hides the amber of one just turned.
+  if(e.kind==="tagged"&&(e.hits>=e.need||!sights.hit.turn)){sights.hit.at=null;sights.hit.turn=e.hits>=e.need;sights.hit.block=false;}
+  else if(e.kind==="blocked"&&!sights.hit.turn){sights.hit.at=null;sights.hit.block=true;}
   if(e.kind==="closing"||e.kind==="rears"||e.kind==="winds")warn(e);
   const sys=e.system!==undefined?galaxy.systems[e.system]:null;
   if(e.kind==="arrive")out.push("Arrived at "+sys.coin.name+". "+storyOf(sys)+".");

@@ -54,7 +54,8 @@ const SCORE={bull:100,window:1.5,most:4,long:50,reach:70,pop:.9,defended:250,hel
 // Well fed (a meal at the galley, once a run): the jets' fuel on every landing, in seconds, a quarter more than WALK.fuel.
 const MEAL={fuel:1.5};
 // The sidearm's recoil, for the view and the hand alone: each volley adds this much, it settles this fast (per second,
-// exponentially, the same at any frame rate), and it never builds past this. It changes nothing about where bolts go.
+// exponentially, from the moment each volley leaves, so the same at any frame rate), and it never goes past this. It
+// changes nothing about where bolts go.
 const RECOIL={kick:1.1,settle:9,most:1.6};
 const SHIP={shields:3,safe:2,r:2};
 const WORLD={shield:5};
@@ -517,8 +518,7 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
     Ground.amble(f.valley,b,dt);
     // Not in the step the pilot climbs aboard: the ship lifts with no bear on foot left behind it.
     if(boards===null&&Ground.apart(b,was)<Ground.WILD.sight){
-     const d=Ground.toward(was,b);b.x=was.x+d.x;b.z=was.z+d.z;b.idle=false;
-     f.wild.splice(f.wild.indexOf(b),1);pack.bears.push(b);r.events.push({kind:"wild",left:f.wild.length});
+     wake(f,b,was);
     }
    }
   }
@@ -614,6 +614,12 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
   }
   running(f,dt);
   return {near,through,ice:[],said:[]};
+ }
+ // A wild bear wakes, seeing the pilot or struck by a bolt: it joins the bears on foot, set the nearest way round the
+ // world from the pilot, as they and the bolts are.
+ function wake(f,b,from){
+  const d=Ground.toward(from,b);b.x=from.x+d.x;b.z=from.z+d.z;b.idle=false;
+  f.wild.splice(f.wild.indexOf(b),1);f.pack.bears.push(b);r.events.push({kind:"wild",left:f.wild.length});
  }
  // When along a step the first bear at a friend's outpost would get through, as prowling moves it, or null.
  function firstThrough(f,dt){
@@ -756,21 +762,26 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
  // long step plays out as short ones would. Returns the hits, soonest first, and when each bear turned by them turns.
  function shooting(f,w,t0,dt,firing,until,gone){
   const g=f.gun,t=inHand(f),s=Kit.shots(t),end=t0+dt,stop=Math.min(end,until),most=Kit.BASE.hits;
-  // Recoil builds with each volley and settles at a steady pace, the same at any frame rate: a short kick up and back.
-  g.recoil=Math.max(0,(g.recoil||0))*Math.exp(-dt*RECOIL.settle);
+  // Each volley kicks at the moment it leaves, and the recoil settles between them and on to the step's end.
+  let since=t0;const settle=to=>{g.recoil=Math.max(0,g.recoil||0)*Math.exp(-(to-since)*RECOIL.settle);since=to;};
   if(firing){
    for(let v=Math.max(g.next,t0);v<=end&&v<until;v+=s.cooldown){
-    g.next=v+s.cooldown;g.shotAt=v;g.recoil=Math.min(RECOIL.most,(g.recoil||0)+RECOIL.kick);
+    g.next=v+s.cooldown;g.shotAt=v;settle(v);g.recoil=Math.min(RECOIL.most,g.recoil+RECOIL.kick);
     r.events.push({kind:"shot",frame:t.frame,bolts:s.bolts.length});
     for(const b of s.bolts)g.queue.push({b,at:v+b.delay,s,frame:t.frame});
    }
   }
+  settle(end);
   const due=g.queue.filter(q=>q.at<=end&&q.at<until);g.queue=g.queue.filter(q=>!due.includes(q));
   for(const q of due)release(f,w,q.b,q.at,q.s,q.frame);
   // Each bolt's flight through the step, and the first bear in its way not yet turned when it gets there.
   const flights=g.bolts.map(b=>{const from=Math.max(b.from,t0),span=Math.max(0,Math.min(stop-from,b.left)),go=b.speed*span;
    return {b,from,span,a:{x:b.x,y:b.y,z:b.z},z:{x:b.x+b.dx*go,y:b.y+b.dy*go,z:b.z+b.dz*go},hit:null};});
-  const first=l=>{let best=null;for(const bear of f.pack.bears){if(bear.turned)continue;const u=Ground.strikes(l.a,l.z,bear);if(u===null)continue;
+  // A wild bear is seen from further off than it sees the pilot, so a bolt finds one still ambling too, the nearest way
+  // round from the pilot; not in the step they climb aboard, as then none wakes to be left behind.
+  const wild=until===Infinity&&f.wild?f.wild.map(b=>{const d=Ground.toward(w,b);return {bear:b,at:{x:w.x+d.x,y:b.y,z:w.z+d.z}};}):[];
+  const marks=[...f.pack.bears.map(b=>({bear:b,at:b})),...wild];
+  const first=l=>{let best=null;for(const {bear,at:place} of marks){if(bear.turned)continue;const u=Ground.strikes(l.a,l.z,place);if(u===null)continue;
    const at=l.from+u*l.span,off=gone.get(bear);if(at>=until||off!==undefined&&at>=off)continue;if(!best||at<best.at)best={bear,at};}return best;};
   for(const l of flights)l.hit=first(l);
   const hits=[],count=new Map(),turned=new Map();
@@ -906,7 +917,7 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
   if(boards!==null)plan.push({t:boards,n:2,go:()=>aboard(f,boards)});
   for(const p of picks)plan.push({t:p.at,n:.5,go:()=>pick(f,p.c,p.at)});
   if(pulsing)plan.push({t:pulseAt,n:.6,go:()=>pulse(f,pulseAt)});
-  for(const h of hits)plan.push({t:h.at,n:1.5,go:()=>{const b=h.bear;if(b.turned||b.through)return;
+  for(const h of hits)plan.push({t:h.at,n:1.5,go:()=>{const b=h.bear;if(b.turned||b.through)return;if(f.wild&&f.wild.includes(b))wake(f,b,w);
    if(h.blocked){b.rang=h.at;r.events.push({kind:"blocked",bear:b.id});return;}
    b.hits=(b.hits||0)+1;
    r.events.push({kind:"tagged",bear:b.id,hits:b.hits,need:h.need});

@@ -1177,7 +1177,7 @@ export function createSurface(renderer,{quality="high",rich=true,shadow=0,still=
     // A bear struck by a bolt reels back (its flinch), leaning and swaying while it slows; reduced motion leaves it upright.
     const reel=b.flinch>0?Math.min(1,b.flinch/Ground.SHOT.flinch):0,dazed=b.dazed>0,rears=!dazed&&b.phase==="rear",charges=!dazed&&b.phase==="charge",winds=!dazed&&b.phase==="wind";
     const hop=still||rears||winds?0:Math.abs(Math.sin(b.bound*Math.PI))*(charges?.3:.5)+Math.sin(reel*Math.PI)*.18;
-    const lean=rears?.2:charges?-.62:winds?.16:dazed&&b.type?(still?-.3:-.18):still?0:reel>0?reel*.32:dazed?0:-.12;
+    const lean=rears?.2:charges?-.62:winds?.16:dazed&&b.type?(still?-.3:-.18):still?0:dazed?0:-.12+reel*.44;
     const sway=still?0:dazed?Math.sin(b.dazed*11)*.22:reel>0?Math.sin(reel*Math.PI)*.16:0;
     stand(b,b.x,b.z,BUILD[b.type]||BUILD.bear,rears?1.12:1,hop,lean,sway,packMatrices[n]);packShown[n++]=b;
    }

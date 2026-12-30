@@ -4212,6 +4212,12 @@ test('on foot, Fire shoots the sidearm at a bear out of the beam\'s reach; a cra
  expect(unheard(now.sound,['fire','hitmark','bull'])).toEqual([]);
  // Once the moment is past, the cross has faded from the crosshair.
  await page.clock.runFor(500);now=await view(page);expect(now.hitmark.shown).toBe(false);
+ // One bear turned and another only hit in the same step: the cross is amber, never hidden by the white one.
+ const both=page.evaluate(()=>new Promise(resolve=>{const run=window.SebKeysView.run,step=run.step;
+  run.step=(...a)=>{const out=step(...a);run.step=step;
+   run.state.events.push({kind:'tagged',bear:'a',hits:2,need:2},{kind:'tagged',bear:'b',hits:1,need:2});return out;};
+  const look=()=>{const h=window.SebKeysView.state().hitmark;if(h.shown)resolve(h.turn);else requestAnimationFrame(look);};requestAnimationFrame(look);}));
+ await page.clock.runFor(200);expect(await both).toBe(true);
  // A crate, set down just ahead and walked into: a found frame in hand, kept on the device.
  await page.evaluate(()=>{const f=window.SebKeysView.run.state.fight,w=f.walker,G=window.SebKeysGround;
   const x=w.x+Math.sin(w.yaw)*2,z=w.z-Math.cos(w.yaw)*2;f.crate={id:'crate',frame:'scatter',x,y:G.groundAt(f.valley,x,z),z,r:G.CRATE.r,turn:0,taken:false};});
