@@ -12,6 +12,10 @@ The game is plain files, with nothing to build. Serve the folder and open it:
 
 then go to <http://localhost:8080>. (Opening `index.html` straight from the disk doesn't work: browsers only load the game's modules from a web address.)
 
+## Play it on the web
+
+Once GitHub Pages is on, the game is at <https://whatflix.github.io/wildwake/>. It's a project site, so every file is named by a relative path and works under `/wildwake/`. Turning Pages on is a repository setting: Settings, then Pages, Source "Deploy from a branch", branch `main`, folder `/ (root)`.
+
 ## Tests
 
     npm test                                              # the rules, worlds, missions and saves, in Node
