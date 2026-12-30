@@ -24,7 +24,7 @@
 // A note's pitch from its number on a piano keyboard's MIDI scale: 69 is the A at 440 Hz.
 const NOTE=n=>440*Math.pow(2,(n-69)/12);
 // Which sound each of the run's events makes. Events with no sound (the offers, leaving a mission) aren't listed.
-const FOR={fire:"fire",bull:"bull",ring:"ring",shatter:"shatter",frost:"frost",note:"win",shoaldone:"win",hit:"hit",landed:"landed",wave:"wave",mission:"mission",gate:"gate",rock:"rock",
+const FOR={fire:"fire",bull:"bull",ring:"ring",shatter:"shatter",hushsplit:"shatter",recombined:"regrow",lance:"lance",frost:"frost",note:"win",shoaldone:"win",hit:"hit",landed:"landed",wave:"wave",mission:"mission",gate:"gate",rock:"rock",
  pod:"pod",done:"win",defended:"win",failed:"lose",overrun:"lose",jump:"jump",arrive:"arrive",repaired:"repaired",
  over:"over",target:"target",refused:"refused",bump:"rock",seam:"clank",cracked:"crack",taken:"taken",dropped:"pod",
  lost:"lost",runs:"runs",bolt:"bolt",shielded:"shielded",struck:"clank",generator:"down",turret:"crack",bay:"shut",reopened:"open",
@@ -96,6 +96,12 @@ export function createSound(){
    for(let i=0;i<4;i++)tone(t+i*.035,{type:"triangle",f:base*(1+i*.5),dur:.14,gain:.09});
    rush(t,{dur:.22,gain:.12,type:"highpass",f:5200,to:2400,q:.7,attack:.002});
   },
+  // A prism's lance: a faint rise as it charges, and a bright fall as it fires. Two shards growing back together swell.
+  lance:(t,e)=>{
+   if(!e.fire){tone(t,{type:"triangle",f:760,to:1480,dur:.38,gain:.04,attack:.005});return;}
+   tone(t,{type:"triangle",f:1920,to:620,dur:.24,gain:.09,attack:.005});rush(t,{dur:.16,gain:.07,type:"highpass",f:2800,attack:.003});
+  },
+  regrow:t=>{tone(t,{type:"sine",f:NOTE(74),to:NOTE(86),dur:.42,gain:.06,attack:.05});},
   frost:t=>{tone(t,{type:"sawtooth",f:140,to:70,dur:.5,gain:.08,filter:900});tone(t+.05,{type:"sine",f:1900,to:2600,dur:.3,gain:.03});},
   bull:(t,e)=>{
    const base=NOTE(76+(Math.min(4,e.combo||1)-1)*2);

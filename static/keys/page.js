@@ -878,6 +878,9 @@ function tell(events){
   else if(e.kind==="shatter"&&e.left>0&&(e.left<=3||e.left%4===0))out.push(count(e.left,"shard","shards")+" left.");
   else if(e.kind==="shoaldone")out.push("The shoal is broken: "+points(e.reward)+". The radio comes back, one voice at a time.");
   else if(e.kind==="frost")out.push("Crystal is growing over the hull. The ship is slowed till it flakes away.");
+  else if(e.kind==="lance"&&e.first)out.push("A prism is bending light at you. When the thin line holds still, slip out of it.");
+  else if(e.kind==="hushsplit")out.push("The prism has split in two."+(e.points?" "+points(e.points)+".":""));
+  else if(e.kind==="recombined")out.push("Two shards have grown back into a prism.");
   else if(e.kind==="thawed")out.push("The crystal has flaked away.");
   else if(e.kind==="wave")out.push(e.waves===1?"Here they come.":e.wave===1?"Here they come: wave 1 of "+e.waves+".":"Wave "+e.wave+" of "+e.waves+".");
   else if(e.kind==="gate"&&run.state.fight&&run.state.fight.kind==="heart")out.push(e.gate<e.gates?"Light "+e.gate+" of "+e.gates+".":"Light "+e.gate+" of "+e.gates+". Now URSA's heart.");
@@ -1535,7 +1538,7 @@ window.SebKeysView={conversation:()=>conversation?.view()||null,home:()=>homes?h
    fight:f?{kind:f.kind,id:f.id,level:f.level,waves:f.waves,wave:f.wave,bears:f.bears.length,waiting:f.waiting,shield:f.shield,flavour:f.flavour,
     gate:f.gate,gates:f.gates?f.gates.length:undefined,got:f.got,total:f.total,seams:f.seams?f.seams.length:undefined,cracked:f.cracked,lost:f.lost,
     ...(f.convoy?{ships:f.ships.length,through:f.through,raid:f.raid,raids:f.raids,hulls:f.ships.map(s=>s.lost?0:s.hull)}:{}),
-    ...(f.shoal?{first:f.first,heard:f.heard.length,notes:f.notes,shattered:f.shattered,ringing:f.bears.filter(b=>b.ringUntil>r.time).length,prisms:f.bears.filter(b=>b.type==="prism").length,lances:f.lances.length,recombined:f.recombined,splitShards:f.splitShards}:{}),
+    ...(f.shoal?{first:f.first,heard:f.heard.length,notes:f.notes,shattered:f.shattered,ringing:f.bears.filter(b=>b.ringUntil>r.time).length,prisms:f.bears.filter(b=>b.type==="prism").length,lances:f.lances.length,splits:f.splits,recombined:f.recombined}:{}),
     ...(f.anomalies?{scanned:f.scanned,scans:f.anomalies.map(a=>+(a.scan/Missions.MISSIONS.recon.scan).toFixed(2))}:{}),
     ...(f.targets?{generators:f.generators,down:f.down,turrets:f.turrets,silenced:f.silenced,bolts:f.bolts.length,escape:!!f.escape,
      bay:f.targets.find(t=>t.kind==="bay").down?"shut":"open",core:(t=>({left:t.left,hits:t.hits,down:t.down}))(f.targets.find(t=>t.kind==="core"))}:{}),

@@ -281,7 +281,13 @@ test('the uncharted system is quiet: its shoal of glass rings when struck, and h
  await expect(page.locator('#keys-say')).toHaveText(/^The radio has gone quiet\./);
  await page.clock.runFor(100);now=await view(page);expect(now.scene.shards).toMatchObject({shards:9,ringing:0});
  // Three of the nine are prisms, in the scene's glass and in the state, with no lances fired yet.
- expect(now.fight).toMatchObject({prisms:3,lances:0,recombined:0,splitShards:0});
+ expect(now.fight).toMatchObject({prisms:3,lances:0,splits:0,recombined:0});expect(now.scene.lances).toBe(0);
+ // One brought near bends a lance at the ship: it's drawn, and the first says what it is.
+ await page.evaluate(()=>{const r=window.SebKeysView.run.state,s=r.flight.ship,b=r.fight.bears.find(o=>o.type==='prism'),d=window.SebKeysRules.forward(s.yaw,s.pitch);
+  Object.assign(b,{x:s.x+d.x*45+8,y:s.y+d.y*45,z:s.z+d.z*45,nextLance:0});});
+ now=await until(page,s=>s.scene.lances>0,20);expect(now.fight.lances).toBeGreaterThan(0);expect(now.scene.lances).toBe(now.fight.lances);
+ await expect(page.locator('#keys-say')).toHaveText(/A prism is bending light at you\./);
+ if(process.env.SHOTS)await page.screenshot({path:`${process.env.SHOTS}/${test.info().project.name}-hush-lance.png`});
  await expect(page.locator('#keys-fight')).toHaveText(/^The quiet · 0 of 3 notes heard · 9 shards about$/);
  if(process.env.SHOTS)await page.screenshot({path:`${process.env.SHOTS}/${test.info().project.name}-hush-shoal.png`});
  // One shard of each note in turn is held dead ahead and struck; the rest are sent far off.

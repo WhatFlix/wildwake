@@ -78,40 +78,66 @@ test('with the note known, a ringing shard struck again shatters, sets those nea
  assert.equal(run.state.fight,null);assert.ok(run.state.score>=before+H.points+H.reward.fight);
 });
 
-// A prism (the old gemini/hush-in-space branch): struck while it rings and the note isn't known, its glass wears
-// thin and it splits into two darting shards; scattered long enough and close together, they recombine into a
-// prism again. With the note known, a ringing prism struck again shatters clean, like a shard.
-test('a prism struck while it rings without the note known wears and splits into two shards that recombine',()=>{
- const run=shoalRun(),f=run.state.fight,H=Missions.MISSIONS.shoal;
- away(run);const a=ahead(run,0);assert.equal(a.type,'prism');assert.equal(a.hp,H.prism.hp);
- // The first strike rings it; struck again while it rings, with the note still unknown, it wears and doesn't shatter.
- let e=shot(run,.3);assert.equal(e.filter(x=>x.kind==='ring').length,1);assert.equal(f.splitShards,0);
- for(let hp=a.hp-1;hp>0;hp--){e=shot(run,.3);assert.equal(a.hp,hp);assert.equal(e.some(x=>x.kind==='shatter'),false);}
- // The last hit point splits it: two darting shards where one prism was, and no shatter.
- e=shot(run,.3);assert.ok(e.find(x=>x.kind==='hushsplit'));assert.equal(f.splitShards,1);assert.equal(f.bears.includes(a),false);
- const pair=f.bears.filter(b=>b.type==='shard'&&b.split===0);
- assert.equal(pair.length,2);assert.equal(f.bears.length,H.shards.first+1);
- assert.equal(pair.every(b=>b.note===a.note&&b.hp===1),true,'the shards take the note of their prism, and a shard hit points');
- // Scattered long enough and close together, the pair drifts back into one prism again, once.
- const s=run.state.flight.ship;for(const b of pair){calm(b);Object.assign(b,{x:s.x+30+(b===pair[0]?0:2),y:s.y,z:s.z});b.fx=b.x;b.fy=b.y;b.fz=b.z;b.born=run.state.time-H.recombine.after-1;}
- const before=f.bears.length;steps(run,.05);
- assert.equal(f.recombined,1);assert.equal(f.bears.length,before-1);
- assert.equal(f.bears.filter(b=>b.type==='prism'&&b.split===1).length,1);
+// Prisms: one glass in four. Before the note is known, a prism struck while it rings wears, then splits into two shards.
+const worn=run=>{const e=[];for(let i=0;i<=Missions.MISSIONS.shoal.prism.hp;i++)e.push(...shot(run,.3));return e;};
+const put=(b,p)=>{Object.assign(b,p);b.fx=b.x;b.fy=b.y;b.fz=b.z;return b;};
+test('the prisms come in all three notes, and each keeps its own place on the ring',()=>{
+ const run=shoalRun(),prisms=run.state.fight.bears.filter(b=>b.type==='prism');
+ assert.deepEqual(prisms.map(b=>b.note).sort(),[0,1,2]);assert.deepEqual(prisms.map(b=>b.school).sort(),[0,1,2]);
+ steps(run,15);for(const a of prisms)for(const b of prisms)if(a!==b)assert.ok(Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)>15,'two prisms in one place');
 });
 
-// Prisms fire refracting light lances at the ship: each charges up first, then fires.
-test('prisms charge and fire refracting light lances',()=>{
- const run=shoalRun({note:true}),f=run.state.fight,H=Missions.MISSIONS.shoal;
- assert.equal(f.bears.filter(b=>b.type==='prism').length,Math.ceil(H.shards.fight/3));
- away(run);const e=steps(run,8);
- assert.ok(e.some(x=>x.kind==='lance'&&x.phase==='charge'),'a prism charges its lance');
- assert.ok(e.some(x=>x.kind==='lance'&&x.phase==='fire'),'and then fires it');
- assert.ok(Array.isArray(f.lances));
+test('before the note is known, a ringing prism wears and splits in two; the halves drift back into a prism, which pays nothing again',()=>{
+ const run=shoalRun(),f=run.state.fight,H=Missions.MISSIONS.shoal;away(run);const a=ahead(run,0);assert.equal(a.type,'prism');
+ let e=worn(run);assert.equal(e.some(x=>x.kind==='shatter'),false);assert.equal(e.find(x=>x.kind==='hushsplit').points,H.points);
+ assert.equal(run.state.score,H.heard+H.points);assert.equal(f.bears.includes(a),false);assert.equal(f.bears.length,H.shards.first+1);
+ const halves=f.bears.filter(b=>b.loose!==undefined),s=run.state.flight.ship;
+ assert.equal(halves.length,2);assert.equal(new Set(f.bears.map(b=>b.id)).size,f.bears.length,'nothing is in the shoal twice');assert.ok(halves.every(b=>b.type==='shard'&&b.note===a.note));
+ // Apart and out of the snap's reach, they close the gap themselves, but not before their time.
+ halves.forEach((b,i)=>put(b,{x:s.x+60+i*24,y:s.y+40,z:s.z,vx:0,vy:0,vz:0,loose:run.state.time}));
+ steps(run,H.recombine.after-.5);assert.equal(f.recombined,0);
+ e=steps(run,6);assert.equal(e.filter(x=>x.kind==='recombined').length,1);assert.equal(f.recombined,1);assert.equal(f.bears.length,H.shards.first);
+ // Split again, the same prism pays nothing, so there are no points to farm.
+ const again=f.bears.find(b=>b.regrown),before=run.state.score;for(const b of f.bears)b.placed=b!==again;ahead(run,0);
+ e=worn(run);assert.equal(e.find(x=>x.kind==='hushsplit').points,0);assert.equal(run.state.score,before);
+});
+
+test('with the note known, a ringing prism struck again shatters clean and never splits',()=>{
+ const run=shoalRun({note:true}),f=run.state.fight;away(run);const a=ahead(run,0);assert.equal(a.type,'prism');
+ const e=shot(run,.3).concat(shot(run,.3));assert.equal(e.filter(x=>x.kind==='shatter').length,1);assert.equal(e.some(x=>x.kind==='hushsplit'),false);
+ assert.equal(f.bears.includes(a),false);assert.equal(f.splits,0);
+});
+
+// A prism's lance bends on its way, holds its aim before it fires, and grows crystal over a ship that stays in it.
+const lancer=(dist=50)=>{const run=shoalRun(),f=run.state.fight;away(run);const b=ahead(run,0,dist);
+ for(const o of f.bears)if(o.type==='prism')o.nextLance=o===b?0:Infinity;return {run,f,b,L:Missions.MISSIONS.shoal.lance};};
+test('a prism in range charges a lance that bends off the line, then fires, and one that hits grows crystal and takes no shield',()=>{
+ const {run,f,b,L}=lancer(),s=run.state.flight.ship;let e=steps(run,.05);
+ assert.deepEqual(e.filter(x=>x.kind==='lance'),[{kind:'lance',fire:false,first:true}]);
+ const l=f.lances[0],one=[l.bend.x-l.from.x,l.bend.y-l.from.y,l.bend.z-l.from.z],two=[l.to.x-l.bend.x,l.to.y-l.bend.y,l.to.z-l.bend.z],dot=one.reduce((t,v,i)=>t+v*two[i],0)/Math.hypot(...one)/Math.hypot(...two);
+ assert.ok(dot<.99,'it bends');assert.equal(run.state.frost>0,false);
+ b.nextLance=Infinity;Object.assign(s,{vx:0,vy:0,vz:0});e=steps(run,L.charge+L.fire+.1);
+ assert.equal(e.filter(x=>x.kind==='lance'&&x.fire).length,1);assert.equal(e.filter(x=>x.kind==='frost'&&x.by==='lance').length,1);
+ assert.equal(run.state.shields,Fight.SHIP.shields);assert.equal(f.lances.length,0);
+});
+test('a lance bends through other glass when some is in the way of it',()=>{
+ const {run,f}=lancer(),o=f.bears.find(b=>b.type==='shard'),s=run.state.flight.ship,d=Rules.forward(s.yaw,s.pitch);
+ put(calm(o),{x:s.x+d.x*25+12,y:s.y+d.y*25,z:s.z+d.z*25});steps(run,.02);
+ assert.equal(f.lances[0].bend.shard,o.id);
+});
+test('a lance can be slipped once its aim holds, spares a ship that is safe, and none comes from out of range, a ringing prism or a broken one',()=>{
+ let {run,f,b,L}=lancer(),s=run.state.flight.ship;steps(run,.02);b.nextLance=Infinity;
+ steps(run,L.charge-L.hold+.1);s.y+=20;assert.equal(steps(run,L.hold+L.fire).some(x=>x.kind==='frost'),false,'slipped');
+ ({run,f,b,L}=lancer());steps(run,.02);b.nextLance=Infinity;run.state.safe=9;assert.equal(steps(run,L.charge+L.fire+.1).some(x=>x.kind==='frost'),false,'safe');
+ ({run,f,b,L}=lancer(L.range+20));steps(run,.05);assert.equal(f.lances.length,0,'out of range');
+ ({run,f,b,L}=lancer());b.ringUntil=run.state.time+1;steps(run,.05);assert.equal(f.lances.length,0,'ringing');
+ ({run,f,b,L}=lancer());steps(run,.02);assert.equal(f.lances.length,1);f.bears.splice(f.bears.indexOf(b),1);
+ assert.equal(steps(run,L.charge+L.fire).some(x=>x.kind==='lance'&&x.fire),false,'broken');
 });
 
 test("a shard's touch grows crystal that slows the ship and takes no shield; a darting shard takes one",()=>{
  const run=shoalRun(),H=Missions.MISSIONS.shoal,s=run.state.flight.ship;away(run);
- const b=ahead(run,0,1);let e=steps(run,.05);
+ const b=ahead(run,1,1);assert.equal(b.type,'shard');let e=steps(run,.05);
  assert.deepEqual(e.find(x=>x.kind==='frost'),{kind:'frost',seconds:H.frost.seconds});assert.equal(run.state.shields,Fight.SHIP.shields);
  // Under crystal the ship can't pass under half its speed, however hard it thrusts; then it flakes away.
  for(const o of run.state.fight.bears){o.x=s.x+900;o.fx=o.x;}
@@ -120,7 +146,7 @@ test("a shard's touch grows crystal that slows the ship and takes no shield; a d
  steps(run,3,{thrust:true});assert.ok(Math.hypot(s.vx,s.vy,s.vz)>Rules.FLY.top*H.frost.slow);
  // A shard in the dart of its round, reaching the ship, takes a shield.
  Object.assign(s,{vx:0,vy:0,vz:0});steps(run,.05);
- const d=run.state.fight.bears[0],R=H.round;Object.assign(d,{placed:false});ahead(run,d.note,1);d.t0=run.state.time-(R.calm+R.gather+.1);
+ const d=run.state.fight.bears.find(o=>o.type==='shard'),R=H.round;Object.assign(d,{placed:false});ahead(run,d.note,1);d.t0=run.state.time-(R.calm+R.gather+.1);
  e=steps(run,.05);assert.equal(e.find(x=>x.kind==='hit').by,'lance');assert.equal(run.state.shields,Fight.SHIP.shields-1);
 });
 
@@ -128,7 +154,7 @@ test('the shoal plays out the same for the same run, and splits into its schools
  const play=()=>{const run=shoalRun();steps(run,12,{thrust:true});return run.state.fight.bears.map(b=>[b.x,b.y,b.z].map(v=>+v.toFixed(6)));};
  assert.deepEqual(play(),play());
  const run=shoalRun(),H=Missions.MISSIONS.shoal,spread=()=>{const f=run.state.fight.bears,s=run.state.flight.ship;
-  const mean=k=>{const g=f.filter(b=>b.school===k);return {x:g.reduce((t,b)=>t+b.x,0)/g.length-s.x,z:g.reduce((t,b)=>t+b.z,0)/g.length-s.z};};
+  const mean=k=>{const g=f.filter(b=>b.school===k&&b.type==='shard');return {x:g.reduce((t,b)=>t+b.x,0)/g.length-s.x,z:g.reduce((t,b)=>t+b.z,0)/g.length-s.z};};
   const a=mean(0),c=mean(2);return Math.hypot(a.x-c.x,a.z-c.z);};
  steps(run,H.split.every-1);const together=spread();steps(run,H.split.every-1);const apart=spread();
  assert.ok(apart>together+10,`apart ${apart.toFixed(1)} against together ${together.toFixed(1)}`);

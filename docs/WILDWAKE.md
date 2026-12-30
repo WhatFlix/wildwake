@@ -2584,6 +2584,13 @@ in its own round, gathers itself (it burns white and all but stops) and then dar
   speed for four seconds.
 - A shard that reaches the ship **while darting** goes through the shields like light, and takes one.
 
+**Prisms.** One glass in four is a prism, stouter than a shard, on a slow ring of its own. It bends **lances** of light at
+a ship within 120: a thin line that follows the ship for about a second, holds still for the last third of one, then
+fires. It bends through other glass on the way if there's any. A lance grows crystal over the ship and takes no shield. A prism that's ringing starts none.
+Before the note is known, three more strikes while it rings split a prism into two shards, for 150 points; left alone
+for five seconds, they drift back together into a prism, which pays nothing if it's split again. With the note known, it
+shatters like a shard.
+
 **First contact.** Till the pilot knows the note, no shard can be broken. Ring a shard of each of the three notes
 (100 points each) and the frequency is learned: 300 points, the shoal draws off, and the mission is done. The story
 keeps it, in the chapter *The quiet*, so it's learned once, for every run after.
