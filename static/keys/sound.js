@@ -17,7 +17,9 @@
 // pings, and cutting it free, a clank and three rising chimes; climbing aboard, a clunk,
 // and taking off, a rising roar; a mission won, a rising arpeggio, and one lost, two
 // falling notes; on foot, a shot is a sharp crack over a low thump, a sidearm bolt on a bear a short tick and thud
-// (with a clear note when it turns one); a jump, a rushing sweep, and one that can't be made, a low buzz; arriving,
+// (with a clear note when it turns one), a bolt on a Panda's shield, a bright ring of metal; a bear closing in, a low
+// growl; a Grizzly rearing up, a roar that climbs, its charge, a gallop, and dazed, a wobbling fall; a Polar winding up, a
+// cold rising whistle, its ice thrown, a whoosh, and landing, a crash of ice; a group turned, three notes; a jump, a rushing sweep, and one that can't be made, a low buzz; arriving,
 // a soft chime; the headlights coming on, a click and a rising hum, going off, a lower click, and flashing, a bright
 // ping and a hiss; the end of a run, a long fall. The engine hums lower or higher with the ship's speed, and
 // brighter under boost. Under it all is an adaptive soundtrack: a soft bed that follows the run's mood (calm, hush,
@@ -32,6 +34,7 @@ const FOR={fire:"fire",bull:"bull",ring:"ring",shatter:"shatter",frost:"frost",n
  lost:"lost",runs:"runs",bolt:"bolt",shielded:"shielded",struck:"clank",generator:"down",turret:"crack",bay:"shut",reopened:"open",
  launched:"launch",breaking:"rumble",landing:"descent",touchdown:"touchdown",out:"open",footstep:"step",jets:"jets",touch:"thump",
  cache:"cache",aboard:"aboard",grounded:"refused",warning:"crackle",strike:"thunder",scanned:"ping",dug:"dug",prowler:"wave",cell:"pod",pulse:"crack",guarded:"shielded",shot:"fire",tagged:"hitmark",armed:"pod",swapped:"target",departed:"lose",docked:"repaired",bayshut:"refused",disembarked:"open",embarked:"aboard",station:"target",
+ closing:"growl",rears:"roar",charge:"gallop",dazed:"dizzy",blocked:"glance",winds:"chill",lob:"lob",ice:"icefall",cleared:"group",
  raiders:"wave",rammed:"landed",freighter:"lost",through:"gate",anomaly:"ping"};
 // The engine's top speed under boost (static/keys/rules.js), for how loud and bright it hums.
 const TOP=200;
@@ -128,6 +131,19 @@ export function createSound(){
    rush(t,{dur:.05,gain:.2,type:"bandpass",f:turn?2500:1800,to:turn?1400:1050,q:1.1,attack:.002});
    if(turn){tone(t,{type:"triangle",f:NOTE(84),dur:.2,gain:.09,attack:.003});tone(t+.07,{type:"triangle",f:NOTE(88),dur:.24,gain:.07,attack:.003});}
   },
+  // The bears on foot (static/keys/foes.js). Each attack's warning has a shape of its own: a growl stays low, a roar
+  // climbs, and a Polar's whistle is high and cold.
+  growl:t=>{tone(t,{type:"sawtooth",f:92,to:70,dur:.34,gain:.12,filter:520,attack:.03});rush(t,{dur:.3,gain:.05,f:360,to:200});},
+  roar:t=>{tone(t,{type:"sawtooth",f:85,to:210,dur:.7,gain:.17,filter:900,attack:.12});tone(t+.05,{type:"square",f:58,to:120,dur:.65,gain:.06,filter:600,attack:.12});
+   rush(t,{dur:.75,gain:.12,type:"bandpass",f:320,to:900,q:.8,attack:.15});},
+  gallop:t=>{for(let i=0;i<5;i++)tone(t+i*.13,{f:120,to:52,dur:.11,gain:.2,attack:.003});rush(t,{dur:.7,gain:.08,f:420,to:260,attack:.05});},
+  dizzy:t=>{tone(t,{type:"triangle",f:520,to:240,dur:.3,gain:.09});tone(t+.24,{type:"triangle",f:420,to:180,dur:.36,gain:.08});rush(t,{dur:.14,gain:.12,f:400});},
+  glance:t=>{tone(t,{type:"triangle",f:1480,to:1430,dur:.3,gain:.12,attack:.002});tone(t,{type:"sine",f:2230,to:2200,dur:.2,gain:.06,attack:.002});rush(t,{dur:.03,gain:.12,type:"highpass",f:4200,attack:.001});},
+  chill:t=>{tone(t,{f:760,to:1500,dur:.7,gain:.08,attack:.08});rush(t,{dur:.7,gain:.04,type:"highpass",f:3000,to:6000,attack:.2});},
+  lob:t=>rush(t,{dur:.5,gain:.11,type:"bandpass",f:520,to:1500,q:1.1,attack:.05}),
+  icefall:t=>{rush(t,{dur:.3,gain:.22,type:"highpass",f:3600,to:1700,attack:.002});tone(t,{f:150,to:60,dur:.25,gain:.22});
+   [2300,2900,3500].forEach((f,i)=>tone(t+.03+i*.04,{type:"triangle",f,to:f*.8,dur:.12,gain:.04}));},
+  group:t=>[79,83,86].forEach((n,i)=>tone(t+.12+i*.09,{type:"triangle",f:NOTE(n),dur:i===2?.34:.16,gain:.08})),
   crack:t=>{rush(t,{dur:.42,gain:.24,f:1100,to:180});tone(t,{type:"sawtooth",f:130,to:52,dur:.4,gain:.12,filter:900});
    tone(t+.14,{type:"triangle",f:NOTE(81),dur:.16,gain:.06});},
   taken:t=>{tone(t,{type:"triangle",f:NOTE(62),dur:.14,gain:.09});tone(t+.1,{type:"triangle",f:NOTE(58),dur:.22,gain:.08});},
