@@ -49,6 +49,7 @@
 import * as THREE from "../vendor/three.module.min.js";
 import {QUALITY,qualityFor,bakeSky,deepSpaceBackdrop,createPost,starSurfaceMaterial,corona,atmosphere,planetTextures,bakeLeftovers,worldMaterial,cloudMaterial,rimMaterial,spikeTexture,rockGeometry,headlights,wreckParts,mothershipParts,ribbon,
  ringBands,ringGeometry,ringMaterial,moonTexture} from "./look.js";
+import {createReentry} from "./reentry.js";
 import {createCockpit,COCKPIT_FOV} from "./cockpit.js";
 import {createSurface} from "./surface.js";
 import {createDeckView,placeBayCamera,renderBayLayers} from "./hangar_bay.js";
@@ -277,22 +278,7 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
  // wing edges while it dives through the world's air. It is drawn on the hull, so not from the cockpit, and not with
  // reduced motion. The air in the view warms with it.
  const HEAT_VEIL=new THREE.Color("#ff8e40");
- const reentryMat=new THREE.ShaderMaterial({uniforms:{uTime:{value:0},uHeat:{value:0}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,
-  vertexShader:`varying vec3 vNorm;varying vec3 vView;varying vec2 vUv;
-   void main(){vUv=uv;vec4 mv=modelViewMatrix*vec4(position,1.0);vNorm=normalize(normalMatrix*normal);vView=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`,
-  fragmentShader:`uniform float uTime;uniform float uHeat;varying vec3 vNorm;varying vec3 vView;varying vec2 vUv;
-   void main(){
-    float nose=smoothstep(0.0,1.0,1.0-vUv.y);
-    float tail=smoothstep(0.0,0.45,vUv.y);
-    float rim=pow(1.0-abs(dot(normalize(vNorm),normalize(vView))),1.65);
-    float streak=0.72+0.28*sin(vUv.x*38.0+sin(vUv.y*14.0-uTime*18.0)*2.0);
-    float alpha=uHeat*tail*(0.28*nose+0.92*rim)*streak;
-    vec3 col=mix(vec3(1.15,0.28,0.06),vec3(1.85,0.95,0.42),pow(nose,1.4)+rim*0.45);
-    gl_FragColor=vec4(col,clamp(alpha,0.0,0.92));
-   }`});
- const reentryGeo=new THREE.SphereGeometry(2.85,32,18,0,Math.PI*2,0,Math.PI*0.62);
- reentryGeo.rotateX(-Math.PI/2);reentryGeo.scale(1.22,0.72,1.55);reentryGeo.translate(0,0,-0.4);
- const reentryGlow=new THREE.Mesh(reentryGeo,reentryMat);reentryGlow.visible=false;ship.add(reentryGlow);
+ const reentryGlow=createReentry(),reentryMat=reentryGlow.material;reentryGlow.visible=false;ship.add(reentryGlow);
  let diveShown=0;
  // Headlights (static/keys/look.js): two beams from the nose, a little either side of its middle and a little low. B
  // switches them, with a cold lamp's flicker as they come on; a quick second B flashes them, brighter and longer for a
@@ -685,7 +671,7 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
    camera.position.copy(camPos);look.set(s.x+g.x*12,s.y+g.y*12-4,s.z+g.z*12);camera.lookAt(look);
   }
   stepDamage(game,s,dt,hit,fresh,view==="cockpit",!!state.jump);
-  const shakeAmt=Math.max(hitShake,diveHeat*.45);
+  const shakeAmt=Sway.shaking(hitShake,diveHeat,dt);
   if(shakeAmt>.005&&!still){
    const mag=shakeAmt*shakeAmt;
    camera.quaternion.multiply(shakeQ.setFromEuler(shakeE.set(Math.sin(t*73)*.014*mag,Math.cos(t*61)*.012*mag,Math.sin(t*89)*.018*mag)));
