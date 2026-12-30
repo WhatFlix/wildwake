@@ -45,7 +45,7 @@ test('one system a run is quietened, an uncharted one first, the same for the sa
 test('first contact: every shard rings at its note and none shatters; hearing all three notes learns the frequency',()=>{
  const run=shoalRun(),f=run.state.fight,H=Missions.MISSIONS.shoal;
  assert.equal(f.bears.length,H.shards.first);assert.equal(f.first,true);
- assert.deepEqual([...new Set(f.bears.map(b=>b.note))].sort(),[0,1,2]);assert.ok(f.bears.every(b=>b.type==='shard'));
+ assert.deepEqual([...new Set(f.bears.map(b=>b.note))].sort(),[0,1,2]);assert.ok(f.bears.every(b=>b.type==='shard'||b.type==='prism'));assert.ok(f.bears.some(b=>b.type==='prism'));
  away(run);const a=ahead(run,0);
  let e=shot(run);assert.equal(e.filter(x=>x.kind==='ring').length,1);
  assert.deepEqual(e.find(x=>x.kind==='heard'),{kind:'heard',note:0,heard:1,notes:3,score:H.heard});

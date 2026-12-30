@@ -123,6 +123,14 @@ const fightable=sys=>!!sys&&!sys.port&&!sys.uncharted&&!!sys.storm&&sys.storm.le
 const offer=level=>({waves:waves(level),bears:Array.from({length:waves(level)},(_,i)=>bearsIn(level,i+1)),bonus:SCORE.defended*level});
 const sub=(a,b)=>({x:a.x-b.x,y:a.y-b.y,z:a.z-b.z});
 const len=v=>Math.hypot(v.x,v.y,v.z);
+const unit=v=>{const d=len(v)||1;return {x:v.x/d,y:v.y/d,z:v.z/d};};
+// Shortest distance from point p to line segment a-b.
+function segmentDist(p,a,b){
+ const ab=sub(b,a),ab2=ab.x*ab.x+ab.y*ab.y+ab.z*ab.z;
+ if(ab2<=1e-9)return len(sub(p,a));
+ const ap=sub(p,a),t=Math.max(0,Math.min(1,(ap.x*ab.x+ap.y*ab.y+ap.z*ab.z)/ab2));
+ return Math.hypot(p.x-(a.x+ab.x*t),p.y-(a.y+ab.y*t),p.z-(a.z+ab.z*t));
+}
 // The first moment, as a share of a step from 0 to 1, that something starting at a0 and moving by d during the step
 // comes within reach of the origin; 0 if it starts within reach, and null if it never does.
 function meet(a0,d,reach){
@@ -329,16 +337,19 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
    for(let i=0;i<M.salvage.bears[level];i++){const a=f.rand()*TAU;hunter(f,{x:f.world.x+Math.cos(a)*HUNT.ring,y:f.world.y,z:f.world.z+Math.sin(a)*HUNT.ring},speedOf(Math.max(1,level),1)*HUNT.pace);}
   }
   if(kind==="shoal"){
-   // The shoal hangs out from the world, away from the ship, each shard with its note and its school (which way it
-   // goes when the shoal splits) from the mission's own seed.
+   // The shoal hangs out from the world, away from the ship. Every third unit is a prism: tougher glass with hp that
+   // splits into two darting shards when struck. The rest are shards. Prisms fire refracting light lances at the ship.
    const H=M.shoal,R=f.rand,ship=r.flight.ship,w=f.world,first=!r.note,n=H.shards[first?"first":"fight"];
    const away=sub(w,ship),al=len(away)||1,d=H.out[0]+R()*(H.out[1]-H.out[0]);
    const centre={x:ship.x+away.x/al*d,y:ship.y+away.y/al*d*.3+8,z:ship.z+away.z/al*d};
-   Object.assign(f,{shoal:true,first,total:n,shattered:0,heard:[],notes:H.notes});
+   Object.assign(f,{shoal:true,first,total:n,shattered:0,heard:[],notes:H.notes,lances:[],recombined:0,splitShards:0,shoalCentre:centre});
    for(let i=0;i<n;i++){
     const u=R()*2-1,a=R()*TAU,k=Math.sqrt(1-u*u),q=6+R()*10;
-    const b=bearAt(f,{x:centre.x+k*Math.cos(a)*q,y:centre.y+u*q*.6,z:centre.z+k*Math.sin(a)*q},H.speed*(.9+R()*.2),"shard");
-    Object.assign(b,{r:H.r,hunter:true,note:i%H.notes,school:i%3,ringUntil:-Infinity,t0:r.time-R()*(H.round.calm+H.round.gather+H.round.dart)});
+    const isPrism=i%3===0;
+    const spec=isPrism?H.prism:{r:H.r,hp:1,speed:H.speed};
+    const b=bearAt(f,{x:centre.x+k*Math.cos(a)*q,y:centre.y+u*q*.6,z:centre.z+k*Math.sin(a)*q},spec.speed*(.9+R()*.2),isPrism?"prism":"shard");
+    Object.assign(b,{r:spec.r,hunter:true,note:i%H.notes,school:i%3,ringUntil:-Infinity,t0:r.time-R()*(H.round.calm+H.round.gather+H.round.dart),
+     hp:isPrism?H.prism.hp:1,maxHp:isPrism?H.prism.hp:1,lastHit:-99,split:isPrism?0:1,born:r.time,nextLance:r.time+H.lance.first+i*0.7+H.lance.every*R()});
    }
   }
   // The battle for the valley is fought on the ground, by the page (static/keys/battle.js): the run waits for how it
@@ -983,6 +994,13 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
    b.rearing=shardAt(b,r.time)==="gather";b.ringing=b.ringUntil>r.time;
    pace=b.ringing?H.stun:now==="gather"?H.stun:now==="dart"?H.round.fast:1;
    want={x:to.x/d*b.speed,y:to.y/d*b.speed,z:to.z/d*b.speed};
+  }else if(b.type==="prism"){
+   // A prism circles the shoal's centre slowly, keeping its place in the glass.
+   const H=M.shoal,a=b.orbitAngle||0,rad=H.orbit,c=f.shoalCentre;
+   b.orbitAngle=a+dt*.12;
+   const goal={x:c.x+Math.cos(b.orbitAngle)*rad,y:c.y+Math.sin(b.orbitAngle)*.5*rad,z:c.z+Math.sin(b.orbitAngle)*rad};
+   const to=sub(goal,b),d=len(to)||1;
+   want={x:to.x/d*b.speed,y:to.y/d*b.speed,z:to.z/d*b.speed};
   }else if(b.hunter){
    const chase=f.kind==="storm"||f.kind==="raid"||f.kind==="heart"||nd<HUNT.near;
    if(chase&&nd>1e-6&&!r.flight.jump)want={x:near.x/nd*b.speed,y:near.y/nd*b.speed,z:near.z/nd*b.speed};
@@ -1172,6 +1190,47 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
    if(!f.bears.length){r.events.push({kind:"shoaldone",system:f.system,reward:H.reward.fight,shards:f.total});end(f,"done",H.reward.fight);}
    return;
   }
+  // A Hush prism rings on the first resonant hit, loses a hit point otherwise. Struck while ringing by a pilot who
+  // knows the note, it shatters clean. Struck to zero without ringing, it splits into two darting shards.
+  if(b.type==="prism"){
+   const H=M.shoal;
+   if(r.note&&b.ringUntil>at){
+    f.bears.splice(f.bears.indexOf(b),1);f.shattered++;
+    r.combo=r.lastHit!==null&&at-r.lastHit<=SCORE.window?Math.min(SCORE.most,r.combo+1):1;r.lastHit=at;
+    const points=H.points*r.combo;r.score+=points;r.pops.push({x:b.x,y:b.y+b.r,z:b.z,points,long:false,life:SCORE.pop});
+    for(const o of f.bears)if(o.type==="shard"&&len(sub(o,b))<=H.chain)o.ringUntil=Math.max(o.ringUntil,at+H.ring);
+    spark(b,18,"shield");r.events.push({kind:"shatter",shard:b.id,note:b.note,left:f.bears.length,total:f.total,points,combo:r.combo,score:r.score,at});
+    if(!f.bears.length){r.events.push({kind:"shoaldone",system:f.system,reward:H.reward.fight,shards:f.total});end(f,"done",H.reward.fight);}
+    return;
+   }
+   if(!(r.note&&b.ringUntil>at)){
+    b.ringUntil=at+H.ring;b.lastHit=at;spark(b,6,"shield");r.events.push({kind:"ring",shard:b.id,note:b.note,at});
+    if(f.first&&!f.heard.includes(b.note)){
+     f.heard.push(b.note);r.score+=H.heard;r.pops.push({x:b.x,y:b.y+b.r,z:b.z,points:H.heard,long:false,life:SCORE.pop});
+     r.events.push({kind:"heard",note:b.note,heard:f.heard.length,notes:f.notes,score:r.score});
+     if(f.heard.length>=f.notes){r.note=true;r.events.push({kind:"note",system:f.system,reward:H.reward.first});end(f,"done",H.reward.first);}
+    }
+    return;
+   }
+   b.hp--;
+   if(b.hp<=0){
+    // Split into two fast darting shards that will try to recombine later.
+    f.bears.splice(f.bears.indexOf(b),1);f.splitShards++;
+    const axis=Math.atan2(b.vz||0,b.vx||0)||0;
+    for(let k=0;k<2;k++){
+     const a=axis+k*Math.PI,off=3;
+     const sh=bearAt(f,{x:b.x+Math.cos(a)*off,y:b.y+(k?1:-1),z:b.z+Math.sin(a)*off},H.speed*(1.2+f.rand()*.4),"shard");
+     Object.assign(sh,{r:H.r,hunter:true,note:b.note,school:b.school,ringUntil:-Infinity,t0:at,split:0,born:at,hp:1,maxHp:1,lastHit:-99});
+     f.bears.push(sh);
+    }
+    r.events.push({kind:"hushsplit",shard:b.id,prism:b.id,left:f.bears.length,total:f.total,points:H.points*2,at});
+    r.score+=H.points*2;r.pops.push({x:b.x,y:b.y+b.r,z:b.z,points:H.points*2,long:false,life:SCORE.pop});
+    spark(b,18,"shield");
+    return;
+   }
+   spark(b,6,"shield");r.events.push({kind:"ring",shard:b.id,note:b.note,at});
+   return;
+  }
   f.bears.splice(f.bears.indexOf(b),1);
   if(b.type==="ursa"){b.hp=0;f.boss.down=true;r.score+=BOSS.points;r.events.push({kind:"bossdown",points:BOSS.points,score:r.score,at});}
   // A Panda turned splits into its cubs, either side of where it was, for no points itself: the cubs are the points.
@@ -1238,8 +1297,8 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
  function struckBy(b,v){
   // A Hush shard grows crystal over the ship, which slows it, and takes no shield, unless it was darting. Either way
   // it's thrown back, and the ship is safe for a moment as after any hit.
-  const d=len(v),darting=b.type==="shard"&&shardAt(b,r.time)==="dart";
-  if(b.type==="shard"&&!darting){r.frost=M.shoal.frost.seconds;r.safe=r.safeFor;spark(r.flight.ship,10,"shield");r.events.push({kind:"frost",seconds:r.frost});}
+  const d=len(v),darting=(b.type==="shard"||b.type==="prism")&&shardAt(b,r.time)==="dart";
+  if((b.type==="shard"||b.type==="prism")&&!darting){r.frost=M.shoal.frost.seconds;r.safe=r.safeFor;spark(r.flight.ship,10,"shield");r.events.push({kind:"frost",seconds:r.frost});}
   else hurt(darting?"lance":undefined);
   if(d<1e-6){b.vx=0;b.vy=-24;b.vz=0;}else{b.vx=-v.x/d*24;b.vy=-v.y/d*24;b.vz=-v.z/d*24;}
  }
@@ -1344,6 +1403,74 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
   if(f.targets&&!f.escape)arm(f,dt);
   if(f.bumped)f.bumped=Math.max(0,f.bumped-dt);
   for(const b of f.bears)steer(f,b,dt);
+  // Prisms fire refracting light lances at the ship, bending through a neighbouring crystal when one sits off-axis.
+  if(f.kind==="shoal"&&!r.flight.jump){
+   const H=M.shoal,ship=r.flight.ship;
+   for(const b of f.bears){
+    if(b.type!=="prism"||r.time<b.nextLance)continue;
+    b.nextLance=r.time+H.lance.every+f.rand()*H.lance.every;
+    const to=sub(ship,b),d=len(to)||1,dir={x:to.x/d,y:to.y/d,z:to.z/d};
+    // relayFor: bend through a neighbouring crystal off the line to the ship.
+    let bend=null,bestScore=Infinity;
+    for(const o of f.bears){
+     if(o.id===b.id)continue;
+     const v=sub(o,b),du=len(v);if(du<6||du>d*.92)continue;
+     const along=(v.x*dir.x+v.y*dir.y+v.z*dir.z)/du;
+     if(along<.25||along>.94)continue;
+     const off=Math.abs(du-d*.5);if(off<bestScore){bestScore=off;bend=o;}
+    }
+    let bx,by,bz;
+    if(bend){bx=bend.x;by=bend.y;bz=bend.z;}
+    else{
+     const side=Math.abs(dir.y)>.9?{x:dir.z,y:0,z:-dir.x}:{x:0,y:1,z:0};
+     const sl=Math.hypot(side.x,side.y,side.z)||1;
+     const sign=f.rand()<.5?1:-1;
+     const mid={x:b.x+dir.x*d*.48,y:b.y+dir.y*d*.48,z:b.z+dir.z*d*.48};
+     bx=mid.x+side.x/sl*H.lance.bend*sign;by=mid.y+side.y/sl*H.lance.bend*sign;bz=mid.z+side.z/sl*H.lance.bend*sign;
+    }
+    const ldir=unit(sub(ship,{x:bx,y:by,z:bz}));
+    f.lances.push({id:r.next++,shooter:b.id,from:{x:b.x,y:b.y,z:b.z},bend:{x:bx,y:by,z:bz},to:{x:bx+ldir.x*H.lance.reach,y:by+ldir.y*H.lance.reach,z:bz+ldir.z*H.lance.reach},phase:"charge",at:r.time,until:r.time+H.lance.charge,hitDone:false});
+    r.events.push({kind:"lance",phase:"charge"});
+   }
+   // Move lances and check hits on the ship.
+   const nextLances=[];
+   for(const lc of f.lances){
+    const shooter=f.bears.find(u=>u.id===lc.shooter);
+    if(shooter)lc.from={x:shooter.x,y:shooter.y,z:shooter.z};
+    if(lc.bend.unit){const rel=f.bears.find(u=>u.id===lc.bend.unit);if(rel){lc.bend.x=rel.x;lc.bend.y=rel.y;lc.bend.z=rel.z;}}
+    if(lc.phase==="charge"){
+     if(r.time>=lc.until){lc.phase="fire";lc.at=r.time;lc.until=r.time+H.lance.fire;r.events.push({kind:"lance",phase:"fire"});}
+     nextLances.push(lc);
+    }else{
+     if(!lc.hitDone){
+      const d1=segmentDist(ship,lc.from,lc.bend),d2=segmentDist(ship,lc.bend,lc.to);
+      if(Math.min(d1,d2)<=H.lance.hit){lc.hitDone=true;r.frost=Math.max(r.frost,H.frost.seconds);r.safe=r.safeFor;spark(ship,10,"shield");r.events.push({kind:"frost",seconds:r.frost});}
+     }
+     if(r.time<lc.until)nextLances.push(lc);
+    }
+   }
+   f.lances=nextLances;
+  }
+  // Split shards that have scattered long enough drift back together and recombine into a prism when close.
+  if(f.kind==="shoal"){
+   const H=M.shoal,Rc=H.recombine,now=r.time;
+   const ready=f.bears.filter(b=>b.type==="shard"&&b.split===0&&now-b.born>=Rc.after);
+   for(let i=0;i<ready.length;i++){
+    const a=ready[i];
+    for(let j=i+1;j<ready.length;j++){
+     const b=ready[j];
+     if(len(sub(a,b))<=Rc.snap){
+      const mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2,z:(a.z+b.z)/2};
+      const p=bearAt(f,mid,H.speed*(.9+f.rand()*.2),"prism");
+      Object.assign(p,{r:H.prism.r,hunter:true,note:a.note,school:a.school,ringUntil:-Infinity,t0:now,hp:H.prism.hp,maxHp:H.prism.hp,lastHit:-99,split:1,born:now,nextLance:now+H.lance.first});
+      f.bears.splice(f.bears.indexOf(a),1);f.bears.splice(f.bears.indexOf(b),1);
+      f.bears.push(p);f.recombined++;
+      r.events.push({kind:"recombined",prism:p.id,x:mid.x,y:mid.y,z:mid.z});
+      break;
+     }
+    }
+   }
+  }
   // A pod a bear has goes where the bear goes, just under it.
   if(f.pods)for(const p of f.pods){if(p.carried===null)continue;const b=f.bears.find(o=>o.id===p.carried);
    if(b){p.x=b.x;p.y=b.y-b.r-p.r*.5;p.z=b.z;}}
