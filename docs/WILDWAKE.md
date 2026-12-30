@@ -396,9 +396,17 @@ stormy to land on.
   bear's own head in its glass helmet, sealed at a bronze collar onto a pale suit with bronze boots and gauntlets, an air
   pack and an amber chest light. With motion on they bound in hops, and with reduced motion they glide. How many, how
   often and how fast go by the storm's size, never the move's direction (the table below):
-  - The first comes 6 seconds after the pilot is out. The next comes 10, 8 or 6 seconds after the one before, on a
-    calm, breezy or stormy world, while fewer than 1, 2 or 3 are about, till 2, 4 or 6 have come in all.
-  - Each comes in 45 to 80 metres away, inside the valley's floor and never nearer than 30 metres: with the pilot out
+  - They come in groups. The first group starts 6 seconds after the pilot is out: 1, 2, 2 or 3 bears on a calm, breezy,
+    stormy or severe world, a few seconds apart and from about the same way. Each group after it comes once the last is
+    turned and a lull of 14, 12, 10 or 9 seconds has passed, or 45 seconds after the last came if it's left alone, and
+    never more than 2, 3, 3 or 4 bears are about at once. In all, 3, 5, 8 or 10 come. Turning the whole of a group of two
+    or more pays 25 points on top of the 50 for each bear.
+  - Only so many attack at the same moment: 1, 2, 2 or 3, counting ice in the air. The rest hold off 8 metres away,
+    circling, till there's room for them. After the first group, bears weave from side to side as they come, till
+    they're 9 metres off.
+  - Some are of the three types met in space, each asking for something different (below). The first group is ordinary
+    bears till a severe storm. A calm world has one type at most, last to come; a stormy world has all three.
+  - Each comes in 45 to 80 metres away (32 to 50 after the first group), inside the valley's floor and never nearer than 30 metres: with the pilot out
     by the ridges, where a few tries can all land too near, it comes in from the valley's middle side. It bounds at 3.2,
     3.8 or 4.4 metres a second, slower than the pilot walks, so the pilot can always get away. It never climbs onto a
     rock. Up against the ship or a big rock with the pilot beyond it, it goes round along its edge, the way nearer the
@@ -409,6 +417,33 @@ stormy to land on.
   - The cutter's beam reaches a bear 12 metres away and within about 20 degrees of where the pilot faces, and a bear
     comes before any cache. Held on it for 0.6 seconds, the beam turns it into a bull, for 50 points, which runs off and
     is gone.
+  - **A Grizzly** comes on a little faster (3.8 to 5.8 metres a second). From 8 to 20 metres off, with a clear run, it
+    stops and rears up, arms high, with a roar, for 1.4, 1.2, 1.1 or 1 seconds. Amber arrowheads on the ground show the
+    line it will take, pale while it still turns to the pilot and bright for the last 0.35 seconds, when it's fixed. Then
+    it charges along it at 9 to 12 metres a second, to 6 metres past where the pilot stood. A step to one side is
+    enough, and so are the jets. A miss leaves it dazed for 1.8 seconds, and a big rock in its way for 3. It takes four
+    hits from the sidearm, and one while it's dazed. The beam turns it as it does any bear, and it can be turned while it
+    rears.
+  - **A Panda** carries a tall curved shield. Bolts from in front, 60 degrees either side, glance off it with a ring of
+    metal, violet-white sparks and two bars on the crosshair in place of the cross. It walks at three quarters of a
+    bear's pace and turns slowly (32 degrees a second), so its side and back can be reached, and two hits there turn it.
+    It only swipes what's in front of it. The cutter's beam works on it from the front at half pace (1.2 seconds) and
+    from anywhere else as usual, and a pulse turns it at once, so it can always be turned by standing and holding Fire.
+    Dazed, its shield is down.
+  - **A Polar** never swipes. It keeps 11 to 24 metres off, winds up for 0.8 seconds with a cold whistle, and lobs a lump
+    of ice at a ring on the ground, 3 metres round, which shows all the 1.8 seconds the ice is in the air. The ring is
+    lightning's, but pale blue, in dashes, with a second ring inside it. It's set a little ahead of a pilot who is
+    walking, never more than 3 metres. A pilot still in it as the ice lands loses a shield; one more than 2.5 metres up
+    doesn't. A pilot who comes within 11 metres sends it running for somewhere else, slower than they walk. It throws
+    every 5.5 to 4 seconds, one lump at a time, and only one lump is in the air from all of them, two on a severe world.
+  - Every attack is said before it lands. A bear given leave to attack growls, a Grizzly roars and a Polar whistles; a
+    bear attacking from out of view has a big amber arrow with a white bar behind it at the edge of the screen, ice about
+    to land on the pilot a pale one with two, and a line for a screen reader says which way it's coming from. Every one
+    of them can be walked away from, without the jets.
+  - The first time a type is met in a run, it's said what to do about it, and the mission's line shows it for 8 seconds.
+  - Bears decide what to do twenty times a second on a clock of their own, and move in steps of a hundred and twentieth,
+    whatever the frame rate, so a landing plays out the same at 20, 60 and 120 frames a second. What the groups are comes
+    from a seed of its own, so nothing else laid out in the valley moved when they came.
   - It's the same at any frame rate. A swipe is taken in the order it happened along with everything else in its step,
     so a bear turned a moment before it would swipe doesn't. Back aboard, the bears are gone.
 
@@ -461,11 +496,15 @@ stormy to land on.
 
 | Storm level | Caches | Reward for finding them all | All told, with 50 a cache | Weather | Bears on foot |
 |---|---|---|---|---|---|
-| Calm | 3 | 150 | 300 | Still | 2, one at a time, every 10 s, at 3.2 m/s |
-| Breezy | 4 | 250 | 450 | Gusts up to 3 m/s² | 4, up to 2 at a time, every 8 s, at 3.8 m/s |
-| Stormy | 5 | 350 | 600 | Gusts up to 4 m/s², and lightning | 6, up to 3 at a time, every 6 s, at 4.4 m/s |
+| Calm | 3 | 150 | 300 | Still | 3, in groups of 1 and 2, at 3.2 m/s; up to 1 of a type |
+| Breezy | 4 | 250 | 450 | Gusts up to 3 m/s² | 5, in groups of 2 and 3, at 3.8 m/s; 2 of them of a type |
+| Stormy | 5 | 350 | 600 | Gusts up to 4 m/s², and lightning | 8, in groups of 2, 3 and 3, at 4.4 m/s; 4 of them of a type |
 
-The buried cache adds 2 parts and 100 points at every level, and each bear turned on foot 50.
+On a severe or tempest world (see "Storm landings") 10 bears come, in groups of 3, 3 and 4, at 4.8 m/s, and 6 of them are
+of a type.
+
+The buried cache adds 2 parts and 100 points at every level, each bear turned on foot 50, and each group of two or
+more turned 25.
 
 **Weather bonus.** When a change in the weather grows a system's storm to breezy or stronger, that system offers a bonus
 defence: one wave as big and fast as the last wave of a defence at its storm level, for 500 points a storm level (twice
@@ -1451,7 +1490,8 @@ On foot the pilot carries a cutter: its short beam opens caches and turns a bear
 fire as the ship fires, and choices to make about it.
 
 - **Fire shoots.** With a cache in the cutter's reach (5 metres, in front), Fire cuts it open, as now. Anywhere else,
-  Fire shoots the sidearm: bolts that fly, and two hits turn a bear into a bull, for the same 50 points as the beam.
+  Fire shoots the sidearm: bolts that fly, and two hits turn a bear into a bull, for the same 50 points as the beam. (A
+  Grizzly takes four, or one while it's dazed, and a Panda's shield stops bolts from the front: "Bears on foot".)
   The beam still works on a bear close by. One Fire button does both, so the controls stay as they are on every device.
 - **Every sidearm is fair.** Whatever its frame and however it's tuned, it fires 3.3 bolts a second, they reach 80
   metres, and a bear takes two hits, so a steady aim turns one in 0.6 seconds once the bolts arrive, as the beam does,
@@ -2212,6 +2252,24 @@ There's also a new browser test in `test_play_browser.cjs`: the first bear's wor
 it is, within the frame budget; the bracket and the beam on it, turned for 50 points into a bull; and a second bear
 swiping a shield, with its words and sound. The stormy landing's test keeps the bears away, as it's about the weather.
 
+**Bears on foot, in groups and of three types.** The first step towards better land battles: more kinds of enemy to fight on
+foot. The bears that come for the pilot in a landing now come in groups with a lull between, and some are
+Grizzlies, Pandas and Polars, as "Bears on foot" under the landing sets out. On foot a Panda doesn't split into cubs and a
+Polar doesn't fade out of phase, as they do in space: each has one thing to read at a time. Bears defending against a
+visit to a friend's outpost, and the wild ones in the open country, are ordinary and as they were.
+
+| File | What it does |
+|---|---|
+| `static/keys/foes.js` | The groups and the types, pure and seeded: every number, what comes and in what order (`planOf`), who may attack, and what each bear decides on each tick of its clock (`think`) and does between them (`move`). |
+| `static/keys/fight.js` | `hunting` plays a step in parts, up to each beat of that clock and each bear coming in. Bolts that glance off, the hits each type takes, the ice landing in its order with everything else, and the points for a group. |
+| `static/keys/scene.js`, `static/keys/surface.js` | The types, drawn in the ordinary bear's own draw calls with colours, a build and a pose for each, and two calls more for what only they have. The line of a charge, the ice and its rings. |
+| `static/keys/page.js`, `static/keys/map.js`, `static/keys/sound.js` | The words, the tips, the marks at the screen's edge, the mark of a bolt stopped, the rings on the radar and nine sounds. |
+
+`test_keys_foes.cjs` checks each type's behaviour, that every attack can be walked away from, how many attack at once, the
+same landing at three frame rates and from the same seed. `node foot_difficulty.cjs 100` plays 100 landings at each storm
+level with a pilot who stands still and one who dodges and shoots a little clumsily, and prints how each fared. The
+second loses no shield on a calm world, and about a third of one a landing on a severe one.
+
 **Cells on foot.** Seb asked for "Different pick up and power ups ... like different weapons". Now cells lie about
 each valley, as "Cells" under the landing sets out: four change the cutter or the suit for a while, one guards against a
 hit and one finds the buried cache. Their numbers are provisional, till Gemini's tables come in, and their look is for
@@ -2397,7 +2455,7 @@ Built on Codex's `static/keys/parts.js` (#421), along the lines of `docs/SHIP_CO
   launch fitting `allows("storm_landing")`. They have 6 or 7 caches, and the reward grows with the level as every
   landing's does. Their weather is the ground's fourth tier, shared by severe and tempest:
   - gusts of 5;
-  - 8 bears in all, up to 4 at once, every 5 seconds, at 4.8 m/s (still slower than the pilot walks);
+  - 10 bears in all, up to 4 at once, in groups of 3, 3 and 4, at 4.8 m/s (still slower than the pilot walks);
   - lightning every 7 seconds instead of 10.
 
   The tier comes from the storm's size, never its direction, as a flipped-sign galaxy's offers show.
