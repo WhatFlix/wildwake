@@ -1235,6 +1235,34 @@ async function landOut(page){
  await page.evaluate(()=>{const r=window.SebKeysView.run.state,f=r.fight;f.phase='down';f.since=r.time;});
  await landingAt(page,LAND_OUT);return until(page,s=>s.fight.phase==='ground');
 }
+// Re-entry heat glow (static/keys/scene.js): diving to a landing in space, the Taurus wears a glowing bow-shock and the
+// air in the view warms; from the cockpit or with reduced motion there is no glow.
+test('on a landing dive the ship wears a re-entry glow and warm air, hidden from the cockpit and under reduced motion',async({page})=>{
+ allow(180000);
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ const {errors}=await open(page,()=>snapshot(),'?quality=phone');await begin(page);
+ const dive=async()=>{
+  await pressLand(page);await page.clock.runFor(100);
+  await page.evaluate(()=>{const r=window.SebKeysView.run.state,b=r.fight.beacon,s=r.flight.ship;
+   Object.assign(s,{x:b.x+b.nx*3,y:b.y+b.ny*3,z:b.z+b.nz*3,vx:-b.nx*80,vy:-b.ny*80,vz:-b.nz*80});
+   s.yaw=Math.atan2(-b.nx,b.nz);s.pitch=Math.max(-1.15,Math.min(1.15,Math.asin(-b.ny)));});
+  await until(page,s=>s.fight&&s.fight.phase==='down');
+  await page.clock.pauseAt(await page.evaluate(()=>Date.now()+5000));
+  await landingAt(page,.75);await page.clock.runFor(16);
+ };
+ await dive();
+ let now=await view(page);
+ expect(now.fight.phase).toBe('down');
+ expect(now.scene.reentry.shown).toBe(true);expect(now.scene.reentry.heat).toBeGreaterThan(.7);
+ // From the cockpit the glow is not drawn on the hull; the heat itself still warms the air.
+ await page.locator('#keys-view').click();await page.clock.runFor(16);now=await view(page);
+ expect(now.view).toBe('cockpit');expect(now.scene.reentry).toMatchObject({shown:false});expect(now.scene.reentry.heat).toBeGreaterThan(.7);
+ // With reduced motion the dive is calm: no glow and no heat in the air.
+ await page.emulateMedia({reducedMotion:'reduce'});await page.reload();await page.waitForFunction(()=>window.SebKeysView);await begin(page);
+ await dive();now=await view(page);
+ expect(now.fight.phase).toBe('down');expect(now.scene.reentry).toEqual({heat:0,shown:false});
+ expect(errors).toEqual([]);
+});
 // Walking out (docs/WILDWAKE.md, "Wildwake, milestone 2", step 3): up a pass and through the city's street into the
 // open country, where the world is drawn in tiles round the pilot, inside the valley's frame budget.
 test('a pilot walks out up a pass and through the city into the open country, drawn in tiles round them, inside the frame budget',async({page})=>{
@@ -2779,6 +2807,55 @@ test('a world whose rings and moons leave no room before its star has no asteroi
  expect(errors).toEqual([]);
 });
 
+// Slow time (static/keys/page.js): a shatter, a boss down or a raid win slows the run for a moment while it is moving
+// and no battle is open; the slow value fades back to zero.
+test('slow time after a shatter',async({page})=>{
+ allow(300000);await page.emulateMedia({reducedMotion:'no-preference'});
+ const {errors}=await open(page,()=>snapshot(),'?quality=phone');await begin(page);
+ // Fly to Brindle, the quietened system, and take its shoal. First contact is needed so a shard struck while ringing
+ // shatters instead of just ringing.
+ await goTo(page,6);await page.keyboard.press('1');await page.clock.runFor(100);
+ let now=await view(page);expect(now.fight.kind).toBe('shoal');expect(now.slow).toBe(0);
+ // Learn the note by fiat, then strike one shard of note 0 dead ahead: it rings.
+ await page.evaluate(()=>{const r=window.SebKeysView.run.state;r.note=true;});
+ const strike=note=>page.evaluate(note=>{const r=window.SebKeysView.run.state,f=r.fight,s=r.flight.ship,d=window.SebKeysRules.forward(s.yaw,s.pitch);
+  Object.assign(s,{vx:0,vy:0,vz:0,speed:0});
+  for(const b of f.bears){const on=b.note===note&&!f.bears.some(o=>b.note===note&&o.id<b.id),k=on?35:900+b.id*20;
+   Object.assign(b,{x:s.x+d.x*k,y:s.y+d.y*k+(on?0:400),z:s.z+d.z*k,vx:0,vy:0,vz:0,speed:0,t0:r.time});b.fx=b.x;b.fy=b.y;b.fz=b.z;}},note);
+ await strike(0);await page.keyboard.down('Space');await page.clock.runFor(100);await page.keyboard.up('Space');
+ now=await until(page,s=>s.fight&&s.fight.ringing===1);expect(now.slow).toBe(0);
+ // Strike it again while it rings: it shatters, and time slows.
+ await strike(0);await page.keyboard.down('Space');await page.clock.runFor(100);await page.keyboard.up('Space');
+ // The second laser leaves under the first one's cooldown and has the shard's flight to fly, so the shatter lands
+ // when it lands: wait for the slow rather than for a fixed moment.
+ now=await until(page,s=>s.slow>0);expect(now.slow).toBeGreaterThan(0);
+ // The slow fades back to zero on its own.
+ await page.clock.runFor(400);now=await view(page);expect(now.slow).toBe(0);
+ expect(errors).toEqual([]);
+});
+
+// The adaptive soundtrack (static/keys/sound.js, page.js): the mood follows what the run is doing, and pausing or
+// switching sound off never forgets it.
+test('the soundtrack follows the run from calm to combat to hush, and remembers its mood through a pause',async({page})=>{
+ allow(300000);
+ const {errors}=await open(page,()=>snapshot(),'?quality=phone');
+ await begin(page);
+ let now=await view(page);expect(now.sound).toMatchObject({on:true,started:true,mood:'calm'});
+ // A storm world's defence is combat.
+ await goTo(page,3);await page.keyboard.press('1');await page.clock.runFor(100);now=await view(page);
+ expect(now.fight.kind).toBe('defend');expect(now.sound.mood).toBe('combat');
+ // Jumping away lets the fight go; the quietened system's shoal is the Hush's own mood.
+ await goTo(page,6);now=await view(page);expect(now.fight).toBe(null);expect(now.sound.mood).toBe('calm');
+ await page.keyboard.press('1');await page.clock.runFor(100);now=await view(page);
+ expect(now.fight).toMatchObject({kind:'shoal'});expect(now.sound.mood).toBe('hush');
+ await page.locator('#keys-pause').click();await page.clock.runFor(100);
+ expect((await view(page)).sound.mood).toBe('hush');
+ await page.locator('#keys-sound-paused').click();expect((await view(page)).sound).toMatchObject({on:false,mood:'hush'});
+ await page.locator('#keys-sound-paused').click();await page.clock.runFor(100);
+ expect((await view(page)).sound).toMatchObject({on:true,started:true,mood:'hush'});
+ expect(errors).toEqual([]);
+});
+
 // The hangar (static/keys/hangar_page.js, hangar.js, shipwright.js): design a ship, fly it, keep it on the device.
 const hangarView=page=>page.evaluate(()=>window.SebKeysView.hangar());
 test('the hangar designs a ship slot by slot, flies it, saves it on this device and keeps it after a reload',async({page})=>{
@@ -3182,7 +3259,7 @@ test('the story: a fresh logbook has every chapter still to come; the first run\
  // The chapters sit under their acts, each with how far through it the pilot is.
  await expect(page.locator('#keys-logbook-chapters .keys-act')).toHaveText(['Act 1: Finding the convoy 0 of 10','Act 2: The Hush arrive 0 of 5','Act 3: The choice about URSA 0 of 4']);
  await expect(page.locator('#keys-logbook-page')).toHaveText('The story starts with your first run.');
- await expect(page.locator('#keys-logbook-cast li')).toHaveCount(7);await expect(page.locator('#keys-logbook-cast strong')).toHaveText(Array(7).fill('Not met yet'));
+ await expect(page.locator('#keys-logbook-cast li')).toHaveCount(8);await expect(page.locator('#keys-logbook-cast strong')).toHaveText(Array(8).fill('Not met yet'));
  await page.keyboard.press('Escape');await expect(book).toBeHidden();await expect(button).toBeFocused();
  // Start: Isa says the first line of the first chapter, the Long Haul's signal; the run goes on. On a phone held upright there's no corner to
  // spare while the ship flies, so she waits until the run pauses.
@@ -3212,12 +3289,22 @@ test('the story: a fresh logbook has every chapter still to come; the first run\
  await expect(again.locator('#keys-logbook-page .keys-line strong').first()).toHaveText('Captain Isa Ferro');
  await expect(again.locator('#keys-logbook-chapters button').first()).toHaveText('The last transmission');
  await expect(again.locator('#keys-logbook-chapters button').nth(1)).toBeDisabled();
- await expect(again.locator('#keys-logbook-cast strong')).toHaveText(['Your convoy','Captain Isa Ferro','Not met yet','Old Tam','Not met yet','Not met yet','Not met yet']);
+ await expect(again.locator('#keys-logbook-cast strong')).toHaveText(['Your convoy','Captain Isa Ferro','Not met yet','Old Tam','Not met yet','Not met yet','Not met yet','Not met yet']);
  await expect(tag).toBeHidden();
  expect(await again.evaluate(()=>window.SebKeysView.story())).toMatchObject({read:['cold'],unread:[]});
  await again.locator('#keys-logbook-close').click();await expect(again.locator('#keys-logbook')).toBeHidden();
  expect(errors).toEqual([]);expect(second.errors).toEqual([]);
  expect(asked).toEqual([]);
+});
+
+test('the cast names The Hush, with its face, once first contact (The quiet) unlocks',async({page})=>{
+ await page.addInitScript(()=>{try{localStorage.setItem('seb-keys-story',JSON.stringify({quiet:1,unlocked:['quiet'],read:['quiet']}));}catch(_){}});
+ const {errors}=await open(page);
+ await page.locator('[data-open-logbook]').first().click();
+ await expect(page.locator('#keys-logbook-cast li')).toHaveCount(8);
+ await expect(page.locator('#keys-logbook-cast strong')).toHaveText(['Your convoy','Captain Isa Ferro','Not met yet','Old Tam','Not met yet','Not met yet','Not met yet','The Hush']);
+ await expect(page.locator('#keys-logbook-cast li').last().locator('svg[data-face="hush"]')).toHaveCount(1);
+ expect(errors).toEqual([]);
 });
 
 test('the story counts what the pilot has done: chapters due are said one after another, in the story\'s order, by whoever tells each, and a broken story on the device starts afresh',async({page})=>{

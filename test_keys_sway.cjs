@@ -4,7 +4,7 @@
 // engines flicker brighter the harder they burn. A jump or a new run turning the ship at once doesn't throw it over, the
 // run waiting holds it still, and the ship it reads is never changed. The ships here are flown by the flight's own rules.
 const test=require('node:test');const assert=require('node:assert/strict');
-const World=require('./static/keys/world.js'),Rules=require('./static/keys/rules.js'),{createSway,turned,SWAY}=require('./static/keys/sway.js');
+const World=require('./static/keys/world.js'),Rules=require('./static/keys/rules.js'),{createSway,turned,shaking,SWAY}=require('./static/keys/sway.js');
 
 const coin=(id,rank,home)=>({id,name:id,rank,price:1,market_cap:1e12/Math.pow(rank,1.7),change_24h:rank%3-1,labels:[],home});
 const snapshot={coins:Array.from({length:12},(_,i)=>coin('coin-'+i,i+1,i===0?null:['glass-verge','starherd-reach','ember-drift'][i%3])),
@@ -142,4 +142,12 @@ test('while the run waits the ship holds exactly as it was, and the ship it read
  const ship={...f.state.ship},before=JSON.stringify(ship);
  sway.step(ship,DT,{hit:true,jumping:false});sway.step(ship,DT,{fresh:true});sway.step(ship,DT,{jumping:true});
  assert.equal(JSON.stringify(ship),before);
+});
+
+// The dive's heat holds while the run is paused but the page's clock goes on, so its shake used to tremble on.
+test('the landing dive shakes the view only while the run goes on; a hit\'s shake is as it was',()=>{
+ assert.ok(shaking(0,1,DT)>.4,'the dive shakes the view');assert.ok(shaking(0,.5,DT)<shaking(0,1,DT),'more the hotter it is');
+ assert.equal(shaking(0,1,0),0,'paused mid-dive, it holds still');
+ assert.equal(shaking(1,1,DT),1,'a hit shakes it harder than the dive');
+ for(const dt of [0,DT])assert.equal(shaking(.7,0,dt),.7,'a hit\'s own shake is left alone');
 });
