@@ -281,9 +281,26 @@ test('the uncharted system is quiet: its shoal of glass rings when struck, and h
  await expect(page.locator('#keys-say')).toHaveText(/^The radio has gone quiet\./);
  await page.clock.runFor(100);now=await view(page);expect(now.scene.shards).toMatchObject({shards:9,ringing:0});
  // Three of the nine are prisms, in the scene's glass and in the state, with no lances fired yet.
- expect(now.fight).toMatchObject({prisms:3,lances:0,recombined:0,splitShards:0});
+ expect(now.fight).toMatchObject({prisms:3,lances:0,recombined:0,splitShards:0});expect(now.scene.lances).toMatchObject({charging:0,firing:0,legs:0});
  await expect(page.locator('#keys-fight')).toHaveText(/^The quiet · 0 of 3 notes heard · 9 shards about$/);
  if(process.env.SHOTS)await page.screenshot({path:`${process.env.SHOTS}/${test.info().project.name}-hush-shoal.png`});
+ // A prism's light lance: its line, two legs of it, is drawn for the whole charge, then its beam as it fires, each with
+ // its sound, and the first says what to do. With reduced motion, as here, the line and the beam each hold one brightness.
+ await page.evaluate(()=>{const r=window.SebKeysView.run.state,f=r.fight,s=r.flight.ship,d=window.SebKeysRules.forward(s.yaw,s.pitch);
+  Object.assign(s,{vx:0,vy:0,vz:0,speed:0});const p=f.bears.find(b=>b.type==='prism');r.safe=r.frost=0;f.lances.length=0;f.nextLance=r.time;
+  for(const b of f.bears){const on=b===p,k=on?60:900+b.id*20;
+   Object.assign(b,{x:s.x+d.x*k,y:s.y+d.y*k+(on?0:400),z:s.z+d.z*k,vx:0,vy:0,vz:0,speed:0,t0:r.time});b.fx=b.x;b.fy=b.y;b.fz=b.z;}});
+ now=await until(page,s=>s.scene.lances.charging===1);expect(now.fight.lances).toBe(1);expect(now.scene.lances).toEqual({charging:1,firing:0,legs:2,glow:.8});expect(now.sound.played.lance).toBe(1);
+ await expect(page.locator('#keys-say')).toHaveText('A prism is charging a light lance. Fly clear of the line before it fires.');
+ if(process.env.SHOTS)await page.screenshot({path:`${process.env.SHOTS}/${test.info().project.name}-hush-lance-charging.png`});
+ await page.clock.runFor(300);expect((await view(page)).scene.lances).toEqual({charging:1,firing:0,legs:2,glow:.8});
+ for(let i=0;i<60&&!now.scene.lances.firing;i++){await page.clock.runFor(50);now=await view(page);}
+ expect(now.scene.lances).toEqual({charging:0,firing:1,legs:2,glow:1.4});expect(now.sound.played.lance).toBe(2);
+ if(process.env.SHOTS)await page.screenshot({path:`${process.env.SHOTS}/${test.info().project.name}-hush-lance-firing.png`});
+ // The ship kept still, so it was caught, at the cost of no shield; the beam gone, nothing of it is drawn.
+ now=await until(page,s=>s.scene.lances.legs===0);expect(now.hush.frost).toBeGreaterThan(0);expect(now.shields).toBe(3);expect(now.scene.lances).toMatchObject({charging:0,firing:0});
+ await expect(page.locator('#keys-say')).toHaveText('A light lance caught the ship. Crystal is growing over the hull. The ship is slowed till it flakes away.');
+ await page.evaluate(()=>{const r=window.SebKeysView.run.state;r.frost=0;});
  // One shard of each note in turn is held dead ahead and struck; the rest are sent far off.
  const strike=note=>page.evaluate(note=>{const r=window.SebKeysView.run.state,f=r.fight,s=r.flight.ship,d=window.SebKeysRules.forward(s.yaw,s.pitch);
   Object.assign(s,{vx:0,vy:0,vz:0,speed:0});
