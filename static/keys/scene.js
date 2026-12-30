@@ -497,6 +497,12 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
   // A new system: the engines' trails start again rather than reaching back across the jump.
   for(const t of trails)t.clear();
  }
+ // The belt's rocks, how far it has turned, and which way its axis points, which never changes as it turns.
+ function beltInfo(){
+  const belt=local&&local.userData.asteroids;if(!belt)return null;
+  const axis=new THREE.Vector3(0,1,0).applyQuaternion(belt.getWorldQuaternion(new THREE.Quaternion()));
+  return {rocks:belt.count,spin:+belt.rotation.y.toFixed(3),axis:axis.toArray().map(v=>+v.toFixed(4))};
+ }
  // Lanes out of the system are brighter, and the chosen one brightest.
  function lanesFrom(index,target){
   const key=index+":"+target;if(key===laneKey)return;laneKey=key;
@@ -1137,12 +1143,6 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
   let best=null,most=28;
   for(const i of options){const p=project(i);if(!p||!p.visible)continue;const d=Math.hypot(p.x-x,p.y-y);if(d<most){most=d;best=i;}}
   return best;
- }
- // The belt's rocks, how far it has turned, and which way its axis points, which never changes as it turns.
- function beltInfo(){
-  const belt=local&&local.userData.asteroids;if(!belt)return null;
-  const axis=new THREE.Vector3(0,1,0).applyQuaternion(belt.getWorldQuaternion(new THREE.Quaternion()));
-  return {rocks:belt.count,spin:+belt.rotation.y.toFixed(3),axis:axis.toArray().map(v=>+v.toFixed(4))};
  }
  function info(){return {quality,bloom:!!post,heart:heart.visible,sky:!!sky,milkyWay:!!milky,reflects:!!scene.environment,ground:onGround?surface.info():null,look:{yaw:+lookAt.yaw.toFixed(3),pitch:+lookAt.pitch.toFixed(3)},deck:onDeck?deckView.info():null,berth:onBerth,carrierPaint:carrierMade?carrierMade.paint:"starherd",carrierHull:"#"+carrierHull.color.getHexString(),air:veil.visible?+veil.material.opacity.toFixed(2):0,trail:trails[0].size,trailLit:trails[0].lit,motes:motesShown,spikes:spikeCount,
   systems:galaxy?galaxy.systems.length:0,lanes:galaxy?galaxy.lanes.length:0,local:localIndex,streaks:streaking,
