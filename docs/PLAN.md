@@ -151,7 +151,7 @@ Seb's:
 2. Under Source, choose "Deploy from a branch".
 3. Pick the `main` branch and the root folder.
 
-The "GitHub Actions" source publishes nothing until a deploy workflow is added, and none has been.
+The "GitHub Actions" source publishes nothing until a deploy workflow is added, and none has been. WhatFlix, the owner's other Pages site, is served the same way: from `main`, the root folder. `.nojekyll` keeps GitHub from running the files through Jekyll.
 
 Steps 2 and 3 (the sky, and its own galaxy) are best merged before Pages goes on. Until then the page still carries
 SEB's header and links, and asks SEB for data it can't reach.

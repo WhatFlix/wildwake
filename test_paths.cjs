@@ -4,7 +4,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const files=dir=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?files(path.join(dir,e.name)):[path.join(dir,e.name)]);
 test('the page and every module name their own files by relative paths',()=>{
- const own=['index.html',...files('static').filter(f=>/\.(js|css|html)$/.test(f))],bad=[];
+ const own=['index.html','battle.html',...files('static').filter(f=>/\.(js|css|html)$/.test(f))],bad=[];
  for(const file of own){
   const text=fs.readFileSync(file,'utf8');
   for(const m of text.matchAll(/(?:src|href)="(\/[^"\/][^"]*)"|from\s*["'](\/[^"']+)["']|import\(\s*["'](\/[^"']+)["']|url\(\s*["']?(\/[^"')]+)/g))
