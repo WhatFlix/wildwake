@@ -848,7 +848,7 @@ function tell(events){
    if(e.mission==="defend")out.push("Bears are gathering round this world: "+e.waves+" waves.");
    else if(e.mission==="battle")out.push("The Hush are down in a valley on "+galaxy.systems[e.system].coin.name+". The Starherd's militia are there, and they're yours to command.");
    else if(e.mission==="shoal")out.push(e.first?"The radio has gone quiet. Shapes of glass are turning towards you, and they ring when your light strikes them. Ring every note you can find: "+e.notes+" of them."
-    :"The radio has gone quiet. A shoal of "+e.shards+": ring a shard, then strike it again while it rings, and it shatters.");
+    :"The radio has gone quiet. A shoal of "+e.shards+": ring a shard, then strike it again while it rings, and it shatters. A prism splits into two shards.");
    else if(e.mission==="bonus")out.push("Bonus defence: one big wave of "+e.bears+" bears.");
    else if(e.mission==="storm")out.push("Storm run: fly through "+e.gates+" gates to the eye in "+e.seconds+" seconds. A rock costs 3 seconds.");
    else if(e.mission==="raid")out.push("Raid: shoot out the mothership's "+e.generators+" generators to bring down its core's shield, then hit the core in its spine. Its turrets fire back, so keep moving.");
@@ -877,7 +877,10 @@ function tell(events){
   else if(e.kind==="note")out.push("You have the frequency their glass can't bear. "+points(e.reward)+". The shoal draws off, and the radio comes back.");
   else if(e.kind==="shatter"&&e.left>0&&(e.left<=3||e.left%4===0))out.push(count(e.left,"shard","shards")+" left.");
   else if(e.kind==="shoaldone")out.push("The shoal is broken: "+points(e.reward)+". The radio comes back, one voice at a time.");
-  else if(e.kind==="frost")out.push("Crystal is growing over the hull. The ship is slowed till it flakes away.");
+  else if(e.kind==="lance"&&e.first)out.push("A prism is charging a light lance. Fly clear of the line before it fires.");
+  else if(e.kind==="hushsplit"&&e.first)out.push("The prism split into two shards. Shatter them both before they join again.");
+  else if(e.kind==="recombined")out.push("Two shards have joined into a prism again.");
+  else if(e.kind==="frost")out.push((e.by==="lance"?"A light lance caught the ship. ":"")+"Crystal is growing over the hull. The ship is slowed till it flakes away.");
   else if(e.kind==="thawed")out.push("The crystal has flaked away.");
   else if(e.kind==="wave")out.push(e.waves===1?"Here they come.":e.wave===1?"Here they come: wave 1 of "+e.waves+".":"Wave "+e.wave+" of "+e.waves+".");
   else if(e.kind==="gate"&&run.state.fight&&run.state.fight.kind==="heart")out.push(e.gate<e.gates?"Light "+e.gate+" of "+e.gates+".":"Light "+e.gate+" of "+e.gates+". Now URSA's heart.");
@@ -1545,7 +1548,7 @@ window.SebKeysView={conversation:()=>conversation?.view()||null,home:()=>homes?h
    fight:f?{kind:f.kind,id:f.id,level:f.level,waves:f.waves,wave:f.wave,bears:f.bears.length,waiting:f.waiting,shield:f.shield,flavour:f.flavour,
     gate:f.gate,gates:f.gates?f.gates.length:undefined,got:f.got,total:f.total,seams:f.seams?f.seams.length:undefined,cracked:f.cracked,lost:f.lost,
     ...(f.convoy?{ships:f.ships.length,through:f.through,raid:f.raid,raids:f.raids,hulls:f.ships.map(s=>s.lost?0:s.hull)}:{}),
-    ...(f.shoal?{first:f.first,heard:f.heard.length,notes:f.notes,shattered:f.shattered,ringing:f.bears.filter(b=>b.ringUntil>r.time).length}:{}),
+    ...(f.shoal?{first:f.first,heard:f.heard.length,notes:f.notes,shattered:f.shattered,ringing:f.bears.filter(b=>b.ringUntil>r.time).length,prisms:f.bears.filter(b=>b.type==="prism").length,lances:f.lances.length,recombined:f.recombined,splitShards:f.splitShards}:{}),
     ...(f.anomalies?{scanned:f.scanned,scans:f.anomalies.map(a=>+(a.scan/Missions.MISSIONS.recon.scan).toFixed(2))}:{}),
     ...(f.targets?{generators:f.generators,down:f.down,turrets:f.turrets,silenced:f.silenced,bolts:f.bolts.length,escape:!!f.escape,
      bay:f.targets.find(t=>t.kind==="bay").down?"shut":"open",core:(t=>({left:t.left,hits:t.hits,down:t.down}))(f.targets.find(t=>t.kind==="core"))}:{}),

@@ -60,7 +60,12 @@ const MISSIONS={
  // A shard that touches the ship grows crystal over it, which slows it for a few seconds; one that darts takes a shield.
  shoal:{name:"The quiet",shards:{first:9,fight:14},notes:3,ring:3.2,stun:.2,chain:16,points:150,heard:100,
   reward:{first:300,fight:600},speed:17,r:1.5,out:[70,95],frost:{seconds:4,slow:.45},
-  round:{calm:5,gather:.9,dart:.8,fast:3.2},split:{every:9,apart:36},orbit:26},
+  round:{calm:5,gather:.9,dart:.8,fast:3.2},split:{every:9,apart:36},orbit:26,
+ // Prisms: bigger glass, some of the shoal's pieces. Once the note is known a prism broken splits into two shards, which
+ // drift back into one after a while unless they're shattered, so a shoal to break counts each prism as two of its shards.
+ // One prism at a time fires a light lance: its line shows while it charges, and never moves.
+ prisms:3,prism:{r:2,speed:14,orbit:36,apart:14},recombine:{after:8,snap:4},
+ lance:{first:3,every:4,charge:1.5,fire:.35,range:120,bend:14,hit:2.5,reach:140}},
  // The battle for the valley (docs/BATTLES.md, "A world won or lost"): once the Hush's shoal over the quietened system is
  // dealt with, they're found to have landed, and the world offers a battle on its surface (static/keys/battle.js). Won,
  // the world is held, for the reward; lost, the Hush hold it, and it offers the battle again, this run and after.

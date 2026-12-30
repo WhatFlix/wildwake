@@ -757,12 +757,14 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
   let n=0,g=0,ringing=0,gathering=0;
   for(const b of list.slice(0,MAX_SHARDS)){
    shardAxis.set(b.axis.x,b.axis.y,b.axis.z).normalize();shardTurn.setFromAxisAngle(shardAxis,still?b.id:t*.6+b.id);
-   shardAt.compose(shardPos.set(b.x,b.y,b.z),shardTurn,shardSize.setScalar(b.r));shardSet.setMatrixAt(n++,shardAt);
+   // A prism is stouter than a shard, so the two can be told apart.
+   const wide=b.type==="prism"?1.6:1;
+   shardAt.compose(shardPos.set(b.x,b.y,b.z),shardTurn,shardSize.set(b.r*wide,b.r,b.r*wide));shardSet.setMatrixAt(n++,shardAt);
    const rings=b.ringUntil>game.time,glows=rings||b.rearing;if(rings)ringing++;else if(b.rearing)gathering++;
    if(glows){
     // The glow swells and settles as the note dies away.
     const left=rings?Math.min(1,(b.ringUntil-game.time)/1.2):1;
-    shardAt.compose(shardPos,shardTurn,shardSize.setScalar(b.r*(1.25+.25*left)));shardGlow.setMatrixAt(g,shardAt);
+    shardAt.compose(shardPos,shardTurn,shardSize.set(b.r*wide,b.r,b.r*wide).multiplyScalar(1.25+.25*left));shardGlow.setMatrixAt(g,shardAt);
     shardGlow.setColorAt(g++,shardTint.copy(rings?NOTE_COLOURS[b.note%3]:DART_COLOUR).multiplyScalar(.5+.9*left));
    }
   }
@@ -770,12 +772,37 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
   if(shardGlow.instanceColor)shardGlow.instanceColor.needsUpdate=true;
   shardsShown={shards:n,ringing,gathering};
  }
+ // A prism's light lance (static/keys/fight.js): two straight legs, from the prism to its bend and on from there. While
+ // it charges its path is a thin line that brightens towards the moment it fires; firing, it's a broad white beam that
+ // fades. With reduced motion each is one steady brightness, so nothing flashes. The legs are made once and moved.
+ const MAX_LEGS=4,LANCE_WARN=new THREE.Color("#ff9ad8"),LANCE_FIRE=new THREE.Color("#f4fbff"),lancesShown={charging:0,firing:0,legs:0,glow:0};
+ const lanceSet=new THREE.InstancedMesh(new THREE.CylinderGeometry(1,1,1,8,1,true).rotateX(Math.PI/2),
+  new THREE.MeshBasicMaterial({transparent:true,opacity:.9,depthWrite:false,blending:THREE.AdditiveBlending}),MAX_LEGS);
+ lanceSet.count=0;lanceSet.visible=false;lanceSet.frustumCulled=false;lanceSet.setColorAt(0,LANCE_WARN);scene.add(lanceSet);
+ function lanceLeg(n,a,b,wide){
+  shardPos.set(b.x-a.x,b.y-a.y,b.z-a.z);const long=shardPos.length()||1;shardTurn.setFromUnitVectors(Z,shardPos.divideScalar(long));
+  shardAt.compose(shardPos.set((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2),shardTurn,shardSize.set(wide,wide,long));
+  lanceSet.setMatrixAt(n,shardAt);lanceSet.setColorAt(n,shardTint);
+ }
+ function lances(game,list){
+  let n=0;lancesShown.charging=lancesShown.firing=0;
+  if(list)for(const l of list){
+   if(n+2>MAX_LEGS)break;
+   const fires=l.phase==="fire",k=Math.max(0,Math.min(1,fires?(l.until-game.time)/(l.until-l.fires):(game.time-l.at)/(l.fires-l.at)));
+   if(fires)lancesShown.firing++;else lancesShown.charging++;
+   lancesShown.glow=still?(fires?1.4:.8):fires?.6+1.8*k:.5+.7*k;shardTint.copy(fires?LANCE_FIRE:LANCE_WARN).multiplyScalar(lancesShown.glow);
+   const wide=fires?.6:.2;lanceLeg(n++,l.from,l.bend,wide);lanceLeg(n++,l.bend,l.to,wide);
+  }
+  lanceSet.count=lancesShown.legs=n;lanceSet.visible=n>0;
+  if(n){lanceSet.instanceMatrix.needsUpdate=true;lanceSet.instanceColor.needsUpdate=true;}
+ }
  let bearKinds={grizzly:0,panda:0,polar:0,ursa:0,rings:0},worldHit=0,lastShield=null,counts={bears:0,bulls:0,herd:0,lasers:0,sparks:0,bursts:0,gates:0,eye:false,rocks:0,pods:0};
  function fight(game,t){
   const f=game.fight,ship=game.flight.ship;
   // Each bear in its type's coat; a Grizzly rearing up looms a little larger. A Polar out of phase wears its ring.
-  const all=f?f.bears:[],glass=all.filter(b=>b.type==="shard");shards(game,glass,t);
-  const shown=all.filter(b=>b.type!=="shard").slice(0,MAX_BEARS),placed={bear:[],grizzly:[],panda:[],polar:[],ursa:[]},ringed=[];
+  // The Hush glass is drawn as glass: shards and the tougher prisms alike, a prism scaled by its own greater radius.
+  const all=f?f.bears:[],glass=all.filter(b=>b.type==="shard"||b.type==="prism");shards(game,glass,t);lances(game,f&&f.lances);
+  const shown=all.filter(b=>b.type!=="shard"&&b.type!=="prism").slice(0,MAX_BEARS),placed={bear:[],grizzly:[],panda:[],polar:[],ursa:[]},ringed=[];
   for(const b of shown){const m=facing(b,ship,b.r*(b.rearing?1.2:1),still?0:Math.sin(b.wobble)*.25);placed[setOf(b)].push(m);if(b.phased)ringed.push(m);}
   bearSet.place(placed.bear);for(const k of Object.keys(typeSets))typeSets[k].place(placed[k]);ringSet.place(ringed);
   bearKinds={grizzly:placed.grizzly.length,panda:placed.panda.length,polar:placed.polar.length,ursa:placed.ursa.length,rings:ringed.length};
@@ -1143,7 +1170,7 @@ export function createScene(canvas,{still=false,phone=false,quality:asked=null}=
  function info(){return {quality,bloom:!!post,heart:heart.visible,sky:!!sky,milkyWay:!!milky,reflects:!!scene.environment,ground:onGround?surface.info():null,look:{yaw:+lookAt.yaw.toFixed(3),pitch:+lookAt.pitch.toFixed(3)},deck:onDeck?deckView.info():null,berth:onBerth,carrierPaint:carrierMade?carrierMade.paint:"starherd",carrierHull:"#"+carrierHull.color.getHexString(),air:veil.visible?+veil.material.opacity.toFixed(2):0,reentry:{heat:+diveShown.toFixed(2),shown:reentryGlow.visible},trail:trails[0].size,trailLit:trails[0].lit,motes:motesShown,spikes:spikeCount,
   systems:galaxy?galaxy.systems.length:0,lanes:galaxy?galaxy.lanes.length:0,local:localIndex,streaks:streaking,
   halos:haloCount,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,fov:Math.round(camera.fov),...counts,worldShield:worldShield.visible,shipShield:shipShield.visible,
-  shards:shardsShown,
+  shards:shardsShown,lances:{...lancesShown},
   dust:!!(local&&local.userData.dust),rings:!!(local&&local.userData.rings),moons:local?local.userData.moons.length:0,world:local?local.userData.worldInfo:null,
   star:local?{boiling:!!local.userData.starMat,colour:"#"+starColour.getHexString()}:null,damage:damageShown,
   view,cockpit:view==="cockpit"?{...cockpit.info(),mask:cockpit.maskOnce(camera)}:null,ship:ship.visible,design:body.userData.design,fitted:[...(body.userData.fitted||[])],engines:body.userData.nozzles.length,
