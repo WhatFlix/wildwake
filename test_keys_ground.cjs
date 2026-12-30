@@ -675,10 +675,19 @@ test('a wide beam, for 20 seconds, reaches round further from where the pilot fa
  const late=bearNear(run,8,PROWL.cone+.15);steps(run,1.5,{fire:true},1/60);assert.equal(late.turned,false,'the plain beam doesn\'t reach round so far');
 });
 
-test('a long beam, for 20 seconds, reaches a bear 20 metres off; the plain beam doesn\'t',()=>{
- const reaches=(wide,dist)=>{const run=landedWith('long'),f=run.state.fight;if(wide)pickUp(run,'long');else before(f,cellOf(f,'long'),4,Math.PI);
-  const b=bearNear(run,dist);run.state.fight.pack.next=Infinity;steps(run,1.2,{fire:true},1/60);return b.turned;};
- assert.equal(reaches(true,17),true);assert.equal(reaches(false,83),false);
+test('a long beam, for 20 seconds, reaches a bear 17 metres off; the plain beam doesn\'t, and leaves it to the sidearm',()=>{
+ // The sidearm reaches further than either beam, so what counts is which of them turned the bear: a turn by the sidearm
+ // says so, and one by the beam names nothing (static/keys/fight.js, calf). The sidearm holds its fire
+ // while the beam has a bear to work on, so before a turn by the beam it hasn't shot.
+ const turns=(long,dist)=>{const run=landedWith('long'),f=run.state.fight;if(long)pickUp(run,'long');else before(f,cellOf(f,'long'),4,Math.PI);
+  const b=bearNear(run,dist);f.pack.next=Infinity;const events=steps(run,1.2,{fire:true},1/60),bulls=events.filter(e=>e.kind==='bull');
+  assert.equal(b.turned,true);assert.equal(bulls.length,1);
+  return {by:bulls[0].by||'beam',shots:events.slice(0,events.indexOf(bulls[0])).some(e=>e.kind==='shot')};};
+ assert.ok(17>Ground.BEAM.reach&&17<CELL.long.reach,'between the two beams\' reaches');
+ assert.deepEqual(turns(true,17),{by:'beam',shots:false});
+ assert.deepEqual(turns(false,17),{by:'sidearm',shots:true});
+ // Close by, the plain beam does the turning itself.
+ assert.deepEqual(turns(false,5),{by:'beam',shots:false});
 });
 
 test('a pulse, with Fire held and bears within 10 metres, turns them all into bulls at once, for 50 points each; with none near it waits; one only',()=>{
