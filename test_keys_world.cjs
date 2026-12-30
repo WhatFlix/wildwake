@@ -209,7 +209,7 @@ test('a kept snapshot is used only if a galaxy can be built from it and it says 
 });
 
 test('the galaxy, the flight, the ship\'s sway, the missions, the ground, the fight, the drawing, the cockpit, the valley, the maps and the sound read and send nothing',()=>{
- for(const file of ['static/keys/world.js','static/keys/rules.js','static/keys/sway.js','static/keys/missions.js','static/keys/ground.js','static/keys/places.js','static/keys/deck.js','static/keys/hangar_bay.js','static/keys/carrier.js','static/keys/carrier_page.js','static/keys/fight.js','static/keys/look.js','static/keys/scene.js','static/keys/reentry.js','static/keys/cockpit.js','static/keys/surface.js','static/keys/map.js','static/keys/sound.js']){
+ for(const file of ['static/keys/world.js','static/keys/rules.js','static/keys/sway.js','static/keys/missions.js','static/keys/ground.js','static/keys/foes.js','static/keys/places.js','static/keys/deck.js','static/keys/hangar_bay.js','static/keys/carrier.js','static/keys/carrier_page.js','static/keys/fight.js','static/keys/look.js','static/keys/scene.js','static/keys/reentry.js','static/keys/cockpit.js','static/keys/surface.js','static/keys/map.js','static/keys/sound.js']){
   const source=fs.readFileSync(file,'utf8');
   for(const call of ['fetch(','XMLHttpRequest','sendBeacon','WebSocket','EventSource','localStorage','/api/'])assert.ok(!source.includes(call),file+': '+call);
  }

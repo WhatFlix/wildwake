@@ -659,13 +659,14 @@ function cutterOn(w,caches,bears=[],beam=BEAM){
 // The cutter held on a cache or a bear: the time it's been held carries over from step to step, so a cache opens after
 // the same second, and a bear turns after the same moment, at any frame rate. Returns what it opened or turned and how
 // far into the step, or null.
-function cut(w,caches,input,dt,bears=[],beam=BEAM){
+// pace, if given, says how fast the beam works on a bear, as a share of its usual pace (static/keys/foes.js).
+function cut(w,caches,input,dt,bears=[],beam=BEAM,pace=null){
  const c=input.fire?cutterOn(w,caches,bears,beam):null;
  if(!c){w.cut=null;return null;}
- const before=w.cut&&w.cut.id===c.id?w.cut.held:0,need=c.bear?beam.hold:CUT.time;
- w.cut={id:c.id,held:before+dt};
+ const before=w.cut&&w.cut.id===c.id?w.cut.held:0,need=c.bear?beam.hold:CUT.time,k=c.bear&&pace?pace(c,w):1;
+ w.cut={id:c.id,held:before+dt*k};
  if(w.cut.held<need)return null;
- w.cut=null;return {cache:c,after:Math.max(0,need-before)};
+ w.cut=null;return {cache:c,after:Math.max(0,need-before)/k};
 }
 
 // A bear on foot coming in: from somewhere round the pilot, this far off or a little further, but inside the valley's
@@ -700,8 +701,8 @@ function against(v,pad,b,ux,uz){
 // speed towards where the pilot was as the step began, and stops just inside its reach rather than walking into them.
 // The ship and the big rocks push it out, and it never climbs onto a rock. Up against one with the pilot beyond it, it
 // goes round along its edge, the way nearer the pilot, or its own way if neither is, and keeps going that way till it's
-// clear, so it never stands stuck against the ship or a rock.
-function prowl(v,pad,b,to,dt,speed){
+// clear, so it never stands stuck against the ship or a rock. One holding off (static/keys/foes.js) stops further away.
+function prowl(v,pad,b,to,dt,speed,stop=PROWL.reach*.6){
  dt=Math.max(0,Math.min(.05,dt));
  let nx=b.x,nz=b.z;
  if(b.dazed>0){
@@ -710,7 +711,7 @@ function prowl(v,pad,b,to,dt,speed){
   const k=6,e=Math.exp(-k*dt);nx+=b.vx*(1-e)/k;nz+=b.vz*(1-e)/k;b.vx*=e;b.vz*=e;b.flinch=Math.max(0,b.flinch-dt);b.round=0;
   if(b.flinch<=0){b.vx=0;b.vz=0;}
  }else{
-  const dx=to.x-b.x,dz=to.z-b.z,d=Math.hypot(dx,dz),go=Math.min(speed*dt,Math.max(0,d-PROWL.reach*.6));
+  const dx=to.x-b.x,dz=to.z-b.z,d=Math.hypot(dx,dz),go=Math.min(speed*dt,Math.max(0,d-stop));
   if(d>1e-6){
    let ux=dx/d,uz=dz/d;const n=against(v,pad,b,ux,uz);
    if(n){if(!b.round){const t=-n.z*ux+n.x*uz;b.round=Math.abs(t)>.05?Math.sign(t):(b.side||1);}ux=-n.z*b.round;uz=n.x*b.round;}
@@ -719,6 +720,17 @@ function prowl(v,pad,b,to,dt,speed){
   }
   b.bound+=go/1.4;
  }
+ settle(v,pad,b,nx,nz);
+}
+// A bear going this far one way, round the ship or a big rock in it as above.
+function stride(v,pad,b,ux,uz,go){
+ const n=against(v,pad,b,ux,uz);
+ if(n){if(!b.round){const t=-n.z*ux+n.x*uz;b.round=Math.abs(t)>.05?Math.sign(t):(b.side||1);}ux=-n.z*b.round;uz=n.x*b.round;}
+ else b.round=0;
+ b.yaw=Math.atan2(ux,-uz);b.bound+=go/1.4;settle(v,pad,b,b.x+ux*go,b.z+uz*go);
+}
+// Put a bear where a step takes it, pushed out of the ship, the big rocks and the city, on the ground.
+function settle(v,pad,b,nx,nz){
  const push=(cx,cz,r)=>{const ox=nx-cx,oz=nz-cz,d=Math.hypot(ox,oz),most=r+PROWL.r;if(d>=most)return;
   const ux=d>1e-6?ox/d:1,uz=d>1e-6?oz/d:0;nx=cx+ux*most;nz=cz+uz*most;};
  {const near=hullPoint(pad,nx,nz);push(near.x,near.z,pad.hull.r);}
@@ -766,7 +778,7 @@ function within(was,w,x,z,most){
 function boards(pad,w,was){return w.away?within(was,w,was.x+wrap(pad.hatch.x-was.x),was.z+wrap(pad.hatch.z-was.z),PAD.board):null;}
 
 const api={WILD,wildIn,amble,CALL,padAt,callSpot,levelUnder,valleyOf,height,blocksOf,pushOut,valleyHeight,openHeight,passesOf,inPass,wrap,toward,apart,OPEN,groundAt,slope,padOf,siteOf,gapAt,cachesIn,buriedIn,cellsIn,takes,weatherOf,gustAt,strikeAt,walker,walk,cutterOn,cut,gap,hullPoint,within,boards,forward,eye,fbm,
- prowler,prowl,swipes,thrown,flinch,tier,crateIn,opens,strikes,SHOT,CRATE,VALLEY,ROCK,WALK,CUT,CACHE,SITE,PAD,WEATHER,BURIED,PROWL,BEAM,CELL,CELLS};
+ prowler,prowl,stride,swipes,thrown,flinch,tier,crateIn,opens,strikes,SHOT,CRATE,VALLEY,ROCK,WALK,CUT,CACHE,SITE,PAD,WEATHER,BURIED,PROWL,BEAM,CELL,CELLS};
 if(typeof module!=="undefined")module.exports=api;
 root.SebKeysGround=api;
 })(typeof window!=="undefined"?window:globalThis);

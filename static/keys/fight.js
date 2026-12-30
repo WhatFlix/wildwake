@@ -45,6 +45,7 @@ const Deck=typeof module!=="undefined"?require("./deck.js"):root.SebKeysDeck;
 const Rover=typeof module!=="undefined"?require("./rover.js"):root.SebKeysRover;
 const Mine=typeof module!=="undefined"?require("./mine.js"):root.SebKeysMine;
 const Places=typeof module!=="undefined"?require("./places.js"):root.SebKeysPlaces;
+const Foes=typeof module!=="undefined"?require("./foes.js"):root.SebKeysFoes;
 const M=Missions.MISSIONS;
 const TAU=Math.PI*2;
 // Bearfall's points in the galaxy's units: a long shot has flown at least 70 units. A defended world is worth 250 for
@@ -229,7 +230,7 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
  const W=Armoury.shots(Armoury.flying(weapon,made));
  const r={flight:flight.state,seed:seed>>>0,score:0,turned:0,combo:1,lastHit:null,shields:SHIP.shields,safe:0,cooldown:0,
   over:false,time:0,decided:{},done:{},bonus:{},offers:[],salvage:{parts:0,paint:0},missions:0,fight:null,
-  lasers:[],bulls:[],met:[],sparks:[],pops:[],events:[],next:1,weapon:Armoury.tidy(weapon),queued:[],haul:tidyHaul(haul),outposts:tidyOutposts(outposts),tiers:tidyTiers(tiers),visits:tidyVisits(visits),places:tidyPlaces(places),
+  lasers:[],bulls:[],met:[],metAfoot:[],sparks:[],pops:[],events:[],next:1,weapon:Armoury.tidy(weapon),queued:[],haul:tidyHaul(haul),outposts:tidyOutposts(outposts),tiers:tidyTiers(tiers),visits:tidyVisits(visits),places:tidyPlaces(places),
   // The clock when the run began (ms), for when a vein or a wreck gives again; the run's own time counts on from it.
   began:typeof now==="number"&&Number.isFinite(now)?now:0,
   kit:tidyKit(sidearm,frames),fitted:fit,stormLanding:Parts.allows(fit,"storm_landing",slots),podReach:fx.podReach,safeFor:fx.safe||SHIP.safe,
@@ -395,7 +396,7 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
    const valley=Ground.valleyOf(sys),caches=Ground.cachesIn(valley,own^0x27d4eb2f,M.land.caches[level]);
    Object.assign(f,{phase:"beacon",beacon:Missions.beacon(sys),valley,pad:Ground.padOf(valley),caches,found:0,total:caches.length,
     walker:null,since:r.time,touched:false,buried:Ground.buriedIn(valley,own^0x7feb352d,caches),weather:Ground.weatherOf(own^0x5bd1e995,level),
-    strikes:[],strikeCount:0,nextStrike:null,pack:{rand:World.random((own^0x2c1b3c6d)>>>0),next:null,come:0,bears:[],bulls:[]}});
+    strikes:[],strikeCount:0,nextStrike:null,pack:Foes.packOf(World.random((own^0x2c1b3c6d)>>>0),World.hash("groups:"+own),Ground.tier(level))});
    f.cells=Ground.cellsIn(valley,(own^0x632be59b)>>>0,level,caches,f.buried);f.perks={wide:0,long:0,pulse:0,guard:false};
    f.site=Ground.siteOf(valley);f.outpost=r.outposts.includes(sys.id);
    const had=Object.prototype.hasOwnProperty.call(r.tiers,sys.id)?r.tiers[sys.id]:null;f.tiers={mine:!!(had&&had.mine),dome:!!(had&&had.dome),drill:!!(had&&had.drill),bay:!!(had&&had.bay),stock:had?had.stock:0};
@@ -501,19 +502,14 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
   }
   return falls;
  }
- // Bears on foot in a step. While fewer than the storm level allows are about, and not all have come, the next comes
- // once it's due. Each bounds towards the pilot, or slides on from its throw. Returns each bear that comes within reach
- // of the pilot in the step, and where along the step it does, before the pilot is back aboard.
- // At a friend's outpost each comes in round it and heads for it instead, still swiping a pilot in its way. Each that
- // reaches it in the step is returned too, with the moment it does, so a bear turned before that moment is turned and
- // one turned after it has got through, whatever the frame rate (Codex on #461).
+ // How many bears a landing has in all: its groups' (static/keys/foes.js), or at a friend's outpost one after another.
+ const bearsAll=f=>f.defence?Ground.PROWL.all[Ground.tier(f.level)]:f.pack.total;
+ // Bears on foot in a step. Returns each bear that comes within reach of the pilot in the step, and where along the step
+ // it does, before the pilot is back aboard; the ice that comes down in it; and what the bears do, to be said, each with
+ // its moment.
  function prowling(f,w,was,t0,dt,boards){
-  const P=Ground.PROWL,k=Ground.tier(f.level),pack=f.pack,near=[],through=[],d=f.defence,aim=d?f.site:was;
-  // Bears woken in the open country (below) come besides the valley's own, never in their places.
-  if(pack.come<P.all[k]&&pack.bears.filter(b=>!b.wild).length<P.most[k]&&r.time>=pack.next){
-   pack.bears.push(Ground.prowler(f.valley,f.pad,aim,pack.rand,++pack.come));pack.next=r.time+P.every[k];
-   r.events.push({kind:"prowler",first:pack.come===1,left:P.all[k]-pack.come,...(d?{visit:f.visit.pilot}:{})});
-  }
+  if(f.defence)return besieging(f,w,was,t0,dt,boards);
+  const P=Ground.PROWL,pack=f.pack,near=[],ice=[],said=[];
   // The wild bears amble about where they lie till one sees the pilot; then it comes for them as any bear on foot does,
   // from the nearest way round the wrap.
   if(f.wild&&f.wild.length){
@@ -526,19 +522,98 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
     }
    }
   }
-  for(const b of [...pack.bears]){
-   const bw={x:b.x,y:b.y,z:b.z},dazed=b.dazed>0;Ground.prowl(f.valley,f.pad,b,aim,dt,P.speed[k]);
-   const gets=d&&!dazed?Ground.within(bw,b,f.site.x,f.site.z,f.site.r+P.r):null,gone=gets===null?Infinity:t0+gets*dt;
-   if(gets!==null)through.push({at:gone,b});
-   const t=dazed?null:Ground.swipes(b,was,bw,w),at=t===null?null:t0+t*dt;
-   if(at!==null&&at<gone&&(boards===null||at<boards))near.push({at,b});
-  }
+  hunting(f,w,was,t0,dt,boards,near,ice,said);
+  running(f,dt);
+  return {near,through:[],ice,said};
+ }
+ // The bulls run off, till they're gone.
+ function running(f,dt){
+  const P=Ground.PROWL,pack=f.pack;
   for(const u of pack.bulls){
    const go=P.run*Math.max(0,Math.min(dt,u.life));u.x+=Math.sin(u.yaw)*go;u.z-=Math.cos(u.yaw)*go;u.life-=dt;
    u.y=Ground.height(f.valley,u.x,u.z);
   }
-  pack.bulls=pack.bulls.filter(u=>u.life>0);
-  return {near,through};
+  if(pack.bulls.some(u=>u.life<=0))pack.bulls=pack.bulls.filter(u=>u.life>0);
+ }
+ // The bears that come for the pilot (static/keys/foes.js), through a step. They decide what to do on a clock of their own,
+ // so the step is played in parts: up to each beat of it (there are Foes.BEATS to a tick) and each moment another bear
+ // comes in, with the pilot where they are at that moment. So one long step plays out as short ones would.
+ const paw={x:0,y:0,z:0},herePilot={x:0,y:0,z:0},nextPilot={x:0,y:0,z:0};
+ function hunting(f,w,was,t0,dt,boards,near,ice,said){
+  const pack=f.pack,k=Ground.tier(f.level),end=t0+dt,T=Foes.TICK/Foes.BEATS;
+  if(pack.from===null)pack.from=t0;
+  // Time spent off the ground, if any, isn't caught up on.
+  if(pack.from+pack.beats*T<t0-T*1.5)pack.beats=Math.floor((t0-pack.from)/T);
+  const place=(at,out)=>{const u=dt>0?Math.max(0,Math.min(1,(at-t0)/dt)):1;out.x=was.x+(w.x-was.x)*u;out.y=was.y+(w.y-was.y)*u;out.z=was.z+(w.z-was.z)*u;return out;};
+  const vx=dt>0?(w.x-was.x)/dt:0,vz=dt>0?(w.z-was.z)/dt:0;
+  const room=()=>{let n=0;for(const b of pack.bears)if(!b.wild)n++;return n<Foes.SQUAD.most[k];};
+  let from=t0;place(from,herePilot);
+  for(;;){
+   while(pack.come<pack.total&&pack.group<pack.plan.length&&from>=pack.next-1e-9&&room())comes(f,herePilot,k,from,said);
+   const due=pack.from+(pack.beats+1)*T,beat=due<=end+1e-9;let to=beat?Math.max(from,Math.min(end,due)):end,arrival=false;
+   if(pack.come<pack.total&&pack.next>from+1e-9&&pack.next<to-1e-9&&room()){to=pack.next;arrival=true;}
+   place(to,nextPilot);
+   if(to>from)for(const b of pack.bears){
+    paw.x=b.x;paw.y=b.y;paw.z=b.z;const dazed=b.dazed>0;Foes.move(f.valley,f.pad,pack,b,herePilot,to-from,k);
+    const t=dazed?null:Ground.swipes(b,herePilot,paw,nextPilot),at=t===null?null:from+t*(to-from);
+    if(at!==null&&(boards===null||at<boards)&&!near.some(h=>h.b===b)&&Foes.swipes(pack,b,nextPilot,k))near.push({at,b,x:paw.x+(b.x-paw.x)*t,z:paw.z+(b.z-paw.z)*t,from:place(at,{})});
+   }
+   from=to;const p=herePilot;p.x=nextPilot.x;p.y=nextPilot.y;p.z=nextPilot.z;
+   if(beat&&!arrival&&++pack.beats%Foes.BEATS===0){pack.ticks++;const n=said.length;Foes.think(f.valley,f.pad,pack,herePilot,vx,vz,k,from,said);for(let i=n;i<said.length;i++)said[i]={at:from,e:said[i]};}
+   if(from>=end-1e-12&&pack.from+(pack.beats+1)*T>end+1e-9)break;
+  }
+  // Ice coming down in the step: on the pilot, if they're still in its ring then and near the ground.
+  for(const l of pack.lobs){
+   if(l.struck||l.at>end+1e-9)continue;l.struck=true;const at=Math.min(l.at,end),p=place(at,nextPilot);
+   ice.push({at,ice:true,l,near:(boards===null||at<boards)&&Math.hypot(p.x-l.x,p.z-l.z)<l.r&&p.y-l.y<Foes.POLAR.high,hit:false});
+  }
+  if(pack.lobs.some(l=>l.struck&&end-l.at>1))pack.lobs=pack.lobs.filter(l=>!l.struck||end-l.at<=1);
+ }
+ // A bear thrown back by a swipe, from where it was at the moment it swiped, sliding on through the rest of the step.
+ function flung(f,h){
+  const b=h.b,w=f.walker;if(!h.from){Ground.thrown(b,w);return;}
+  b.x=h.x;b.z=h.z;Ground.thrown(b,h.from);Ground.prowl(f.valley,f.pad,b,w,r.time-h.at,0);
+ }
+ // The next bear comes in: a group is said as its first does, with any type in it the pilot hasn't met on foot in this run.
+ function comes(f,p,k,at,said){
+  const pack=f.pack,S=Foes.SQUAD,i=pack.group,plan=pack.plan[i],start=pack.out===0,b=Foes.arrives(f.valley,f.pad,pack,p,k);
+  const say=e=>said.push({at,e});say({kind:"prowler",first:pack.come===1,left:pack.total-pack.come,...(b.type?{type:b.type}:{})});
+  if(start){
+   if(plan.length>1)say({kind:"group",number:i+1,of:pack.plan.length,bears:plan.length,types:plan.filter(t=>t!=="bear")});
+   for(const type of plan)if(type!=="bear"&&!r.metAfoot.includes(type)){r.metAfoot.push(type);say({kind:"newfoe",type});}
+  }
+  if(++pack.out>=plan.length){pack.group++;pack.out=0;pack.next=at+S.patience;}else pack.next=at+S.gap[k];
+ }
+ // A bear of a group turned. The whole of it turned, there's a lull before the next, and a few points for a group of two
+ // or more.
+ function thinned(f,b,at){
+  const pack=f.pack,S=Foes.SQUAD,q=pack.squads&&b.squad!==undefined?pack.squads[b.squad]:null;if(!q||--q.left>0)return;
+  const points=q.size>1?S.points:0,last=pack.squads.every(o=>o.left===0);
+  if(points){r.score+=points;r.pops.push({x:b.x,y:b.y+3.2,z:b.z,points,long:false,life:SCORE.pop});}
+  if(q.size>1)r.events.push({kind:"cleared",bears:q.size,points,score:r.score,last});
+  // (Put off for good, as the tests do, stays put off.)
+  if(!last&&pack.out===0&&Number.isFinite(pack.next)&&pack.squads.every((o,i)=>i>=pack.group||o.left===0))pack.next=Math.min(pack.next,at+S.lull[Ground.tier(f.level)]);
+ }
+ // At a friend's outpost, bears on foot in a step. While fewer than the storm level allows are about, and not all have
+ // come, the next comes once it's due. Each comes in round the outpost and heads for it instead of the pilot, or slides on
+ // from its throw, still swiping a pilot in its way. Each that
+ // reaches it in the step is returned too, with the moment it does, so a bear turned before that moment is turned and
+ // one turned after it has got through, whatever the frame rate (Codex on #461).
+ function besieging(f,w,was,t0,dt,boards){
+  const P=Ground.PROWL,k=Ground.tier(f.level),pack=f.pack,near=[],through=[],aim=f.site;
+  if(pack.come<P.all[k]&&pack.bears.length<P.most[k]&&r.time>=pack.next){
+   pack.bears.push(Ground.prowler(f.valley,f.pad,aim,pack.rand,++pack.come));pack.next=r.time+P.every[k];
+   r.events.push({kind:"prowler",first:pack.come===1,left:P.all[k]-pack.come,visit:f.visit.pilot});
+  }
+  for(const b of [...pack.bears]){
+   const bw={x:b.x,y:b.y,z:b.z},dazed=b.dazed>0;Ground.prowl(f.valley,f.pad,b,aim,dt,P.speed[k]);
+   const gets=dazed?null:Ground.within(bw,b,f.site.x,f.site.z,f.site.r+P.r),gone=gets===null?Infinity:t0+gets*dt;
+   if(gets!==null)through.push({at:gone,b});
+   const t=dazed?null:Ground.swipes(b,was,bw,w),at=t===null?null:t0+t*dt;
+   if(at!==null&&at<gone&&(boards===null||at<boards))near.push({at,b});
+  }
+  running(f,dt);
+  return {near,through,ice:[],said:[]};
  }
  // When along a step the first bear at a friend's outpost would get through, as prowling moves it, or null.
  function firstThrough(f,dt){
@@ -565,7 +640,8 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
   r.score+=P.points;r.turned++;r.pops.push({x:b.x,y:b.y+2.2,z:b.z,points:P.points,long:false,life:SCORE.pop});
   r.events.push({kind:"bull",ground:true,score:r.score,points:P.points,combo:1,long:false,
    // Still to turn: those about, those still to come and the wild ones still lying out in the open country.
-   left:pack.bears.length+P.all[Ground.tier(f.level)]-pack.come+(f.wild?f.wild.length:0),...(by?{by}:{})});
+   left:pack.bears.length+bearsAll(f)-pack.come+(f.wild?f.wild.length:0),...(by?{by}:{}),...(b.type?{type:b.type}:{})});
+  thinned(f,b,at);
  }
  // A friend's outpost held: every bear has come and none is left. Turned without one getting through scores a bonus.
  function held(f){
@@ -584,7 +660,7 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
  function aboard(f,at){
   // Climbing aboard with a load still in the rover's bed, away from the ship, leaves the load on the world.
   if(f.rover&&f.rover.bed>0)r.events.push({kind:"unloaded",world:f.id,got:0,left:f.rover.bed});
-  f.phase="up";f.since=at;f.walker.cut=null;if(f.rover&&f.rover.phase!=="stowed")f.rover=Rover.stowed(f.pad,f.rover.kit);f.strikes=[];f.pack.bears=[];f.gun.bolts=[];f.gun.queue=[];r.events.push({kind:"aboard",found:f.found,total:f.total});}
+  f.phase="up";f.since=at;f.walker.cut=null;if(f.rover&&f.rover.phase!=="stowed")f.rover=Rover.stowed(f.pad,f.rover.kit);f.strikes=[];f.pack.bears=[];f.pack.lobs=[];f.gun.bolts=[];f.gun.queue=[];r.events.push({kind:"aboard",found:f.found,total:f.total});}
  // The cutter's beam as the cells picked up make it at a moment: the wide beam reaches round further and turns a bear
  // faster, the long beam reaches further, each till it runs down.
  function beamOf(f,t){
@@ -679,7 +755,7 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
  // turned by one (or by the beam or a pulse, given in gone with when) is passed through by the bolts after it, so one
  // long step plays out as short ones would. Returns the hits, soonest first, and when each bear turned by them turns.
  function shooting(f,w,t0,dt,firing,until,gone){
-  const g=f.gun,t=inHand(f),s=Kit.shots(t),end=t0+dt,stop=Math.min(end,until),need=Kit.BASE.hits;
+  const g=f.gun,t=inHand(f),s=Kit.shots(t),end=t0+dt,stop=Math.min(end,until),most=Kit.BASE.hits;
   // Recoil builds with each volley and settles at a steady pace, the same at any frame rate: a short kick up and back.
   g.recoil=Math.max(0,(g.recoil||0))*Math.exp(-dt*RECOIL.settle);
   if(firing){
@@ -700,8 +776,11 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
   const hits=[],count=new Map(),turned=new Map();
   for(;;){
    let next=null;for(const l of flights)if(l.hit&&!l.done&&(!next||l.hit.at<next.hit.at))next=l;
-   if(!next)break;next.done=true;const {bear,at}=next.hit,n=(count.get(bear)??(bear.hits||0))+1;count.set(bear,n);
-   hits.push({bear,at,dx:next.b.dx,dz:next.b.dz});
+   if(!next)break;next.done=true;const {bear,at}=next.hit;
+   // A bolt a Panda's shield stops does nothing but glance off it.
+   if(Foes.shielded(bear,next.b.dx,next.b.dz)){hits.push({bear,at,blocked:true});continue;}
+   const n=(count.get(bear)??(bear.hits||0))+1,need=Foes.hits(bear,most);count.set(bear,n);
+   hits.push({bear,at,dx:next.b.dx,dz:next.b.dz,need});
    if(n>=need&&!turned.has(bear)){turned.set(bear,at);if(!gone.has(bear)||gone.get(bear)>at)gone.set(bear,at);
     for(const l of flights)if(!l.done&&l.hit&&l.hit.bear===bear&&l.hit.at>=at)l.hit=first(l);}
   }
@@ -772,7 +851,7 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
   // to only once it's down; called down by a parked rover, it takes the load as it lands.
   if(f.rover&&f.rover.bed>0&&f.rover.phase==="out"&&!(f.call&&!f.call.down)&&Ground.gap(f.pad,f.rover)<=Rover.BED.home)unload(f);
   const boards=f.call&&!f.call.down||rover?null:at(Ground.boards(f.pad,w,was)),falls=f.weather.lightning?lightning(f,w,was,t0,dt,boards):[];
-  const {near,through}=prowling(f,w,was,t0,dt,boards);
+  const {near,through,ice,said}=prowling(f,w,was,t0,dt,boards);falls.push(...ice);
   // The cells the pilot walks into in the step, each at its moment, before they're back aboard.
   const picks=[];for(const c of f.cells){if(c.taken)continue;const t=at(Ground.takes(was,w,c));if(t!==null&&(boards===null||t<boards))picks.push({c,at:t});}
   const guardFrom=f.perks.guard?-Infinity:(picks.find(p=>p.c.kind==="guard")||{at:Infinity}).at;
@@ -790,13 +869,13 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
   let cut=null,opens=null;
   for(let i=0;i+1<marks.length&&!cut;i++){
    const from=marks[i],span=marks[i+1]-from;if(span<=0)continue;
-   cut=Ground.cut(w,workable(f),input,span,f.pack.bears,beamOf({perks:perksAt(from)},from));opens=cut?from+cut.after:null;
+   cut=Ground.cut(w,workable(f),input,span,f.pack.bears,beamOf({perks:perksAt(from)},from),Foes.beam);opens=cut?from+cut.after:null;
   }
   const turns=opens!==null&&cut.cache.bear&&(boards===null||opens<=boards);
   // With nothing for the cutter to work on, Fire shoots the sidearm, till the pilot is aboard. A bear hit enough times
   // turns into a bull at that moment, so it never swipes after it.
   // The bears the beam or a pulse turns in the step, and when, so the bolts after pass them by.
-  const aimed=Ground.cutterOn(w,workable(f),f.pack.bears,beamOf(f,t0)),gone=new Map(),need=Kit.BASE.hits;
+  const aimed=Ground.cutterOn(w,workable(f),f.pack.bears,beamOf(f,t0)),gone=new Map();
   // In the hand (static/keys/surface.js draws it): the cutter while it has something to work on, else the sidearm.
   f.arms.cutter=!!aimed||!!w.cut;
   if(turns)gone.set(cut.cache,opens);
@@ -827,18 +906,22 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
   if(boards!==null)plan.push({t:boards,n:2,go:()=>aboard(f,boards)});
   for(const p of picks)plan.push({t:p.at,n:.5,go:()=>pick(f,p.c,p.at)});
   if(pulsing)plan.push({t:pulseAt,n:.6,go:()=>pulse(f,pulseAt)});
-  for(const h of hits)plan.push({t:h.at,n:1.5,go:()=>{const b=h.bear;if(b.turned||b.through)return;b.hits=(b.hits||0)+1;
-   r.events.push({kind:"tagged",bear:b.id,hits:b.hits,need});
-   if(b.hits>=need)calf(f,b,h.at,"sidearm");else Ground.flinch(b,h.dx,h.dz);}});
+  for(const h of hits)plan.push({t:h.at,n:1.5,go:()=>{const b=h.bear;if(b.turned||b.through)return;
+   if(h.blocked){b.rang=h.at;r.events.push({kind:"blocked",bear:b.id});return;}
+   b.hits=(b.hits||0)+1;
+   r.events.push({kind:"tagged",bear:b.id,hits:b.hits,need:h.need});
+   // A bolt doesn't put a Grizzly off its stride.
+   if(b.hits>=h.need)calf(f,b,h.at,"sidearm");else if(b.type!=="grizzly")Ground.flinch(b,h.dx,h.dz);}});
   // The places the pilot walks up to in the step, each at its moment, and the waymark once it's in sight.
   if(f.places)for(const p of f.places){if(f.placesFound.has(p.id))continue;const t=at(Ground.within(was,w,p.x,p.z,Places.FIND));
    if(t!==null&&(boards===null||t<boards))plan.push({t,n:.57,go:()=>reached(f,p)});}
   if(f.places&&!f.waymarkSeen){const way=f.places.find(p=>p.kind==="waymark");if(way&&Places.sees(w,way))plan.push({t:t0+dt,n:5,go:()=>sighted(f)});}
   if(f.crate&&!f.crate.taken){const t=at(Ground.opens(was,w,f.crate));if(t!==null&&(boards===null||t<boards))plan.push({t,n:.55,go:()=>armed(f,t)});}
-  for(const s of falls)plan.push({t:s.at,n:3,go:()=>{r.events.push({kind:"strike",hit:s.hit});if(s.hit)hurt("lightning");}});
+  for(const s of said)plan.push({t:s.at,n:0,go:()=>r.events.push(s.e)});
+  for(const s of falls)plan.push({t:s.at,n:3,go:()=>{if(s.l)s.l.hit=s.hit;r.events.push({kind:s.ice?"ice":"strike",hit:s.hit});if(s.hit)hurt(s.ice?"ice":"lightning");}});
   for(const h of harms)if(h.guarded)plan.push({t:h.at,n:3.5,go:()=>{f.perks.guard=false;r.safe=Math.max(r.safe,h.at+r.safeFor-r.time);
-   if(h.b)Ground.thrown(h.b,w);r.events.push({kind:"guarded",by:h.b?"bear":"lightning"});}});
-  for(const h of harms)if(h.b&&h.hit)plan.push({t:h.at,n:4,go:()=>{Ground.thrown(h.b,w);r.events.push({kind:"swipe",bear:h.b.id});hurt("bear");}});
+   if(h.b)flung(f,h);r.events.push({kind:"guarded",by:h.b?"bear":h.s.ice?"ice":"lightning"});}});
+  for(const h of harms)if(h.b&&h.hit)plan.push({t:h.at,n:4,go:()=>{const by=h.b.phase==="charge"?"charge":"bear";flung(f,h);r.events.push({kind:"swipe",bear:h.b.id});hurt(by);}});
   for(const h of through)if(boards===null||h.at<boards)plan.push({t:h.at,n:1.6,go:()=>breach(f,h.b)});
   plan.sort((p,q)=>p.t-q.t||p.n-q.n);
   for(const p of plan){if(r.over)break;p.go();}
@@ -872,7 +955,8 @@ function createRun({galaxy,seed=1,at,now,clock,work,slots=1,weapon,made,haul,out
  // between (a cell, a bear). With reduced motion (now), the rover is at the ramp's foot at once, ready to drive.
  // What goes about with the pilot (bears, unless they're defending a friend's outpost; bulls, lightning, bolts) moves
  // round the world with them when they cross its edge.
- function follow(f,dx,dz){for(const o of [...(f.defence?[]:f.pack.bears),...f.pack.bulls,...f.strikes,...f.gun.bolts]){o.x+=dx;o.z+=dz;}}
+ function follow(f,dx,dz){for(const o of [...(f.defence?[]:f.pack.bears),...f.pack.bulls,...f.strikes,...f.pack.lobs,...f.gun.bolts]){o.x+=dx;o.z+=dz;}
+  for(const l of f.pack.lobs){l.fx+=dx;l.fz+=dz;}if(f.pack.lead){f.pack.lead.x+=dx;f.pack.lead.z+=dz;}}
  // Into the rover's seat or out of it, the pilot moves at once; if that's round the world's edge (the rover parked just
  // across it), it's said as a walk across it is, and what goes about with the pilot comes too.
  function across(f,from){
