@@ -24,11 +24,12 @@ function landAt(id,{seed=77,sidearm,found,galaxy=galaxyOf(5)}={}){
  assert.equal(f.phase,'ground');f.pack.next=Infinity;
  return {run,r,f};
 }
-// The pilot at the level site's middle (flat, clear of the caches), and a bear standing this far in front, held still,
-// with the pilot aiming at its middle.
-function faceBear(f,far,{side=0}={}){
+// The pilot at the level site's middle (flat, clear of the caches), and a bear standing this far in front (along a yaw,
+// 0 being straight ahead down the valley), held still, with the pilot aiming at its middle.
+function faceBear(f,far,{side=0,along=0}={}){
  const w=f.walker,x0=f.site.x,z0=f.site.z;Object.assign(w,{x:x0,z:z0,y:Ground.height(f.valley,x0,z0),vx:0,vy:0,vz:0,yaw:0});
- const bx=x0+side,bz=z0-far,b={id:'bearT',bear:true,x:bx,y:Ground.height(f.valley,bx,bz),z:bz,vx:0,vz:0,yaw:Math.PI,dazed:1e9,turned:false,bound:0,round:0,side:1};
+ const bx=x0+Math.sin(along)*far+Math.cos(along)*side,bz=z0-Math.cos(along)*far+Math.sin(along)*side;
+ const b={id:'bearT',bear:true,x:bx,y:Ground.height(f.valley,bx,bz),z:bz,vx:0,vz:0,yaw:Math.PI,dazed:1e9,turned:false,flinch:0,bound:0,round:0,side:1};
  f.pack.bears.push(b);f.caches.forEach(c=>{c.open=true;});
  const eye=w.y+Ground.WALK.eye,mid=b.y+Ground.SHOT.body;w.yaw=Math.atan2(bx-x0,-(bz-z0));w.pitch=Math.atan2(mid-eye,Math.hypot(bx-x0,bz-z0));
  return b;
@@ -74,12 +75,89 @@ test('one hit doesn\'t turn a bear; it waits for the second, however long after'
  assert.equal(b.turned,true);
 });
 
-test('a bolt reaches 30 metres and no further: a bear 33 metres off is never hit',()=>{
- const {run,f}=landAt('dellin'),b=faceBear(f,33);
- const events=steps(run,3,fire);
- assert.ok(events.some(e=>e.kind==='shot'));assert.equal(events.filter(e=>e.kind==='tagged').length,0);assert.equal(b.turned,false);
+test('a bolt reaches 80 metres: a bear 78 metres off down a clear line is hit and turned, and one beyond the reach is never hit',()=>{
+ assert.equal(Kit.RANGE,80);
+ // The way down the valley is clear of ground for 80 metres at 5 degrees off straight ahead.
+ const along=5*Math.PI/180,{run,r,f}=landAt('dellin'),b=faceBear(f,78,{along});
+ const events=steps(run,3.2,fire);
+ assert.ok(events.some(e=>e.kind==='shot'));
+ const tags=events.filter(e=>e.kind==='tagged');assert.deepEqual(tags.map(e=>e.hits),[1,2]);assert.equal(b.turned,true);
+ // A bear 83 metres off is beyond the bolt's 80 metres, reach and body together: never hit, though it's aimed at.
+ const far=landAt('dellin'),b2=faceBear(far.f,83,{along}),out=steps(far.run,3.2,fire);
+ assert.ok(out.some(e=>e.kind==='shot'));assert.equal(out.filter(e=>e.kind==='tagged').length,0);assert.equal(b2.turned,false);
  // Bolts in flight go when their life is up.
- steps(run,1,{});assert.equal(f.gun.bolts.length,0);
+ steps(far.run,2.5,{});assert.equal(far.f.gun.bolts.length,0);
+});
+
+// The hit area on a bear is its whole standing body, wider and taller than the old ball at its middle: a bolt that passes
+// 1.05 metres to one side of its middle, or 1.5 metres above it, still finds it.
+test('a bear\'s hit area forgives a bolt that passes wide or high of its middle',()=>{
+ const wide=landAt('dellin'),b=faceBear(wide.f,20,{side:1.05}),w=wide.f.walker;
+ // Aim straight down the valley at the middle's height: the bolt passes 1.05 metres to the bear's side.
+ w.yaw=0;w.pitch=Math.atan2(b.y+Ground.SHOT.body-(w.y+Ground.WALK.eye),20);
+ const wideOut=steps(wide.run,.7,fire);assert.equal(wideOut.filter(e=>e.kind==='tagged').length,1);assert.equal(b.hits,1);
+ const high=landAt('dellin'),h=faceBear(high.f,15),wh=high.f.walker;
+ // Aim at a point well above its middle, still inside the height of its body.
+ wh.pitch=Math.atan2(h.y+2.5-(wh.y+Ground.WALK.eye),15);
+ const highOut=steps(high.run,.6,fire);assert.equal(highOut.filter(e=>e.kind==='tagged').length,1);assert.equal(h.hits,1);
+});
+
+test('a bolt\'s hit makes a bear flinch: shoved back along the bolt\'s way for a moment, and it holds off coming on',()=>{
+ const {run,r,f}=landAt('dellin'),b=faceBear(f,20);b.dazed=0;
+ let tag=null;for(let i=0;i<120&&!tag;i++){run.step(.016,fire);tag=r.events.find(e=>e.kind==='tagged');}
+ assert.ok(tag&&tag.hits===1,'hit once');assert.equal(b.hits,1);assert.ok(b.flinch>0,'flinching');assert.ok(b.vz<0,'shoved away from the pilot');
+ const z=b.z;steps(run,.12,{});assert.ok(b.z<z-.08,'reeled back: '+(z-b.z));assert.ok(b.flinch>0);
+ steps(run,1,{});assert.equal(b.flinch,0);
+});
+
+test('recoil builds with each volley, never past its cap, and settles once Fire is let go',()=>{
+ const {run,f}=landAt('dellin');let peak=0;
+ for(let i=0;i<40;i++){run.step(.016,fire);peak=Math.max(peak,f.gun.recoil);}
+ assert.ok(peak>0.5,'peak '+peak);assert.ok(peak<=1.6+1e-9,'capped '+peak);assert.ok(f.gun.recoil>0.5);
+ steps(run,1.2,{});assert.ok(f.gun.recoil<.05,'settled: '+f.gun.recoil);
+ const long=landAt('dellin');let peakLong=0;
+ for(let i=0;i<13;i++){long.run.step(.05,fire);peakLong=Math.max(peakLong,long.f.gun.recoil);}
+ assert.ok(peakLong>0.5&&peakLong<=1.6+1e-9,'long frames: '+peakLong);
+});
+
+test('recoil is the same a moment after a volley, at any frame rate',()=>{
+ const after=dt=>{const {run,f}=landAt('dellin');run.step(dt,fire);for(let i=1;i<Math.round(.2/dt);i++)run.step(dt,{});return f.gun.recoil;};
+ const want=1.1*Math.exp(-9*.2);for(const dt of [1/240,1/60,.05])assert.ok(Math.abs(after(dt)-want)<1e-6,dt+': '+after(dt)+' not '+want);
+});
+
+test('a bear thrown back by a swipe drops its flinch, so none is left waiting when its daze is over',()=>{
+ const b={x:0,z:-2,yaw:0,vx:0,vz:0,dazed:0,flinch:0};Ground.flinch(b,0,-1);assert.ok(b.flinch>0);
+ Ground.thrown(b,{x:0,z:0});assert.ok(b.dazed>0);assert.equal(b.flinch,0);
+ // And one already dazed doesn't take one.
+ Ground.flinch(b,0,-1);assert.equal(b.flinch,0);
+});
+
+// A wild bear held where it lies till it wakes, the pilot aiming at it and firing: what happens.
+function shootWild(run,f,b,x,z,seconds=5){
+ const w=f.walker,events=[];f.wild=f.wild.filter(o=>o===b);f.caches.forEach(c=>{c.open=true;});
+ for(let t=0;t<seconds&&!b.turned;t+=.016){
+  if(b.idle)Object.assign(b,{x,z,y:Ground.height(f.valley,x,z),home:{x,z}});
+  const d=Ground.toward(w,b);w.yaw=Math.atan2(d.x,-d.z);w.pitch=Math.atan2(b.y+Ground.SHOT.body-(w.y+Ground.WALK.eye),Math.hypot(d.x,d.z));
+  run.step(.016,fire);events.push(...run.state.events);
+ }
+ return events;
+}
+test('a wild bear in sight past where it wakes is hit: the first bolt wakes it, once, and the second turns it',()=>{
+ const {run,f}=landAt('dellin'),b=f.wild[0],w=f.walker,along=5*Math.PI/180,far=70;assert.ok(far>Ground.WILD.sight);
+ Object.assign(w,{x:f.site.x,z:f.site.z,y:Ground.height(f.valley,f.site.x,f.site.z),vx:0,vy:0,vz:0});
+ const events=shootWild(run,f,b,w.x+Math.sin(along)*far,w.z-Math.cos(along)*far);
+ assert.deepEqual(events.filter(e=>e.kind==='wild'||e.kind==='tagged').map(e=>e.kind+(e.hits||'')),['wild','tagged1','tagged2']);
+ assert.equal(b.turned,true);assert.equal(f.wild.length,0);assert.equal(f.pack.bears.length,0);
+});
+test('a wild bear across the world\'s edge is hit the near way round',()=>{
+ const {run,f}=landAt('dellin'),b=f.wild[0],w=f.walker,half=Ground.OPEN.size/2,x=half-20,bx=Ground.wrap(x+62),g=(x,z)=>Ground.groundAt(f.valley,x,z);
+ // Somewhere along the edge with nothing in the way between the pilot and the bear.
+ let z=null;for(let k=-half+50;k<half-50&&z===null;k+=10){const a=g(x,k)+Ground.WALK.eye,c=g(bx,k)+Ground.SHOT.body;let clear=true;
+  for(let i=1;i<62&&clear;i++)clear=g(Ground.wrap(x+i),k)<a+(c-a)*i/62-.4;if(clear)z=k;}
+ assert.notEqual(z,null,'a clear line across the edge');
+ Object.assign(w,{x,z,y:g(x,z),vx:0,vy:0,vz:0,away:true});
+ const events=shootWild(run,f,b,bx,z);
+ assert.deepEqual(events.filter(e=>e.kind==='tagged').map(e=>e.hits),[1,2]);assert.equal(b.turned,true);
 });
 
 test('with a cache in the cutter\'s reach, Fire cuts it open as before and fires nothing',()=>{

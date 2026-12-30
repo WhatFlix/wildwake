@@ -164,18 +164,20 @@ export function buildSidearm(design){
  return root;
 }
 
-// Driven by simulation time since an actual shot, not a timer or held button. Idle/invalid ages reset the pose.
-// The root's attachment transform is untouched. Reduced motion suppresses both recoil and the short flash.
-export function poseSidearm(model,{shotAge=Infinity,still=false}={}){
+// Driven by simulation time since an actual shot and the pilot's accumulated recoil, not a timer or held button. Idle
+// and invalid ages reset the shot pose, and no recoil leaves the sidearm at rest. The root's attachment transform is
+// untouched. Reduced motion suppresses both recoil and the short flash.
+export function poseSidearm(model,{shotAge=Infinity,still=false,recoil=0}={}){
  const u=model?.userData;if(!u?.mechanism||u.disposed)return;
  const active=!still&&Number.isFinite(shotAge)&&shotAge>=0&&shotAge<.18;
  const kick=active?Math.sin(Math.min(1,shotAge/.016)*Math.PI/2)*Math.pow(1-shotAge/.18,2.1):0;
- u.mechanism.position.set(0,kick*.009,kick*.042);u.mechanism.rotation.set(kick*.115,0,-kick*.028);
- const flashing=active&&shotAge<.095;
+ const held=still?0:Math.max(0,Math.min(1.6,Number.isFinite(recoil)?recoil:0));
+ u.mechanism.position.set(0,kick*.014+held*.006,kick*.07+held*.02);u.mechanism.rotation.set(kick*.19+held*.045,0,-kick*.042);
+ const flashing=active&&shotAge<.11;
  u.flash.visible=flashing;
  if(flashing){
-  const fade=Math.pow(1-shotAge/.095,1.35);
-  u.flash.scale.setScalar(.8+fade*.6);
+  const fade=Math.pow(1-shotAge/.11,1.35);
+  u.flash.scale.setScalar(.85+fade*.8);
   u.flash.rotation.z=(Math.floor(shotAge*120)*1.37)%6.28;
   u.flash.children.forEach(m=>{m.material.opacity=(m.name==='flash-core'?.98:.82)*fade;});
  }else u.flash.children.forEach(m=>{m.material.opacity=0;});

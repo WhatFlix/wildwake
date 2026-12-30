@@ -595,7 +595,7 @@ function placeMarks(){
 // The crosshair, where the nose points well ahead, turns the laser's green when a shot from here would lock on to a
 // bear, a wreck's seam or a mothership's target, and a bracket closes round it. Neither shows mid-jump, at the end, or
 // with the map open.
-const AIM=60,sights={box:el("keys-sights"),aim:el("keys-aim"),lock:el("keys-lock"),locked:null,seam:null,target:null,cache:null};
+const AIM=60,sights={box:el("keys-sights"),aim:el("keys-aim"),lock:el("keys-lock"),hitmark:el("keys-hitmark"),hit:{at:-Infinity,turn:false},locked:null,seam:null,target:null,cache:null};
 // The compass strip on foot (docs/WILDWAKE.md, "Finding your way"): the way to the ship, the outpost on this world
 // if there is one, the nearest place not found yet and the waymark once seen (static/keys/places.js), across a half
 // circle from the pilot's left to their right. Each mark has its own shape and its distance; one further round than the
@@ -640,11 +640,15 @@ function compass(f){
  if(said!==compassSaid){compassSaid=said;compassBox.setAttribute("aria-label",said);}
 }
 // On the ground, the crosshair is where the pilot looks, and the bracket closes round the cache the cutter would open.
-// Neither shows while the ship is going down or up.
-function groundSights(f){
+// Neither shows while the ship is going down or up. A sidearm bolt finding a bear flashes a cross on the crosshair for
+// a moment: white for a hit, amber for the hit that turns it. It fades; with reduced motion it doesn't grow.
+const HIT_SHOW=.34;
+function groundSights(f,now){
  const r=run.state,w=f.walker,on=f.phase==="ground"&&!r.over&&!mapOpen;sights.box.hidden=!on;sights.cache=null;
+ const h=sights.hit;if(h.at===null)h.at=now;
+ let p=null;
  if(on){
-  const e=Ground.eye(w),a=Ground.forward(w.yaw,w.pitch),p=scene.screen({x:e.x+a.x*20,y:e.y+a.y*20,z:e.z+a.z*20});
+  const e=Ground.eye(w),a=Ground.forward(w.yaw,w.pitch);p=scene.screen({x:e.x+a.x*20,y:e.y+a.y*20,z:e.z+a.z*20});
   sights.aim.hidden=!p.visible;if(p.visible)sights.aim.style.transform="translate("+p.x+"px,"+p.y+"px)";
   clearOfSights(p.visible?{top:p.y-22,bottom:p.y+22}:null);
   const c=run.cutterOn(),mid=c?{x:c.x,y:c.y+(c.bear?1.2:.4),z:c.z}:null,at=c?scene.screen(mid):null;
@@ -654,6 +658,14 @@ function groundSights(f){
   }
  }else clearOfSights(null);
  sights.lock.hidden=sights.cache===null;sights.aim.classList.toggle("is-locked",sights.cache!==null);
+ const age=now-h.at,showing=on&&!!p&&p.visible&&age>=0&&age<HIT_SHOW;
+ if(showing){
+  const k=1-age/HIT_SHOW,pop=still?1:1+.5*k*k;
+  sights.hitmark.hidden=false;sights.hitmark.classList.toggle("is-turn",!!h.turn);
+  sights.hitmark.style.left=p.x+"px";sights.hitmark.style.top=p.y+"px";
+  sights.hitmark.style.opacity=String(Math.min(1,k*1.6).toFixed(3));
+  sights.hitmark.style.transform="translate(-50%,-50%) scale("+pop.toFixed(3)+")";
+ }else{sights.hitmark.hidden=true;h.turn=false;}
 }
 // On the hangar deck, the crosshair is where the pilot looks, and the bracket closes round the station Fire would use.
 function deckSights(w){
@@ -670,11 +682,11 @@ function deckSights(w){
  }else clearOfSights(null);
  sights.lock.hidden=sights.cache===null;sights.aim.classList.toggle("is-locked",sights.cache!==null);
 }
-function placeSights(){
+function placeSights(now=0){
  const r=run.state,g=r.flight,s=g.ship,on=!g.jump&&!r.over&&!mapOpen;
  compass(r.fight);
- sights.locked=null;sights.seam=null;sights.target=null;
- if(r.fight&&r.fight.kind==="land"&&r.fight.phase!=="beacon"){groundSights(r.fight);return;}
+ sights.locked=null;sights.seam=null;sights.target=null;sights.hitmark.hidden=true;
+ if(r.fight&&r.fight.kind==="land"&&r.fight.phase!=="beacon"){groundSights(r.fight,now);return;}
  if(r.deck){deckSights(r.deck);return;}
  sights.box.hidden=!on;sights.cache=null;
  if(on){
@@ -840,6 +852,8 @@ let outAt=-Infinity;const OUT_HOLD=.25;
 function tell(events){
  const out=[];
  for(const e of events){
+  // A hit on another bear never hides the amber of one just turned.
+  if(e.kind==="tagged"&&(e.hits>=e.need||!sights.hit.turn)){sights.hit.at=null;sights.hit.turn=e.hits>=e.need;}
   const sys=e.system!==undefined?galaxy.systems[e.system]:null;
   if(e.kind==="arrive")out.push("Arrived at "+sys.coin.name+". "+storyOf(sys)+".");
   else if(e.kind==="offers")out.push(offersLine(e.offers));
@@ -1062,7 +1076,7 @@ function tick(time){
  sound.mood(musicNow,live);
  conversation?.update();
  // Behind a battle nothing of the game can be seen, so none of it is drawn: the battle has the whole of the device.
- if(!battleOpen){scene.render(run.state,time/1000,held?0:Math.min(.05,dt));placeLabels();placePops();placeMarks();placeSights();}
+ if(!battleOpen){scene.render(run.state,time/1000,held?0:Math.min(.05,dt));placeLabels();placePops();placeMarks();placeSights(time/1000);}
  if(!battleOpen&&!el("keys-next").hidden)radarSeen=radar.draw(run,sights.locked);
  // From the cockpit, a hit on the ship shows as a rim of light round the screen, as the ship's shield does outside.
  const rim=view==="cockpit"&&run.state.safe>0?Math.min(.85,run.state.safe*.45).toFixed(2):"0";if(rim!==glassShown){glassShown=rim;glass.style.opacity=rim;}
@@ -1541,6 +1555,7 @@ window.SebKeysView={conversation:()=>conversation?.view()||null,home:()=>homes?h
   const r=run.state,g=r.flight,sys=galaxy.systems[g.system],f=r.fight;
   return {started,paused,still,code:galaxy.code,at:galaxy.at,view,mapOpen,radar:{...radarSeen},
    sights:{shown:!el("keys-sights").hidden,aim:!el("keys-aim").hidden,locked:sights.locked,seam:sights.seam,target:sights.target,cache:sights.cache},
+   hitmark:{shown:!sights.hitmark.hidden,turn:!!sights.hit.turn,opacity:+(sights.hitmark.style.opacity||0)},
    docked:r.docked,carrier:!!r.dock,deck:r.deck?{x:+r.deck.x.toFixed(2),z:+r.deck.z.toFixed(2),yaw:+r.deck.yaw.toFixed(3),away:r.deck.away,facing:run.facing()?.id||null}:null,score:r.score,turned:r.turned,combo:r.combo,shields:r.shields,over:r.over,decided:{...r.decided},lasers:r.lasers.length,bulls:r.bulls.length,
    fight:f?{kind:f.kind,id:f.id,level:f.level,waves:f.waves,wave:f.wave,bears:f.bears.length,waiting:f.waiting,shield:f.shield,flavour:f.flavour,
     gate:f.gate,gates:f.gates?f.gates.length:undefined,got:f.got,total:f.total,seams:f.seams?f.seams.length:undefined,cracked:f.cracked,lost:f.lost,
@@ -1551,11 +1566,11 @@ window.SebKeysView={conversation:()=>conversation?.view()||null,home:()=>homes?h
      bay:f.targets.find(t=>t.kind==="bay").down?"shut":"open",core:(t=>({left:t.left,hits:t.hits,down:t.down}))(f.targets.find(t=>t.kind==="core"))}:{}),
    ...(f.kind==="land"?{phase:f.phase,found:f.found,rover:f.rover?{phase:f.rover.phase,driving:f.rover.driving,x:f.rover.x,z:f.rover.z,speed:f.rover.speed}:null,walker:f.walker?{x:f.walker.x,y:f.walker.y,z:f.walker.z,yaw:f.walker.yaw,pitch:f.walker.pitch,
      ground:f.walker.ground,fuel:f.walker.fuel,cutting:!!f.walker.cut}:null,weather:f.weather.level,rings:f.strikes.filter(s=>!s.struck).length,
-     buried:{seen:f.buried.seen,open:f.buried.open},pack:{come:f.pack.come,bears:f.pack.bears.map(b=>({id:b.id,x:+b.x.toFixed(2),z:+b.z.toFixed(2),dazed:b.dazed>0})),
+     buried:{seen:f.buried.seen,open:f.buried.open},pack:{come:f.pack.come,bears:f.pack.bears.map(b=>({id:b.id,x:+b.x.toFixed(2),z:+b.z.toFixed(2),dazed:b.dazed>0,hits:b.hits||0,flinch:+(b.flinch||0).toFixed(2)})),
       bulls:f.pack.bulls.length},cells:f.cells.map(c=>({id:c.id,kind:c.kind,taken:c.taken})),
       perks:{wide:f.perks.wide>r.time,long:f.perks.long>r.time,pulse:f.perks.pulse,guard:f.perks.guard,fuel:f.walker?+(f.walker.fuelMost||Ground.WALK.fuel).toFixed(2):null},
       crate:f.crate?{frame:f.crate.frame,taken:f.crate.taken}:null,arms:{using:f.arms.using,frame:(f.arms.using==="found"&&f.arms.found?f.arms.found:f.arms.carried).frame,found:f.arms.found?f.arms.found.frame:null},
-      shots:f.gun.bolts.length}:{})}:null,
+      shots:f.gun.bolts.length,recoil:+(f.gun.recoil||0).toFixed(3)}:{})}:null,
    slow:slowMo>0?+slowMo.toFixed(3):0,
    kit:{found:[...r.kit.found],carried:r.kit.carried.frame},
    stick:{shown:!stickPad.hidden,x:+stick.x.toFixed(3),y:+stick.y.toFixed(3),held:stick.id!==null},
